@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cabinet · delineate</title>
+    <meta
+      name="description"
+      content="A living wall of dissimilar interactive specimens—paper folds, analog radio hardware, archival bilingual folios, 1-bit error-diffusion optics, Venetian daylight blinds, and Solari split-flaps—each running live in code."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23070706' stroke='%23F0EDE5' stroke-width='2' stroke-dasharray='3 3'/%3E%3Ccircle cx='16' cy='16' r='3.2' fill='%23F0EDE5'/%3E%3C/svg%3E"
+      type="image/svg+xml"
+    />
+    <script>
+      (() => {
+        try {
+          const q = new URLSearchParams(location.search).get("light");
+          const saved = localStorage.getItem("delineate-theme");
+          const mode = q === "day" || q === "night" ? q : saved === "day" || saved === "night" ? saved : "night";
+          document.documentElement.dataset.theme = mode;
+        } catch {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Hedvig+Letters+Serif:opsz@12..24&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500&family=Oswald:wght@400;500;600&display=swap"
+    />
+    <link
+      rel="stylesheet"
+      href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap"
+    />
+    <link rel="stylesheet" href="cabinet/style.css" />
+  </head>
+  <body>
+    <div class="cb-app" data-app>
+      <!-- Left fixed editorial rail (Variant-inspired discipline, delineate voice) -->
+      <aside class="cb-rail" aria-label="Cabinet index and controls">
+        <div class="cb-rail-top">
+          <div class="cb-brand-row">
+            <a class="cb-back" href="../" aria-label="Back to delineate">
+              <span class="cb-mark" aria-hidden="true">
+                <svg viewBox="0 0 28 28" width="22" height="22" fill="currentColor">
+                  <circle cx="14" cy="3.5" r="1.45" />
+                  <circle cx="9.2" cy="8.2" r="1.45" />
+                  <circle cx="14" cy="8.2" r="1.45" />
+                  <circle cx="18.8" cy="8.2" r="1.45" />
+                  <circle cx="4.5" cy="14" r="1.45" />
+                  <circle cx="9.2" cy="14" r="1.45" />
+                  <circle cx="14" cy="14" r="1.75" />
+                  <circle cx="18.8" cy="14" r="1.45" />
+                  <circle cx="23.5" cy="14" r="1.45" />
+                  <circle cx="9.2" cy="19.8" r="1.45" />
+                  <circle cx="14" cy="19.8" r="1.45" />
+                  <circle cx="18.8" cy="19.8" r="1.45" />
+                  <circle cx="14" cy="24.5" r="1.45" />
+                </svg>
+              </span>
+              <span class="cb-crumb">delineate</span>
+            </a>
+            <span class="cb-count-badge" data-count-badge>08 LIVE</span>
+          </div>
+
+          <header class="cb-intro">
+            <h1 class="cb-title">Cabinet<span class="cb-title-sub">just scroll.</span></h1>
+            <p class="cb-lede">
+              A living wall of dissimilar studies. Fold drafting paper, tune analog radio static,
+              peel holographic vinyl, draw Venetian blinds, or scramble a departure board. Every tile
+              is real code.
+            </p>
+          </header>
+
+          <div class="cb-section">
+            <div class="cb-label">Medium</div>
+            <div class="cb-filters" role="group" aria-label="Filter by medium" data-filters></div>
+          </div>
+
+          <div class="cb-section">
+            <div class="cb-label">Explore</div>
+            <div class="cb-verbs">
+              <button class="cb-pill" type="button" data-action="shuffle">Shuffle layout</button>
+              <button class="cb-pill" type="button" data-action="surprise">Surprise me</button>
+              <button class="cb-pill" type="button" data-action="drift" aria-pressed="false">Drift</button>
+              <button class="cb-pill" type="button" data-action="sound" aria-pressed="false">Sound: Off</button>
+              <button class="cb-pill" type="button" data-action="theme">Day</button>
+            </div>
+          </div>
+        </div>
+
+        <footer class="cb-rail-foot">
+          <div class="cb-status" data-status>Interact inside any tile, or click Expand to inspect full-bleed.</div>
+          <div class="cb-links">
+            <a href="https://github.com/appautomaton/delineate/tree/main/cabinet">Source</a>
+            <a href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/living-cabinet">Skill</a>
+            <a href="../">All works</a>
+          </div>
+        </footer>
+      </aside>
+
+      <!-- Right live asymmetric bento specimen wall -->
+      <main class="cb-wall-wrap" data-scroll-host>
+        <section class="cb-wall" data-wall aria-label="Living specimen gallery"></section>
+      </main>
+    </div>
+
+    <!-- Full-bleed inspection lightbox (?specimen=<slug>) -->
+    <div class="cb-modal" data-modal hidden role="dialog" aria-modal="true" aria-labelledby="cb-modal-title">
+      <div class="cb-modal-backdrop" data-modal-close></div>
+      <div class="cb-modal-shell">
+        <header class="cb-modal-bar">
+          <div class="cb-modal-meta">
+            <span class="cb-modal-idx" data-modal-idx>01</span>
+            <h2 class="cb-modal-title" id="cb-modal-title" data-modal-title>Specimen</h2>
+            <span class="cb-modal-med" data-modal-med>Paper</span>
+          </div>
+          <div class="cb-modal-hint" data-modal-hint></div>
+          <div class="cb-modal-actions">
+            <button class="cb-pill cb-pill--sm" type="button" data-modal-prev aria-label="Previous specimen">← Prev</button>
+            <button class="cb-pill cb-pill--sm" type="button" data-modal-next aria-label="Next specimen">Next →</button>
+            <button class="cb-pill cb-pill--sm cb-pill--solid" type="button" data-modal-close aria-label="Close inspection">Close · Esc</button>
+          </div>
+        </header>
+        <div class="cb-modal-stage" data-modal-stage></div>
+      </div>
+    </div>
+
+    <script type="module" src="cabinet/main.ts"></script>
+  </body>
+</html>

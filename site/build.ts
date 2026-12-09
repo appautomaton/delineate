@@ -20,6 +20,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build as buildAssembly } from "../assembly/build.ts";
+import { build as buildCabinet } from "../cabinet/build.ts";
 import { build as buildCut } from "../cut/build.ts";
 import { build as buildFlotsam } from "../flotsam/build.ts";
 import { build as buildGlass } from "../glass/build.ts";
@@ -129,11 +130,12 @@ buildCut(fileURLToPath(new URL("cut/", DIST)));
 buildMesh(fileURLToPath(new URL("mesh/", DIST)));
 buildPatch(fileURLToPath(new URL("patch/", DIST)));
 buildZoom(fileURLToPath(new URL("zoom/", DIST)));
+buildCabinet(fileURLToPath(new URL("cabinet/", DIST)));
 for (const path of ["garden/index.html", "garden/gallery/index.html", "footers/index.html", "portraits/paprika-girl/index.html", "rain/index.html", "glass/index.html", "moments/index.html", "mesh/index.html"]) {
   const html = readFileSync(new URL(path, DIST), "utf8"), up = "../".repeat(path.split("/").length - 1);
   write(path, html.replace("</head>", `<link rel="icon" href="${up}favicon.svg" type="image/svg+xml">\n</head>`));
 }
-for (const path of ["patch/index.html", "zoom/index.html"]) {
+for (const path of ["patch/index.html", "zoom/index.html", "cabinet/index.html"]) {
   write(
     path,
     readFileSync(new URL(path, DIST), "utf8").replace(
