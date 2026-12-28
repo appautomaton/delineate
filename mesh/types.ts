@@ -70,6 +70,8 @@ export type PlateFrame = {
   scroll: number;
   /** [carouselVelocity, clickImpulse]. */
   motion: V2;
+  /** Lantern: how far the vessels go while the shutter is open for this picture, in CSS pixels along their way. */
+  shutter?: number;
   /** 0 = full stage/bento tile, 1 = compact landing-card slot. */
   compact: number;
   /** Optional rounded corner clip radius in CSS px (e.g. 13 on landing card slots). */
@@ -78,7 +80,7 @@ export type PlateFrame = {
   paletteIndex?: number;
   /** Plume: this picture is the only one there will be, so it must be finished. */
   still?: boolean;
-  /** Prism: how near each solid is to being the one that stands there, 0..1. Without it, from fromIndex to toIndex. */
+  /** Veil and Prism: how near each form is to being the one that is there, 0..1. Without it, from fromIndex to toIndex. */
   standing?: readonly number[];
   /** Prism: how much of each palette's glass it is made of, summing to 1. Without it, the one of paletteIndex. */
   glass?: readonly number[];
@@ -98,10 +100,9 @@ export const LANTERN_LAYOUT = {
   minCardH: 96,
   maxCardH: 312,
   gapRatio: 0.115,
-  verticalWidthRatio: 0.66,
-  minVertCardW: 148,
-  maxVertCardW: 292,
-  exponent: 4.6,
+  verticalWidthRatio: 0.80,
+  minVertCardW: 140,
+  maxVertCardW: 372,
 } as const;
 
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
@@ -133,11 +134,11 @@ export function getLanternSlotRects(scroll: number, w: number, h: number): Lante
       LANTERN_LAYOUT.minVertCardW,
       LANTERN_LAYOUT.maxVertCardW,
     );
-    const gap = clamp(safeH * 0.036, 16, 28);
+    const gap = clamp(safeH * 0.018, 8, 16);
 
     const heights: number[] = new Array(count);
     for (let i = 0; i < count; i++) {
-      const effAspect = clamp(LANTERN_SPECS[i].aspect * 0.86, 0.90, 1.36);
+      const effAspect = clamp(LANTERN_SPECS[i].aspect * 0.98, 1.06, 1.5);
       heights[i] = cardW / effAspect;
     }
 

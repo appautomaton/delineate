@@ -146,7 +146,7 @@
 
 /* Graceful static gradient preview if WebGL2 is unavailable. */
 .mg-tray.is-fallback .mg-window[data-plate="veil"] {
-  background: radial-gradient(circle at 46% 50%, rgba(230, 228, 250, 0.85) 22%, rgba(84, 114, 255, 0.74) 48%, transparent 74%);
+  background: radial-gradient(circle at 46% 50%, rgba(216, 246, 234, 0.85) 22%, rgba(46, 143, 132, 0.6) 48%, transparent 74%);
 }
 .mg-tray.is-fallback .mg-window[data-plate="plume"] {
   background: linear-gradient(15deg, rgba(244, 144, 148, 0.72), rgba(253, 236, 194, 0.55) 48%, rgba(178, 210, 226, 0.4));

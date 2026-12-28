@@ -141,9 +141,11 @@ a { color: inherit; }
   padding: 16px 20px 14px;
 }
 
-/* Soft obsidian edge fades on the vertical Lantern pillar so header & vessel links always stay crisp */
-.tile-lantern[data-room="obsidian"] .tile-chrome--lantern::before,
-.tile-lantern[data-room="obsidian"] .tile-chrome--lantern::after {
+/* The vessels fade into the room at the top and the foot of the Lantern, so that its title and its links stay crisp */
+.tile-chrome--lantern { --room: 243, 241, 234; }
+.tile-lantern[data-room="obsidian"] .tile-chrome--lantern { --room: 7, 10, 16; }
+.tile-chrome--lantern::before,
+.tile-chrome--lantern::after {
   content: "";
   position: absolute;
   left: 0;
@@ -152,16 +154,16 @@ a { color: inherit; }
   pointer-events: none;
 }
 
-.tile-lantern[data-room="obsidian"] .tile-chrome--lantern::before {
+.tile-chrome--lantern::before {
   top: 0;
   height: 60px;
-  background: linear-gradient(to bottom, rgba(7, 10, 16, 0.80), rgba(7, 10, 16, 0));
+  background: linear-gradient(to bottom, rgba(var(--room), 0.80), rgba(var(--room), 0));
 }
 
-.tile-lantern[data-room="obsidian"] .tile-chrome--lantern::after {
+.tile-chrome--lantern::after {
   bottom: 0;
   height: 58px;
-  background: linear-gradient(to top, rgba(7, 10, 16, 0.86), rgba(7, 10, 16, 0));
+  background: linear-gradient(to top, rgba(var(--room), 0.86), rgba(var(--room), 0));
 }
 
 .tile-head {

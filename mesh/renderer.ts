@@ -1,71 +1,66 @@
 // Selective-compilation WebGL2 renderer for Mesh Gradient.
 // Supports both lightweight per-tile single-plate canvases (`new MeshRenderer(canvas, { plates: ["prism"] })`,
-// compiling only that tile's shader and skipping Lantern's FBO unless needed) and single-context
+// compiling only that tile's shaders) and single-context
 // multi-plate rendering (`new MeshRenderer(canvas)` for the 4-window landing-page card).
-// Drives dual-axis (vertical Y-axis or horizontal X-axis) 13-tap anamorphic blur for Lantern.
+// Tiles 01 and 02 are pieces of glass on one studio floor and share how they are drawn (#drawPiece); Lantern's vessels are
+// drawn one by one, and through an open shutter while they glide.
 
 import { Air } from "./air.ts";
 import { sceneOf, type Scene } from "./crystal.ts";
+import { haloOf, type Halo } from "./halo.ts";
 import { lerpOklab, STAGE_TONES } from "./palette.ts";
 import { VERTEX_SHADER } from "./shaders/common.ts";
-import { LANTERN_COMPOSITE_FRAGMENT, LANTERN_SCENE_FRAGMENT } from "./shaders/lantern.ts";
+import { LANTERN_GLASS_FRAGMENT, LANTERN_ROOM_FRAGMENT, LANTERN_SHUTTER_FRAGMENT } from "./shaders/lantern.ts";
 import {
   PRISM_GLASS_FRAGMENT,
-  PRISM_GROUND_FRAGMENT,
-  PRISM_LIGHT_FRAGMENT,
   PRISM_LIGHT_VERTEX,
   PRISM_NEAR_FRAGMENT,
-  RAYS,
 } from "./shaders/prism.ts";
-import { VEIL_FRAGMENT } from "./shaders/veil.ts";
+import { FLOOR_FRAGMENT, RAYS, SPOT_FRAGMENT } from "./shaders/studio.ts";
+import { VEIL_GLASS_FRAGMENT, VEIL_LIGHT_VERTEX, VEIL_NEAR_FRAGMENT } from "./shaders/veil.ts";
 import {
   PLATES,
-  getLanternSlotRects,
-  isVerticalLantern,
   type PlateFrame,
   type PlateId,
   type RendererOptions,
   type V3,
   type Viewport,
 } from "./types.ts";
+import { VESSEL_COUNT, vesselsOf } from "./vessels.ts";
 
 export type { RendererOptions };
+
+const srgbToLinear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
 type ProgramEntry = {
   program: WebGLProgram;
   u: Record<string, WebGLUniformLocation | null>;
 };
 
-const COMMON_UNIFORMS = [
-  "uResCss",
-  "uDpr",
-  "uTime",
-  "uNight",
-  "uColors",
-  "uGround",
-  "uPointer",
-  "uHover",
-  "uFrom",
-  "uTo",
-  "uMorph",
-  "uMotion",
-  "uCompact",
-  "uCornerRadius",
-  "uPaletteIndex",
-] as const;
-
 const PRISM_UNIFORMS = [
   "uResCss", "uDpr", "uCornerRadius", "uNight", "uGround", "uGroundSrgb",
   "uCuts", "uCutCount", "uBall", "uFlutes", "uFluteR", "uFluteCount",
   "uCoats", "uFluteCoats", "uBallCoat",
   "uFoot", "uHead", "uHigh", "uBody", "uSkin", "uFilm", "uTurn", "uEmber", "uEmberAt", "uGlow",
-  "uLamp", "uLampU", "uLampV", "uPatch", "uMap", "uRoom", "uMapSize", "uBeam", "uEye", "uView", "uLooks", "uDeep",
+  "uLamp", "uLampU", "uLampV", "uPatch", "uMap", "uPool", "uDusk", "uRoom", "uMapSize", "uBeam", "uEye", "uView", "uLooks", "uDeep",
 ] as const;
 
-/** The side of the prism's light map, in points. */
+const VEIL_UNIFORMS = [
+  "uResCss", "uDpr", "uCornerRadius", "uNight", "uGround", "uGroundSrgb", "uWave", "uRing", "uStand", "uFoot", "uHead", "uMilk", "uFrost", "uGlow",
+  "uLamp", "uLampU", "uLampV", "uPatch", "uMap", "uPool", "uDusk", "uRoom", "uMapSize", "uBeam", "uEye", "uView",
+] as const;
+
+const LANTERN_UNIFORMS = [
+  "uResCss", "uDpr", "uCornerRadius", "uDay", "uEncode", "uRoom", "uGroundSrgb", "uBoxes", "uGives",
+  "uKind", "uBox", "uUnit", "uEye", "uDye", "uLamp", "uDeep", "uAt", "uDepth", "uAbove", "uBelow",
+  "uScene", "uWay",
+] as const;
+
+/** The side of the light map under a piece of glass, in points. */
 const MAP = 192;
 
-type PrismEntry = {
+/** A piece of glass on the studio floor: tile 01's and tile 02's. */
+type PieceEntry = {
   light: ProgramEntry;
   near: ProgramEntry;
   ground: ProgramEntry;
@@ -132,11 +127,10 @@ function compileProgram(
 export class MeshRenderer {
   readonly #gl: WebGL2RenderingContext;
   readonly #vao: WebGLVertexArrayObject;
-  #veil: ProgramEntry | null = null;
+  #veil: PieceEntry | null = null;
   #plume: Air | null = null;
-  #prism: PrismEntry | null = null;
-  #lanternScene: ProgramEntry | null = null;
-  #lanternComp: ProgramEntry | null = null;
+  #prism: PieceEntry | null = null;
+  #lantern: { room: ProgramEntry; glass: ProgramEntry; shutter: ProgramEntry } | null = null;
 
   #fbo: WebGLFramebuffer | null = null;
   #fboTex: WebGLTexture | null = null;
@@ -149,9 +143,8 @@ export class MeshRenderer {
   #destroyed = false;
 
   // Reusable typed arrays for zero-GC uniform uploads inside requestAnimationFrame
-  readonly #colorsBuf = new Float32Array(15);
-  readonly #lanternRectsBuf = new Float32Array(24);
-  readonly #lanternDistsBuf = new Float32Array(6);
+  readonly #boxesBuf = new Float32Array(VESSEL_COUNT * 4);
+  readonly #givesBuf = new Float32Array(VESSEL_COUNT * 3);
 
   constructor(canvas: HTMLCanvasElement, options?: RendererOptions) {
     const gl = canvas.getContext("webgl2", {
@@ -228,14 +221,6 @@ export class MeshRenderer {
     const vh = Math.max(1, vyBot - vyTop);
     const vy = Math.max(0, canvasH - vyBot);
 
-    const cb = this.#colorsBuf;
-    for (let i = 0; i < 5; i++) {
-      const c = frame.colors[i];
-      cb[i * 3] = c[0];
-      cb[i * 3 + 1] = c[1];
-      cb[i * 3 + 2] = c[2];
-    }
-
     this.#ensureProgram(plate);
     gl.bindVertexArray(this.#vao);
 
@@ -244,27 +229,17 @@ export class MeshRenderer {
       return;
     }
     if (plate === "prism") {
-      this.#drawPrism(frame, vp, vx0, vy, vw, vh);
+      const scene = sceneOf(frame);
+      this.#drawPiece(this.#prism!, scene, scene.body[0] > 0.001 ? 4 : 2, (u) => this.#setPrism(u, frame, scene, vp), vp, vx0, vy, vw, vh);
+      return;
+    }
+    if (plate === "veil") {
+      const halo = haloOf(frame);
+      this.#drawPiece(this.#veil!, halo, 2, (u) => this.#setVeil(u, frame, halo, vp), vp, vx0, vy, vw, vh);
       return;
     }
 
-    if (plate === "plume") {
-      this.#plume!.draw(frame, vp, [vx0, vy, vw, vh], dpr);
-      return;
-    }
-
-    const entry = this.#veil!;
-
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(vx0, vy, vw, vh);
-    gl.viewport(vx0, vy, vw, vh);
-
-    gl.useProgram(entry.program);
-    this.#uploadCommon(entry.u, frame, vp);
-
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.disable(gl.SCISSOR_TEST);
+    this.#plume!.draw(frame, vp, [vx0, vy, vw, vh], dpr);
   }
 
   /** Releases all compiled WebGL2 programs, optional Lantern FBO/texture, and VAO. */
@@ -272,15 +247,14 @@ export class MeshRenderer {
     if (this.#destroyed) return;
     this.#destroyed = true;
     const gl = this.#gl;
-    if (this.#veil) gl.deleteProgram(this.#veil.program);
     this.#plume?.destroy();
-    if (this.#prism) {
-      for (const e of [this.#prism.light, this.#prism.near, this.#prism.ground, this.#prism.glass]) gl.deleteProgram(e.program);
-      gl.deleteTexture(this.#prism.map);
-      gl.deleteFramebuffer(this.#prism.fbo);
+    for (const piece of [this.#veil, this.#prism]) {
+      if (!piece) continue;
+      for (const e of [piece.light, piece.near, piece.ground, piece.glass]) gl.deleteProgram(e.program);
+      gl.deleteTexture(piece.map);
+      gl.deleteFramebuffer(piece.fbo);
     }
-    if (this.#lanternScene) gl.deleteProgram(this.#lanternScene.program);
-    if (this.#lanternComp) gl.deleteProgram(this.#lanternComp.program);
+    if (this.#lantern) for (const e of Object.values(this.#lantern)) gl.deleteProgram(e.program);
     if (this.#fbo) gl.deleteFramebuffer(this.#fbo);
     if (this.#fboTex) gl.deleteTexture(this.#fboTex);
     gl.deleteVertexArray(this.#vao);
@@ -289,37 +263,20 @@ export class MeshRenderer {
   #ensureProgram(plate: PlateId): void {
     const gl = this.#gl;
     if (plate === "veil" && !this.#veil) {
-      this.#veil = compileProgram(gl, VERTEX_SHADER, VEIL_FRAGMENT, COMMON_UNIFORMS);
+      this.#veil = this.#makePiece(VEIL_LIGHT_VERTEX, VEIL_NEAR_FRAGMENT, VEIL_GLASS_FRAGMENT, VEIL_UNIFORMS);
     } else if (plate === "plume" && !this.#plume) {
       this.#plume = new Air(gl, compileProgram);
     } else if (plate === "prism" && !this.#prism) {
-      this.#prism = this.#makePrism();
-    } else if (plate === "lantern" && !this.#lanternScene) {
-      this.#lanternScene = compileProgram(gl, VERTEX_SHADER, LANTERN_SCENE_FRAGMENT, [
-        ...COMMON_UNIFORMS,
-        "uBg",
-        "uRects",
-        "uDists",
-      ]);
-      this.#lanternComp = compileProgram(gl, VERTEX_SHADER, LANTERN_COMPOSITE_FRAGMENT, [
-        "uSceneTex",
-        "uResCss",
-        "uDpr",
-        "uGround",
-        "uMotion",
-        "uVertical",
-        "uCenterSpan",
-        "uCenterDist",
-        "uBandSpan",
-        "uCornerRadius",
-      ]);
-      this.#initLanternFbo();
+      this.#prism = this.#makePiece(PRISM_LIGHT_VERTEX, PRISM_NEAR_FRAGMENT, PRISM_GLASS_FRAGMENT, PRISM_UNIFORMS);
+    } else if (plate === "lantern" && !this.#lantern) {
+      const of = (frag: string) => compileProgram(gl, VERTEX_SHADER, frag, LANTERN_UNIFORMS);
+      this.#lantern = { room: of(LANTERN_ROOM_FRAGMENT), glass: of(LANTERN_GLASS_FRAGMENT), shutter: of(LANTERN_SHUTTER_FRAGMENT) };
     }
   }
 
-  #makePrism(): PrismEntry {
+  #makePiece(light: string, near: string, glass: string, uniforms: readonly string[]): PieceEntry {
     const gl = this.#gl;
-    const of = (vert: string, frag: string) => compileProgram(gl, vert, frag, PRISM_UNIFORMS);
+    const of = (vert: string, frag: string) => compileProgram(gl, vert, frag, uniforms);
     const adds = Boolean(gl.getExtension("EXT_color_buffer_float") ?? gl.getExtension("EXT_color_buffer_half_float"));
     const map = gl.createTexture();
     const fbo = gl.createFramebuffer();
@@ -334,10 +291,10 @@ export class MeshRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.bindTexture(gl.TEXTURE_2D, null);
     return {
-      light: of(PRISM_LIGHT_VERTEX, PRISM_LIGHT_FRAGMENT),
-      near: of(VERTEX_SHADER, PRISM_NEAR_FRAGMENT),
-      ground: of(VERTEX_SHADER, PRISM_GROUND_FRAGMENT),
-      glass: of(VERTEX_SHADER, PRISM_GLASS_FRAGMENT),
+      light: of(light, SPOT_FRAGMENT),
+      near: of(VERTEX_SHADER, near),
+      ground: of(VERTEX_SHADER, FLOOR_FRAGMENT),
+      glass: of(VERTEX_SHADER, glass),
       map, fbo, adds, drawn: null, fresh: false,
     };
   }
@@ -357,40 +314,16 @@ export class MeshRenderer {
     }
   }
 
-  #uploadCommon(
-    u: Record<string, WebGLUniformLocation | null>,
-    frame: PlateFrame,
-    vp: Viewport,
-  ): void {
-    const gl = this.#gl;
-    gl.uniform2f(u.uResCss, Math.max(1, vp.w), Math.max(1, vp.h));
-    gl.uniform1f(u.uDpr, this.#dpr);
-    gl.uniform1f(u.uTime, frame.time);
-    gl.uniform1f(u.uNight, frame.night);
-    gl.uniform3fv(u.uColors, this.#colorsBuf);
-    gl.uniform3f(u.uGround, frame.ground[0], frame.ground[1], frame.ground[2]);
-    gl.uniform2f(u.uPointer, frame.pointer[0], frame.pointer[1]);
-    gl.uniform1f(u.uHover, frame.hover);
-    gl.uniform1i(u.uFrom, frame.fromIndex | 0);
-    gl.uniform1i(u.uTo, frame.toIndex | 0);
-    gl.uniform1f(u.uMorph, frame.morph);
-    gl.uniform2f(u.uMotion, frame.motion[0], frame.motion[1]);
-    gl.uniform1f(u.uCompact, frame.compact);
-    gl.uniform1f(u.uCornerRadius, frame.cornerRadius ?? 0);
-    if (u.uPaletteIndex !== null && u.uPaletteIndex !== undefined) {
-      gl.uniform1f(u.uPaletteIndex, frame.paletteIndex ?? 0);
-    }
-  }
-
   #ensureFbo(w: number, h: number): boolean {
+    this.#initLanternFbo();
     if (!this.#fbo || !this.#fboTex) return false;
     if (this.#fboW === w && this.#fboH === h) return true;
 
     const gl = this.#gl;
     gl.bindTexture(gl.TEXTURE_2D, this.#fboTex);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.#fbo);
-    // Pass 1 outputs tone-mapped sRGB [0..1]; RGBA8 halves GPU memory bandwidth vs RGBA16F with zero HDR loss
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    // Written and read as light: the hardware keeps it as sRGB, eight bits to a colour, in between.
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.#fboTex, 0);
     const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
 
@@ -421,11 +354,34 @@ export class MeshRenderer {
     gl.uniform4fv(u.uBody, scene.body);
     gl.uniform4fv(u.uSkin, scene.skin);
     gl.uniform3fv(u.uFilm, scene.film);
-    gl.uniform3fv(u.uRoom, scene.room);
     gl.uniform2fv(u.uTurn, scene.turned);
     gl.uniform3fv(u.uEmber, scene.ember);
     gl.uniform4fv(u.uEmberAt, scene.emberAt);
     gl.uniform3fv(u.uGlow, scene.glow);
+    gl.uniform1i(u.uLooks, scene.looks);
+    gl.uniform1i(u.uDeep, scene.deep);
+    this.#setStudio(u, frame, scene, vp);
+  }
+
+  #setVeil(u: ProgramEntry["u"], frame: PlateFrame, halo: Halo, vp: Viewport): void {
+    const gl = this.#gl;
+    gl.uniform2fv(u.uWave, halo.wave);
+    gl.uniform4fv(u.uRing, halo.ring);
+    gl.uniform3fv(u.uStand, halo.stand);
+    gl.uniform3fv(u.uFoot, halo.foot);
+    gl.uniform3fv(u.uHead, halo.head);
+    gl.uniform4fv(u.uMilk, halo.milk);
+    gl.uniform1f(u.uFrost, halo.frost);
+    gl.uniform3fv(u.uGlow, halo.glow);
+    this.#setStudio(u, frame, halo, vp);
+  }
+
+  /** What every piece on the studio floor shares: the lamp, the room, the floor, the camera and the tile. */
+  #setStudio(u: ProgramEntry["u"], frame: PlateFrame, scene: Scene | Halo, vp: Viewport): void {
+    const gl = this.#gl;
+    gl.uniform3fv(u.uRoom, scene.room);
+    gl.uniform1f(u.uPool, scene.pool);
+    gl.uniform1f(u.uDusk, scene.dusk);
     gl.uniform3fv(u.uLamp, scene.lamp);
     gl.uniform3fv(u.uLampU, scene.lampU);
     gl.uniform3fv(u.uLampV, scene.lampV);
@@ -433,8 +389,6 @@ export class MeshRenderer {
     gl.uniform3fv(u.uBeam, scene.beam);
     gl.uniform1f(u.uMapSize, MAP);
     gl.uniform1i(u.uMap, 0);
-    gl.uniform1i(u.uLooks, scene.looks);
-    gl.uniform1i(u.uDeep, scene.deep);
     gl.uniform1f(u.uNight, frame.night);
     gl.uniform3fv(u.uGround, scene.ground);
     gl.uniform3fv(u.uGroundSrgb, frame.ground);
@@ -445,50 +399,53 @@ export class MeshRenderer {
     gl.uniform1f(u.uCornerRadius, frame.cornerRadius ?? 0);
   }
 
-  #drawPrism(frame: PlateFrame, vp: Viewport, vx0: number, vy: number, vw: number, vh: number): void {
+  /** Draws one piece of glass and what it does to the floor. `spots` is how often the lamp's rays are sent: once for the
+      shadow, then once for the light or for each colour of it. */
+  #drawPiece(
+    piece: PieceEntry, scene: Pick<Scene, "cast" | "box">, spots: number, set: (u: ProgramEntry["u"]) => void,
+    vp: Viewport, vx0: number, vy: number, vw: number, vh: number,
+  ): void {
     const gl = this.#gl;
-    const prism = this.#prism!;
-    const scene = sceneOf(frame);
     const use = (e: ProgramEntry) => {
       gl.useProgram(e.program);
-      this.#setPrism(e.u, frame, scene, vp);
+      set(e.u);
     };
     gl.activeTexture(gl.TEXTURE0);
 
     // The light on the floor, only when the glass, its colour or the lamp has moved since; and while they move so slowly
     // that no one could tell, for every other picture.
-    const was = prism.drawn;
+    const was = piece.drawn;
     let moved = was ? 0 : 1;
     if (was) for (let i = 0; i < was.length; i++) moved = Math.max(moved, Math.abs(scene.cast[i] - was[i]));
-    if (moved > 0.01 || (moved > 0 && !prism.fresh)) {
-      prism.fresh = true;
-      prism.drawn = scene.cast;
+    if (moved > 0.01 || (moved > 0 && !piece.fresh)) {
+      piece.fresh = true;
+      piece.drawn = scene.cast;
       gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, prism.fbo);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, piece.fbo);
       gl.viewport(0, 0, MAP, MAP);
       gl.disable(gl.SCISSOR_TEST);
-      use(prism.near);
+      use(piece.near);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (prism.adds) {
+      if (piece.adds) {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE);
-        use(prism.light);
-        gl.drawArraysInstanced(gl.POINTS, 0, RAYS * RAYS, scene.body[0] > 0.001 ? 4 : 2);
+        use(piece.light);
+        gl.drawArraysInstanced(gl.POINTS, 0, RAYS * RAYS, spots);
         gl.disable(gl.BLEND);
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.bindTexture(gl.TEXTURE_2D, prism.map);
+      gl.bindTexture(gl.TEXTURE_2D, piece.map);
       gl.generateMipmap(gl.TEXTURE_2D);
     } else {
-      prism.fresh = false;
+      piece.fresh = false;
     }
 
-    gl.bindTexture(gl.TEXTURE_2D, prism.map);
+    gl.bindTexture(gl.TEXTURE_2D, piece.map);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(vx0, vy, vw, vh);
     gl.viewport(vx0, vy, vw, vh);
-    use(prism.ground);
+    use(piece.ground);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // The glass, inside the box it fills.
@@ -499,7 +456,7 @@ export class MeshRenderer {
       gl.scissor(vx0 + x0, vy + y0, x1 - x0, y1 - y0);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      use(prism.glass);
+      use(piece.glass);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.disable(gl.BLEND);
     }
@@ -507,98 +464,79 @@ export class MeshRenderer {
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
 
-  #drawLantern(
-    frame: PlateFrame,
-    vp: Viewport,
-    vx0: number,
-    vy: number,
-    vw: number,
-    vh: number,
-  ): void {
+  #drawLantern(frame: PlateFrame, vp: Viewport, vx0: number, vy: number, vw: number, vh: number): void {
     const gl = this.#gl;
-    const scene = this.#lanternScene!;
-    const comp = this.#lanternComp!;
-    const bg = lerpOklab(STAGE_TONES.day.lanternBg, STAGE_TONES.night.lanternBg, frame.night);
+    const { room, glass, shutter } = this.#lantern!;
+    const { all, vertical } = vesselsOf(frame, vp.w, vp.h);
+    const bg = lerpOklab(STAGE_TONES.day.lanternBg, STAGE_TONES.night.lanternBg, frame.night).map(srgbToLinear);
+    all.forEach((v, i) => {
+      this.#boxesBuf.set(v.box, i * 4);
+      this.#givesBuf.set(v.gives, i * 3);
+    });
 
-    if (frame.compact >= 0.5 || !this.#ensureFbo(vw, vh)) {
+    // While they glide the picture is drawn aside first, and then shown as an open shutter would have caught it.
+    const way = frame.shutter ?? 0;
+    const open = Math.abs(way) * this.#dpr > 1.5 && this.#ensureFbo(vw, vh);
+    const x = open ? 0 : vx0, y = open ? 0 : vy;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, open ? this.#fbo : null);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(x, y, vw, vh);
+    gl.viewport(x, y, vw, vh);
+    const common = (u: ProgramEntry["u"]) => {
+      gl.uniform2f(u.uResCss, Math.max(1, vp.w), Math.max(1, vp.h));
+      gl.uniform1f(u.uDpr, this.#dpr);
+      gl.uniform1f(u.uCornerRadius, frame.cornerRadius ?? 0);
+      gl.uniform3fv(u.uGroundSrgb, frame.ground);
+      gl.uniform1f(u.uDay, 1 - frame.night);
+      gl.uniform1f(u.uEncode, open ? 0 : 1);
+      gl.uniform3fv(u.uRoom, bg);
+      gl.uniform4fv(u.uBoxes, this.#boxesBuf);
+      gl.uniform3fv(u.uGives, this.#givesBuf);
+    };
+    gl.useProgram(room.program);
+    common(room.u);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.useProgram(glass.program);
+    common(glass.u);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const u = glass.u;
+    for (const v of all) {
+      // The box it fills, and what is seen of its depth from aside.
+      const [cx, cy, hw, hh] = v.box, more = v.unit * 0.16;
+      const x0 = Math.max(0, Math.floor((cx - hw - more) * this.#dpr)), x1 = Math.min(vw, Math.ceil((cx + hw + more) * this.#dpr));
+      const y0 = Math.max(0, Math.floor((vp.h - cy - hh - more) * this.#dpr)), y1 = Math.min(vh, Math.ceil((vp.h - cy + hh + more) * this.#dpr));
+      if (x1 <= x0 || y1 <= y0) continue;
+      gl.scissor(x + x0, y + y0, x1 - x0, y1 - y0);
+      gl.uniform1i(u.uKind, v.kind);
+      gl.uniform4fv(u.uBox, v.box);
+      gl.uniform1f(u.uUnit, v.unit);
+      gl.uniform3fv(u.uEye, v.eye);
+      gl.uniform3fv(u.uDye, v.dye);
+      gl.uniform3fv(u.uLamp, v.lamp);
+      gl.uniform3fv(u.uDeep, v.deep);
+      gl.uniform3fv(u.uAt, v.at);
+      gl.uniform2fv(u.uDepth, v.depth);
+      gl.uniform3fv(u.uAbove, v.above);
+      gl.uniform3fv(u.uBelow, v.below);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.disable(gl.BLEND);
+
+    if (open) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.enable(gl.SCISSOR_TEST);
       gl.scissor(vx0, vy, vw, vh);
       gl.viewport(vx0, vy, vw, vh);
-
-      gl.useProgram(scene.program);
-      this.#uploadCommon(scene.u, frame, vp);
-      gl.uniform3f(scene.u.uBg, bg[0], bg[1], bg[2]);
+      gl.useProgram(shutter.program);
+      common(shutter.u);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.#fboTex);
+      gl.uniform1i(shutter.u.uScene, 0);
+      gl.uniform2f(shutter.u.uWay, vertical ? 0 : way / vp.w, vertical ? way / vp.h : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.disable(gl.SCISSOR_TEST);
-      return;
+      gl.bindTexture(gl.TEXTURE_2D, null);
     }
-
-    const vertical = isVerticalLantern(vp.w, vp.h);
-    const slots = getLanternSlotRects(frame.scroll, vp.w, vp.h);
-    const invW = 1 / Math.max(1, vp.w);
-    const invH = 1 / Math.max(1, vp.h);
-    const rb = this.#lanternRectsBuf;
-    const db = this.#lanternDistsBuf;
-
-    let minDist = 1e9;
-    let centerSpan = 0.2;
-    let bandSpan = 0.35;
-
-    for (let i = 0; i < slots.length; i++) {
-      const s = slots[i];
-      const hw = s.w * 0.5;
-      const hh = s.h * 0.5;
-      rb[i * 4] = (s.x + hw) * invW;
-      rb[i * 4 + 1] = (s.y + hh) * invH;
-      rb[i * 4 + 2] = hw * invW;
-      rb[i * 4 + 3] = hh * invH;
-      db[i] = s.dist;
-
-      const ad = Math.abs(s.dist);
-      if (ad < minDist) {
-        minDist = ad;
-        centerSpan = vertical ? hh * invH : hw * invW;
-      }
-      bandSpan = vertical ? hw * invW + 0.085 : hh * invH + 0.048;
-    }
-
-    // Pass 1: Render crisp unblurred superellipse vessels into internal FBO
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.#fbo);
-    gl.disable(gl.SCISSOR_TEST);
-    gl.viewport(0, 0, vw, vh);
-
-    gl.useProgram(scene.program);
-    this.#uploadCommon(scene.u, frame, vp);
-    gl.uniform3f(scene.u.uBg, bg[0], bg[1], bg[2]);
-    gl.uniform4fv(scene.u.uRects, rb);
-    gl.uniform1fv(scene.u.uDists, db);
-    gl.uniform1f(scene.u.uCornerRadius, 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-    // Pass 2: Composite with dual-axis 13-tap IGN-jittered 1D anamorphic motion blur (Y when vertical, X when wide)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(vx0, vy, vw, vh);
-    gl.viewport(vx0, vy, vw, vh);
-
-    gl.useProgram(comp.program);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.#fboTex);
-    const cu = comp.u;
-    gl.uniform1i(cu.uSceneTex, 0);
-    gl.uniform2f(cu.uResCss, Math.max(1, vp.w), Math.max(1, vp.h));
-    gl.uniform1f(cu.uDpr, this.#dpr);
-    gl.uniform3f(cu.uGround, frame.ground[0], frame.ground[1], frame.ground[2]);
-    gl.uniform2f(cu.uMotion, frame.motion[0], frame.motion[1]);
-    gl.uniform1f(cu.uVertical, vertical ? 1 : 0);
-    gl.uniform1f(cu.uCenterSpan, centerSpan);
-    gl.uniform1f(cu.uCenterDist, minDist);
-    gl.uniform1f(cu.uBandSpan, bandSpan);
-    gl.uniform1f(cu.uCornerRadius, frame.cornerRadius ?? 0);
-
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.bindTexture(gl.TEXTURE_2D, null);
     gl.disable(gl.SCISSOR_TEST);
   }
 }

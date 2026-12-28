@@ -157,7 +157,7 @@ export const CARDS: Card[] = [
   {
     page: "mesh/",
     render: "mesh/?still",
-    alt: "Mesh Gradient: four optical mesh studies—frosted halo, coloured smoke drawn out like silk, cut glass standing in the light it throws, and backlit superellipse glass vessels.",
+    alt: "Mesh Gradient: four optical mesh studies—a ring of frosted glass, coloured smoke drawn out like silk, cut glass standing in the light it throws, and six blocks of cast glass with a lamp behind each.",
     async prepare(page) {
       await page.addStyleTag({ url: "mesh/card.css" });
       await page.addStyleTag({
@@ -171,7 +171,7 @@ export const CARDS: Card[] = [
           .share .mg-foot { display: none; }`,
       });
       await page.evaluate(`(async () => {
-        document.body.insertAdjacentHTML("beforeend", '<div class="share"><span class="mark">delineate</span><div><h1>Mesh<br>Gradient</h1><p>Four studies in how colour moves through a medium: frosted halo, silk smoke, cut glass, and backlit glass.</p><p class="works">4 optical plates · WebGL2 · OKLab</p></div><div class="host"></div></div>');
+        document.body.insertAdjacentHTML("beforeend", '<div class="share"><span class="mark">delineate</span><div><h1>Mesh<br>Gradient</h1><p>Four studies in how colour moves through a medium: frosted glass, silk smoke, cut glass, and cast glass lit from behind.</p><p class="works">4 optical plates · WebGL2 · OKLab</p></div><div class="host"></div></div>');
         const { mountCard } = await import("./mesh/card.js");
         mountCard(document.querySelector(".share .host"));
       })()`);
