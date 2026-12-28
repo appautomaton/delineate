@@ -37,6 +37,7 @@ import { build as buildRain } from "../rain/build.ts";
 import { build as buildZoom } from "../zoom/build.ts";
 import { DIST as GARDEN, build as buildGarden } from "../garden/build.ts";
 import { writeType } from "../ductus/type.ts";
+import { stamp } from "../tools/stamp.ts";
 import { componentApart } from "../footers/component.ts";
 import { TOOTH } from "../footers/crayon/hand.ts";
 import { fill } from "../footers/lib/template.ts";
@@ -179,5 +180,8 @@ await paintCabinet(DIST);
 await paintCut(DIST);
 await paintStills(fileURLToPath(new URL("sideshow/", DIST)));
 await renderCards(DIST);
+
+// Last, when nothing more is written: every script and stylesheet by this build's version.
+stamp(fileURLToPath(DIST));
 
 console.log(`wrote site/dist: index.html ${Math.floor(Buffer.byteLength(page) / 1024)} KB, ${layers.length} portrait planes, and ${CARDS.length} cards`);

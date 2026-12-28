@@ -983,18 +983,17 @@
   // from under the words, and the rest of the page is made ready while the reader looks. Where there is no WebGL2 there
   // is a still of the bouquet, and no line.
   {
-    const live = "./assets/live/site/live/";
     const still = () => bouquet.classList.add("is-still");
     const typewriter = () => loadStyle(NERD_FONT).then(() => document.fonts.load('400 86px "VictorMono NF Obl"', "d3")).then(() => '"VictorMono NF Obl", ui-monospace, monospace');
     const line = async () => {
-      const { mountLine } = await import(`${live}line/show.js`);
+      const { mountLine } = await import("./assets/live/site/live/line/show.js");
       mountLine(typewriter());
       document.documentElement.classList.add("has-line");
     };
     const open = async () => {
       if (!bouquet.querySelector("canvas").getContext("webgl2", { antialias: true })) return still();
       try {
-        const { mountBouquet } = await import(`${live}bouquet/show.js`);
+        const { mountBouquet } = await import("./assets/live/site/live/bouquet/show.js");
         const { prepare } = await mountBouquet(bouquet, still);
         await idle(500);
         prepare();
