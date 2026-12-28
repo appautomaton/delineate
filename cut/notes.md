@@ -20,6 +20,11 @@ that hook, so keep it.
 - **Loud, then quiet.** A full picture is followed by one with a single thing in it.
 - **Nothing is laid on top.** No grain, vignette, chromatic fringe or blur added afterwards. Light that spills, depth,
   refraction and speed are welcome where the scene itself makes them.
+- **Dark, and colour in it.** One lamp, and what it does not reach is black. The eye comes up out of the dark and its iris is
+  the coloured light in the picture; skin, white and lashes are only as visible as that needs. The slit in "Living" lights
+  a dark room, not a wall. The more of a face or a room one lights, the more it looks like a model of one.
+- **The mark is not ours to redraw.** delineate's d is two sheared pieces round a window of 16 by 9 (`mark-shape.ts`). What
+  it is made of may change, its shape may not.
 - **It is all one movement.** The windows drain into the eye, the noise is those windows, the six marks are grains of that
   noise, the horizon is the marks lying down, the sky was the light in the eye, and the end is the beginning.
 
@@ -36,7 +41,7 @@ score that the picture needs.
 | 40–99 | Everyone can build a SaaS | One prompt box that never moves, while on every kick the world round it is another product. | `everyone.ts` |
 | 100–159 | | Enter. One shining window; a wall; a street on black water; a city; a galaxy of windows. | `flood*.ts` |
 | 160–179 | BUT | One word, the whole frame, two flat colours. | `flood-but.ts` |
-| 180–209 | | An eye, very close. The windows stream into the pupil, and we after them. | `eye*.ts` |
+| 180–209 | | An eye in the dark, whole, and then very close. The windows stream into the pupil, and we after them. | `eye*.ts` |
 | 210–239 | noise | They are too small to be anything, and their colours cancel. On the kick all that is not the word drops away: raked sand, in one low light. On the next it runs out. | `noise.ts`, `noise-word.ts` |
 | 240–299 | | Six grains did not go out. One on each kick grows into a mark you would know again. | `noise-marks.ts` |
 | 300–319 | | They lie down as one still line. | `light.ts` |
@@ -44,7 +49,7 @@ score that the picture needs.
 | 340–359 | Form | A bud of cut glass turns in the light and breaks it into its colours. | `light-glass.ts` |
 | 360–399 | | It bursts. The spectrum fills everything: a sky, with a flock in it. | `light-burst.ts`, `light-sky.ts`, `light-flock.ts` |
 | 400–439 | moves when you do. | The sky was the light in the eye. It turns to the viewer's pointer; with none it finds you by itself. | `eye*.ts` |
-| 440–479 | | The iris is the bowl of delineate's d, and the wheel begins again. | `mark.ts` |
+| 440–479 | | The iris is cut to the bracket of delineate's d, the slit of light grows a foot and is its stem, and the wheel begins again. | `mark.ts` |
 
 ## Where things are
 
@@ -87,6 +92,9 @@ in place of `whole`. `bar.ts` and `bar.css` are the controls, on both pages. `sc
 - **An interface that is looked at must be designed, not indicated.** Each window is a page with real content, set by hand.
 - **The page is part of the picture.** While the film is a white page (`paper` in `film.ts`), what lies round it and on it is
   paper and ink too; on the kick at 20 all of the window is night.
+- **A release meets half-kept files.** Browsers keep files for ten minutes, and one old module beside new ones stops the
+  film without a word. So `build.ts` stamps every import with the build's own number, and a page whose film does not come
+  fetches its files anew, once.
 - **Thin bright lines need more moments, not more brightness**; `taken().most` caps what one moment may give.
 
 ## Credits

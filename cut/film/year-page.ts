@@ -6,7 +6,8 @@
 // One measure is one em. The type stands on y = 0 and begins at x = 0; the paper is z = 0 and the camera is over it.
 
 import { iris } from "./eye-iris.ts";
-import { HEAD, WHOLE, program, type Ask, type Program } from "./stage.ts";
+import { HALF, MIDDLE, PIECES, REACH, TALL as MEASURES, WINDOW } from "./mark-shape.ts";
+import { HEAD, WHOLE, plate, program, type Ask, type Program } from "./stage.ts";
 import { type, word, type Word } from "./words.ts";
 
 const SET = 480, ROOM = 0.25, TRACKING = -0.03;
@@ -20,12 +21,11 @@ export const MARK = 0;
 const RADIUS = 0.95, STEP = Math.PI / 4;
 export const LIFTED = 0.42;
 
-/** The mark: a d, made of the eye and of the slit of light beside it. It is drawn a hundred high and stands on 0: the
-    stem, and a ring for its bowl, a hair larger than it looks, as round letters must be. The ring ends just inside the
-    stem's right side. `mark.svg` is the same d in one colour. */
-export const D = { bowl: [34, 33], round: 34.3, counter: 18, stem: [53, 69], tall: 100 } as const;
-/** How tall the mark stands, in ems; one of its own measures in that; and its middle. */
-const TALL = 0.72, UNIT = TALL / D.tall, MIDDLE = [D.stem[1] / 2, D.tall / 2];
+/** One of the mark's own measures (mark-shape.ts), in ems. It is made of the eye and of the slit of light beside it: the
+    eye's threads are its bracket, and the light is its stem. */
+export const UNIT = 0.72 / MEASURES;
+/** The mark's two pieces as distances, sharp enough to fill the picture: this many of its measures wide. */
+const SPREAD = 110;
 
 /** Where things are, in ems. */
 export type Plan = { /** The middle of the figure on the wheel. */ wheel: [number, number]; /** The middle of the 0. */ zero: [number, number]; /** The width of it all. */ wide: number };
@@ -42,8 +42,7 @@ export type View = {
   /** What the camera looks at on the paper, how far from it it is, and from how far to the right and from above, in radians. */
   at: [number, number]; away: number; from?: [number, number]; /** How far the camera is rolled, so that the line of type lies level. */ level?: number;
   /** Which place of the wheel is in front, and how high it is drawn up. */ wheel: number; lift: number; /** The first and the last piece that ride on it now. */ ride: [number, number];
-  /** The mark as a living thing: the half width of its counter and how far that has gone from the middle, in its own
-      measures; how far the light has gone out into the page, 0 to 1; how much of it is still in the stem. */
+  /** The mark as a living thing: from how far out its threads run, and from what middle, in its own measures; how far the light has gone out into the page, 0 to 1; how much of it is still in the stem. */
   mark?: { counter: number; looks: [number, number]; dawn: number; glow: number };
   /** How far the ink of the standing letters has risen, letter by letter from the wheel to the left: 0 to 1. */ ink: number;
 };
@@ -80,22 +79,22 @@ export function aim(gl: WebGL2RenderingContext, p: Program, { size: [w, h], shif
 export const INSTANT = `float instant() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + uShift.x * 371.3 + uShift.y * 173.7) - .5; }`;
 
 const PAPER = `${HEAD}${TYPE}
-in vec2 vUv; uniform vec3 uCam, uCamGoes; uniform mat3 uLook, uLookGoes; uniform vec2 uLens, uShift; uniform vec2 uTurned, uLift; uniform ivec2 uRide; uniform float uInk, uPx, uDawn, uGlow; uniform vec3 uCounter; uniform sampler2D uRelief, uThreads; out vec4 c;
+in vec2 vUv; uniform vec3 uCam, uCamGoes; uniform mat3 uLook, uLookGoes; uniform vec2 uLens, uShift; uniform vec2 uTurned, uLift; uniform ivec2 uRide; uniform float uInk, uPx, uDawn, uGlow; uniform vec3 uCounter; uniform sampler2D uRelief, uThreads, uPieces; out vec4 c;
 const float HIGH = .095, ROUND = .0085, DEEP = .12, RADIUS = ${RADIUS.toFixed(3)}, UNIT = ${UNIT.toFixed(6)};
 const vec3 L = vec3(-.6030, .5695, .5583), PAGE = vec3(1.32, 1.295, 1.245);
-const vec2 BOWL = vec2(${(D.bowl[0] - MIDDLE[0]).toFixed(3)}, ${(D.bowl[1] - MIDDLE[1]).toFixed(3)}) * UNIT;
-const vec4 STEM = vec4(${((D.stem[0] + D.stem[1]) / 2 - MIDDLE[0]).toFixed(3)}, 0., ${((D.stem[1] - D.stem[0]) / 2).toFixed(3)}, ${(D.tall / 2).toFixed(3)}) * UNIT;
-const float OUTER = ${D.round.toFixed(3)} * UNIT;
+const vec2 BOWL = vec2(${(WINDOW[0] - MIDDLE[0]).toFixed(3)}, ${(WINDOW[1] - MIDDLE[1]).toFixed(3)}) * UNIT;
+const float OUTER = ${REACH.toFixed(3)} * UNIT;
 ${INSTANT}
 float rnd(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(rnd(i), rnd(i + vec2(1, 0)), f.x), mix(rnd(i + vec2(0, 1)), rnd(i + 1.), f.x), f.y); }
-float stem(vec2 p) { vec2 e = STEM.zw - abs(p - STEM.xy); return min(e.x, e.y) > 0. ? min(e.x, e.y) : -length(max(-e, 0.)); }
-float ring(vec2 p) { return min(OUTER - length(p - BOWL), length(p - BOWL - uCounter.xy) - uCounter.z); }
+/** The mark's bracket and its stem. */
+vec2 pieces(vec2 p) { vec2 q = p / (UNIT * ${SPREAD.toFixed(1)}), in_ = clamp(q, -.498, .498); return texture(uPieces, in_ + .5).rg * UNIT - length(q - in_) * UNIT * ${SPREAD.toFixed(1)}; }
+float stem(vec2 p) { return pieces(p).y; }
 /** Black where it is more than 0. Piece -1 is what stands on the paper: its letters grow out of the middle of each
     stroke. Piece 0 is the mark, and the others are the figures. */
 float ink(int piece, vec2 p) {
   if (piece < 0) { float up = clamp(uInk * 1.9 - (uWheel.x - p.x) * .26, 0., 1.); return flat_(p) - .13 * (1. - up * (2. - up)); }
-  if (piece == 0) return max(stem(p), ring(p));
+  if (piece == 0) { vec2 two = pieces(p); return max(two.x, two.y); }
   vec2 out_ = max(abs(p) - vec2(.47, .51), 0.); float past = length(out_); return past > 0. ? -.06 - past : face(p, float(piece - 1)); }
 /** What a black surface mirrors: a great soft window on the left, a thin light on the right, a dim room, and the paper. */
 vec3 room(vec3 d) { vec2 q = d.xy / (max(d.z, 0.) + .4); float a = smoothstep(.34, 0., abs(q.x + .44 + q.y * .45) - .08) * smoothstep(.6, 0., abs(q.y - .2) - .7), b = smoothstep(.06, 0., abs(q.x - 1.35) - .05);
@@ -139,7 +138,7 @@ void main() {
     float lean = hitTop ? pow(clamp(1. - hitF / ROUND, 0., 1.), 1.5) : 1. - .75 * smoothstep(HIGH - ROUND, HIGH, p.z); vec3 n = normalize(vec3(-grad * lean, sqrt(max(1. - lean * lean, .0)) + (hitTop ? .0 : .02))); if (!hitTop && ld_down(hitD, p)) n = vec3(0., 0., -1.);
     vec3 wn = hitWays * n, m = reflect(d, wn); float fr = .042 + .958 * pow(1. - clamp(dot(wn, v), 0., 1.), 5.), up = (o + d * best).z, low = hitTop ? 1. : mix(.30, 1., clamp(up / HIGH, 0., 1.));
     col = (vec3(.0075, .0078, .0095) * (.5 + 1.6 * max(dot(wn, L), 0.)) + room(m) * fr) * low;
-    if (hit == 0) { bool line = stem(p.xy) > ring(p.xy) - .5 && stem(p.xy) > -.001; float day = uDawn;
+    if (hit == 0) { vec2 two = pieces(p.xy); bool line = two.y > two.x; float day = uDawn;
       if (line) col = mix(col * day, vec3(1., .975, .94) * 6., uGlow);
       else if (hitTop) { vec3 own = threads(p.xy, hitWays, uPx * best) ; float hem = smoothstep(0., ROUND * 1.2, min(hitF, .02)); col = mix(own * 1.35, own * hem + room(m) * fr * .8, day); }
       else col *= day; } }
@@ -181,6 +180,11 @@ async function make(gl: WebGL2RenderingContext): Promise<Page> {
   });
   gl.deleteFramebuffer(to);
 
+  const pieces = plate(gl, [1024, 1024], gl.RG16F), cut = program(gl, WHOLE, `${HEAD}${PIECES}
+in vec2 vUv; out vec4 c; void main() { vec2 p = (vUv - .5) * ${SPREAD.toFixed(1)} + vec2(${MIDDLE.map((x) => x.toFixed(4)).join(", ")}); c = vec4(bracket(p), stem(p), 0., 1.); }`);
+  gl.viewport(0, 0, 1024, 1024);
+  cut.use();
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
   const paper = program(gl, WHOLE, PAPER);
   const plan: Plan = { wheel: [x, 0.35], zero: [wide("In 2") + wide("0") / 2 - TRACKING / 2, 0.35], wide: x + six / 2 };
   return {
@@ -191,9 +195,10 @@ async function make(gl: WebGL2RenderingContext): Promise<Page> {
       aim(gl, paper, ask, view, then);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, living.relief); gl.uniform1i(paper.at("uRelief"), 2);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, living.all); gl.uniform1i(paper.at("uThreads"), 3);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, pieces.texture); gl.uniform1i(paper.at("uPieces"), 4);
       gl.uniform2f(paper.at("uTurned"), view.wheel, then.wheel - view.wheel); gl.uniform2f(paper.at("uLift"), view.lift, then.lift - view.lift); gl.uniform2i(paper.at("uRide"), ...view.ride);
       gl.uniform1f(paper.at("uInk"), view.ink); gl.uniform1f(paper.at("uPx"), (2 * LENS) / ask.size[1]);
-      const { counter, looks, dawn, glow } = view.mark ?? { counter: D.counter, looks: [0, 0], dawn: 1, glow: 0 };
+      const { counter, looks, dawn, glow } = view.mark ?? { counter: HALF, looks: [0, 0], dawn: 1, glow: 0 };
       gl.uniform3f(paper.at("uCounter"), looks[0] * UNIT, looks[1] * UNIT, counter * UNIT); gl.uniform1f(paper.at("uDawn"), dawn); gl.uniform1f(paper.at("uGlow"), glow);
       gl.disable(gl.DEPTH_TEST);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

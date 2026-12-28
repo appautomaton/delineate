@@ -15,7 +15,9 @@ const clock = (frame: number) => `0:${String(Math.floor(frame / FPS)).padStart(2
 /** `begin` starts the film, or starts it again; `more` is what stands at the right end. */
 export function bar(film: () => Show, begin: () => void, more: HTMLElement[] = []): Bar {
   const element = Object.assign(document.createElement("div"), { className: "cut-bar" });
-  const play = button("Play", () => (film().playing ? film().pause() : begin()));
+  let waits = false;
+  // While the film is being made there is nothing to pause: it begins by itself as soon as it can.
+  const play = button("Play", () => !waits && (film().playing ? film().pause() : begin()));
   const sound = button("Sound", () => film().hear(!film().sound));
   const thread = Object.assign(document.createElement("div"), { className: "cut-thread", tabIndex: 0 });
   thread.setAttribute("role", "slider");
@@ -55,8 +57,10 @@ export function bar(film: () => Show, begin: () => void, more: HTMLElement[] = [
 
   return {
     element, press,
-    show({ frame, playing, sound: on, waiting }) {
-      play.textContent = playing ? "Pause" : "Play";
+    show({ frame, playing, sound: on, waiting, made }) {
+      waits = waiting;
+      play.textContent = waiting ? "Loading" : playing ? "Pause" : "Play";
+      thread.style.setProperty("--made", String(waiting ? made : 0));
       sound.setAttribute("aria-pressed", String(on));
       sound.textContent = on ? "Sound on" : "Sound off";
       element.classList.toggle("is-waiting", waiting);

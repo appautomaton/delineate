@@ -18,7 +18,12 @@ const MAY = 27;
 /** The frames that cost the most. */
 const HARDEST = [85, 125, 350, 372];
 
-export type Look = { frame: number; playing: boolean; sound: boolean; waiting: boolean };
+export type Look = { frame: number; playing: boolean; sound: boolean; /** It is to play and cannot yet; and how much of the film is made, 0 to 1. */ waiting: boolean; made: number };
+/** Has the browser fetch every file of the film again, past what it keeps. */
+export async function anew(root: string): Promise<void> {
+  const files = new Set(performance.getEntriesByType("resource").map((e) => e.name).filter((name) => name.startsWith(root) && /\.(js|css)(\?|$)/.test(name)));
+  await Promise.allSettled([...files].map((file) => fetch(file, { cache: "reload" })));
+}
 const wait = () => new Promise((r) => setTimeout(r));
 
 export class Show {
@@ -30,6 +35,7 @@ export class Show {
   /** All of the film is made, and its size is chosen. */
   #made: Promise<void> | null = null;
   #whole = false;
+  #share = 0;
   #pointer: Pointer = { x: 0, y: 0, near: 0 };
   #follows = 0;
   #sound: Sound | null = null;
@@ -69,7 +75,7 @@ export class Show {
     this.#film = new Film(this.#stage.gl);
     this.#measure();
     this.#fit();
-    void this.#film.fetch(frame).then(() => this.#draw(this.frame, true));
+    this.#film.fetch(frame).then(() => this.#draw(this.frame, true), console.warn);
     this.#size = new ResizeObserver(() => {
       const [w, h] = this.#css;
       this.#measure();
@@ -110,7 +116,7 @@ export class Show {
   }
 
   #say(): void {
-    this.#tell({ frame: Math.max(0, this.#drawn), playing: this.#playing, sound: this.#wanted, waiting: this.#waiting });
+    this.#tell({ frame: Math.max(0, this.#drawn), playing: this.#playing, sound: this.#wanted, waiting: this.#waiting, made: this.#share });
   }
 
   // ---- How large ----
@@ -130,7 +136,11 @@ export class Show {
   /** Makes the whole film ready, unseen, and chooses its size by what its hardest pictures cost. `told` hears how far it
       has come, 0 to 1. Asking twice is asking once. */
   ready(told: (share: number) => void = () => {}): Promise<void> {
-    return (this.#made ??= this.#make(told));
+    return (this.#made ??= this.#make((share) => {
+      this.#share = share;
+      if (this.#waiting) this.#say();
+      told(share);
+    }));
   }
   async #make(told: (share: number) => void): Promise<void> {
     const { gl } = this.#stage;
@@ -288,7 +298,14 @@ export class Show {
     if (!this.#whole) {
       this.#waiting = true;
       this.#say();
-      await this.ready();
+      try {
+        await this.ready();
+      } catch (e) {
+        this.#playing = this.#waiting = false;
+        this.#made = null;
+        this.#say();
+        throw e;
+      }
       this.#waiting = false;
     }
     if (!this.#playing || this.#closed) return;

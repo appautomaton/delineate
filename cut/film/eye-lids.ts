@@ -64,9 +64,9 @@ in vec3 vAt; in vec3 vOut; in vec3 vAlong; in vec4 vSkin; uniform vec3 uCam; uni
 void main() { if (uInward) { c = vec4(vec3(.13, .066, .052) * uAmbient, 1.); return; }
   vec3 n = normalize(vOut), t = normalize(vAlong - n * dot(vAlong, n)), b = cross(n, t), v = normalize(uCam - vAt); float a = vSkin.z, out_ = vSkin.y, along = vSkin.x;
   // The rim is wet and rose; past the row of lashes it is skin, nearer than what the lens is set for, and so it is soft.
-  float skin = smoothstep(.10, .85, a), wet = 1. - smoothstep(.02, .42, a), soft = max(log2(max(uOpen * (vAt.z - 11.) / uCam.z, .012) * 1024. / 9. * 2.), 5.);
+  float skin = smoothstep(.10, .85, a), wet = 1. - smoothstep(.02, .42, a), soft = max(log2(max(uOpen * (vAt.z - 11.) / uCam.z, .012) * 1024. / 9. * .55), 2.6);
   vec2 q = vec2(along, (a + out_) * uUp + (uUp > 0. ? 0. : 40.)); vec4 net = textureLod(uSkin, q / 9., soft), wide = textureLod(uSkin, q / 23. + .37, soft - .6);
-  vec2 slope = (net.xy * .16 + wide.xy * .05) * skin * smoothstep(.5, 1.6, a); vec3 m = normalize(n - t * slope.x - b * uUp * slope.y);
+  vec2 slope = (net.xy * .42 + wide.xy * .22) * skin * smoothstep(.45, 1.2, a); vec3 m = normalize(n - t * slope.x - b * uUp * slope.y);
   float tone = many(vec2(along * .32, a * .45 + 20.)), blood = many(vec2(along * .7, out_ * 1.2 + a * 1.4));
   vec3 flesh = mix(vec3(.94, .56, .51), vec3(.86, .43, .41), smoothstep(.3, .75, blood)), hide = mix(vec3(.86, .60, .475), vec3(.78, .49, .385), tone) * mix(.93, 1.03, net.b);
   // Where the lashes stand the skin is a little darker and warmer.
@@ -74,11 +74,14 @@ void main() { if (uInward) { c = vec4(vec3(.13, .066, .052) * uAmbient, 1.); ret
   // Red goes farther under the skin than green and blue, so where the light turns away it stays warm.
   vec3 deep = bathed(normalize(mix(m, n, .75)), 7.2), near = bathed(m, 6.4); vec3 light = vec3(deep.r * .75 + near.r * .25, mix(near.g, deep.g, .35), mix(near.b, deep.b, .22));
   float shut = mix(.52, 1., smoothstep(-.1, .7, out_)) * mix(.80, 1., smoothstep(.1, 1.6, a));
-  float f = mirror(dot(m, v)); vec3 r = reflect(-v, m), shine_ = (seen(from(vAt, r), mix(6.8, 4.6, wet)) * f * mix(.9, 3.2, wet) + seen(from(vAt, r), 7.4) * (f + .012) * .8 * skin) * uGives * 2.4;
+  float f = mirror(dot(m, v)); vec3 r = reflect(-v, m), shine_ = (seen(from(vAt, r), mix(6.8, 5.6, wet)) * f * mix(.9, 3.2, wet) + seen(from(vAt, r), 7.4) * (f + .012) * .8 * skin) * uGives * 2.4;
   float most = max(shine_.r, max(shine_.g, shine_.b)); vec3 shine = shine_ / (1. + most * mix(4.5, .6, wet));
   // Blood lights it from within a little, wherever it is turned away.
   light += vec3(.15, .085, .078) * uAmbient * mix(1., .3, skin);
-  c = vec4(body * light * shut * 1.15 + shine * mix(shut, 1., .4), 1.); }`;
+  // One lamp, and it is meant for the eye: it takes in the wet rim, and a few millimetres on the face is in the dark. Skin
+  // that goes dark goes red first.
+  float reach = (.05 + .95 * exp(-max(a - .2, 0.) / .95)) * mix(1., .10, smoothstep(3., 9.5, abs(vAt.x))) * smoothstep(12.2, 8.5, abs(vAt.x)); vec3 falls = pow(vec3(reach), vec3(.96, 1.10, 1.14));
+  c = vec4((body * light * shut * .13 + shine * mix(shut, 1., .4) * .8) * falls * min(1., 1.6 / uAmbient), 1.); }`;
 
 const TEARS = `${HEAD}${LID}${CAST}
 uniform float uUp; uniform ivec2 uNet; out vec3 vAt; out vec3 vOut; out float vS;
@@ -89,7 +92,7 @@ void main() { int i = gl_VertexID % 6, cell = gl_VertexID / 6; ivec2 c = ivec2(c
 const TEAR = `${HEAD}${LIGHT}
 in vec3 vAt; in vec3 vOut; in float vS; uniform vec3 uCam; uniform float uLeft; out vec4 c;
 void main() { vec3 n = normalize(vOut), v = normalize(uCam - vAt), r = reflect(-v, n); float f = mirror(max(dot(n, v), 0.)); float side = smoothstep(0., .12, vS) * smoothstep(1., .9, vS);
-  c = vec4(min(seen(from(vAt, r), 3.6) * (f * 1.6 + .008), vec3(1.6)) * side + bathed(n, 6.) * .035 * side, .22 * side) * uLeft; }`;
+  c = vec4((min(seen(from(vAt, r), 5.2) * (f * 1.6 + .008), vec3(.8)) * side + bathed(n, 6.) * .035 * side) * mix(1., .10, smoothstep(4., 10.5, abs(vAt.x))) * smoothstep(12., 9.5, abs(vAt.x)), .22 * side) * uLeft; }`;
 
 const LASHES = `${HEAD}${LID}${CAST}
 uniform sampler2D uHairs; uniform int uSteps; uniform float uTall, uOpen; out float vX; out float vS; out vec3 vAt; out vec3 vSide; flat out float vTone; out vec2 vWide;
@@ -101,6 +104,7 @@ void main() { vec4 a = texelFetch(uHairs, ivec2(gl_InstanceID, 0), 0), b = texel
   float r = k.z * pow(1. - s, up > 0. ? .62 : .9) * mix(.7, 1., smoothstep(0., .10, s)) + .0015; vec4 P = shown(p), Q = shown(q); vec2 d = Q.xy / Q.w - P.xy / P.w; if (!uInward) d.x *= uLens.y / uLens.x; d = normalize(d + 1e-7); vec2 side = vec2(-d.y, d.x);
   // Nearer than what the lens is set for, it is seen wide and thin.
   float to = length(p - vec3(0., 0., 11.5)), scale = uInward ? 1. / to / WIDE : uLens.y / P.w, soft = uInward ? .02 : max(uOpen * abs(p.z - 11.) / uCam.z, up > 0. ? 0. : .034), px = 1.1 / uTall / scale; float wide = r + soft + px;
+  if (!uInward && up < 0.) P = vec4(2., 2., 2., 1.);
   P.xy += side * vec2(uInward ? 1. : uLens.x / uLens.y, 1.) * e * wide * scale * P.w; gl_Position = P; vX = e * wide; vWide = vec2(r, soft + px); vS = s; vAt = p; vTone = k.y; vSide = uInward ? vec3(1, 0, 0) : normalize(vec3(side, 0.)); }`;
 const LASH = `${HEAD}${LIGHT}
 in float vX; in float vS; in vec3 vAt; in vec3 vSide; flat in float vTone; in vec2 vWide; uniform vec3 uCam; uniform bool uInward; out vec4 c;
@@ -108,7 +112,8 @@ void main() { float d = abs(vX), r = vWide.x, w = vWide.y, cover = clamp((r + w 
   if (uInward) { c = vec4(vec3(.004) * cover, cover); return; }
   vec3 v = normalize(uCam - vAt); float x = clamp(vX / max(r, .4 * w), -1., 1.); vec3 n = normalize(vSide * x * .96 + v * sqrt(1. - x * x * .92)); vec3 q = reflect(-v, n);
   vec3 brown = mix(vec3(.022, .010, .006), vec3(.060, .026, .012), vTone); float root = smoothstep(0., .18, vS);
-  vec3 light = brown * bathed(n, 6.) * mix(.25, 1.1, root) + min(seen(q, 4.6) * uGives * (mirror(dot(n, v)) * 2.6 + .03), vec3(.42)) * mix(.2, 1., root) * r / (r + w); c = vec4(light * cover, cover); }`;
+  // Against the dark they are dark; what shows them is the light along one side.
+  vec3 light = (brown * bathed(n, 6.) * mix(.25, .8, root) + min(seen(q, 4.6) * uGives * (mirror(dot(n, v)) * 2.2 + .02), vec3(.30)) * mix(.2, 1., root) * r / (r + w)) * mix(1., .25, smoothstep(5., 11., abs(vAt.x))); c = vec4(light * cover, cover); }`;
 
 // A piece of skin nine millimetres wide that repeats: a net of fine furrows in two sizes, pores where they meet.
 const HIDE = `${HEAD}${NOISE}
