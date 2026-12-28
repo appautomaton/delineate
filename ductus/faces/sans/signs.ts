@@ -458,9 +458,9 @@ function dollar(m: Metrics, x0: number): Body {
     x1: x0 + w,
     y0,
     y1,
-    xUL: x0 + bodyW(m, 10, 10, 8),
-    xUpR: x0 + bodyW(m, 421, 436, 482),
-    cxTop: x0 + bodyW(m, 216, 224, 248),
+    xUL: x0 + bodyW(m, 18, 18, 17),
+    xUpR: x0 + bodyW(m, 424, 439, 488),
+    cxTop: x0 + bodyW(m, 218, 227, 252),
     cxBot: x0 + bodyW(m, 216, 224, 250),
     yUL: byW(m, 535, 529, 513),
     yLR: byW(m, 183, 191, 205),
@@ -655,7 +655,8 @@ function question(m: Metrics, x0: number): Body {
     ribs: [
       rib(xc, yStem, 90, s, { line: true, joint: 'free', terminal: 'stem' }),
       { l: S(xc - s / 2, yStem + 34, 90, 0.56), r: S(xc + s / 2, yStem + 6, 90, 0.56) },
-      neck,
+      // The upper side runs flatter than the lower, so the counter has the height to turn round in.
+      { l: { ...neck.l, a: aNeck - 14, tin: 0.6, tout: 0.62 }, r: { ...neck.r, tin: 0.56, tout: 0.6 } },
       rib(x1 - sd / 2, yRight, 90, sd, inside(m)),
       { l: S(cxArch, top - th, 180, m.ti), r: S(cxArch, top, 180, m.t) },
       { l: S(x0 + sd, yLeftTurn, 270, m.ti), r: S(x0, yLeftTurn, 270, m.t), line: true },

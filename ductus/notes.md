@@ -57,7 +57,8 @@ and `check/space.ts` leaves it out, because its sides are written by hand in its
 5. **`src/` never imports a face.**
 6. **Level and centred to the eye, not to the ruler.** Rounds pass the lines that flat letters stand on. The sans's x-height is
    522 to the serif's 530, because a flat top looks taller than a serifed one. The bar of `H` sits above the middle, and
-   `x` crosses above it and is narrower at the top, or both would look as if they were sinking.
+   `x` crosses above it and is narrower at the top, or both would look as if they were sinking. The upper bowl of an S
+   stands to the right of the middle and its ends come round to plumb before they are cut, or the letter would lean left.
 
 ## After a change to a drawing
 
