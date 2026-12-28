@@ -77,7 +77,8 @@ type CardSlot = {
 // How many shapes each has to be dealt. Plume has none; its smoke is dealt by the palette it begins with.
 const SHAPES: Record<PlateId, number> = { veil: VEIL_SHAPES.length, prism: PRISM_SHAPES.length, plume: 1, lantern: LANTERN_SPECS.length };
 
-export function mountCard(host: HTMLElement): { rest(on: boolean): void; destroy(): void } {
+/** `all` shows the four side by side, and none comes or goes, as on the picture a shared link shows (site/card.ts). */
+export function mountCard(host: HTMLElement, { all = false } = {}): { rest(on: boolean): void; destroy(): void } {
   const reducedMotion =
     typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const readTheme = (): Light => (document.documentElement.dataset.theme === "night" ? "night" : "day");
@@ -93,7 +94,7 @@ export function mountCard(host: HTMLElement): { rest(on: boolean): void; destroy
   const grid = document.createElement("div");
   grid.className = "mg-grid";
 
-  const slots: CardSlot[] = Array.from({ length: MOST }, () => {
+  const slots: CardSlot[] = Array.from({ length: all ? SLOT_META.length : MOST }, () => {
     const el = document.createElement("div");
     el.className = "mg-slot is-bare";
     el.hidden = true;
@@ -189,13 +190,13 @@ export function mountCard(host: HTMLElement): { rest(on: boolean): void; destroy
 
   // As many places as there is room for; from three on, one of them stays bare.
   const lay = () => {
-    const n = Math.max(1, Math.min(MOST, Math.round(stageW / ((stageH - LABEL) * SHAPE)) || 1));
+    const n = all ? slots.length : Math.max(1, Math.min(MOST, Math.round(stageW / ((stageH - LABEL) * SHAPE)) || 1));
     if (n === places) return;
     places = n;
     for (const id of pending) clearTimeout(id);
     pending.clear();
     grid.style.setProperty("--places", String(n));
-    const bare = n > 2 && !reducedMotion ? n - 1 : -1;
+    const bare = n > 2 && !all && !reducedMotion ? n - 1 : -1;
     slots.forEach((s, i) => {
       s.el.hidden = i >= n;
       if (i >= n || i === bare) clear(s);
@@ -209,7 +210,7 @@ export function mountCard(host: HTMLElement): { rest(on: boolean): void; destroy
   // One goes back into the paper, and another comes out of it: in the bare place, or in its own where there is no other.
   const change = () => {
     changing = 0;
-    if (!isRunning() || resting || reducedMotion) return;
+    if (!isRunning() || resting || all || reducedMotion) return;
     const here = slots.slice(0, places);
     const full = here.filter((s) => s.scene);
     const free = here.find((s) => !s.scene);

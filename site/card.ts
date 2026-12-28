@@ -168,15 +168,15 @@ export const CARDS: Card[] = [
           .share p { margin: 1.35rem 0 0; max-width: 24rem; color: var(--soft); font: 440 1.04rem/1.55 var(--sans); }
           .share .works { margin-top: 1.85rem; font: 500 .72rem/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: var(--soft); }
           .share .mark { position: fixed; top: 1.5rem; left: 4.75rem; font: 400 1.375rem/1 var(--serif); }
-          .share .mg-foot { display: none; }`,
+          .share .host { height: 13.5rem; }`,
       });
       await page.evaluate(`(async () => {
         document.body.insertAdjacentHTML("beforeend", '<div class="share"><span class="mark">delineate</span><div><h1>Mesh<br>Gradient</h1><p>Four studies in how colour moves through a medium: frosted halo, laminar plume, cut glass, and backlit glass.</p><p class="works">4 optical plates · WebGL2 · OKLab</p></div><div class="host"></div></div>');
         const { mountCard } = await import("./mesh/card.js");
-        mountCard(document.querySelector(".share .host"));
+        mountCard(document.querySelector(".share .host"), { all: true });
       })()`);
       await page.evaluate("document.fonts.ready");
-      await page.waitForFunction("document.querySelector('.share .mg-tray')");
+      await page.waitForFunction("document.querySelectorAll('.share .mg-name').length === 4");
       await settle(page, 900);
     },
   },

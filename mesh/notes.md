@@ -63,7 +63,8 @@ own, gliding on by one when left alone), grounded by one frameless bare-ground c
   middle), always one the page has. It fills the height the page gives it, slows to a stop while another work has the reader
   (`rest()`), gives its context back in `destroy()`, shares ONE WebGL2 canvas on delineate's `--paper` (`01`–`04` tabular
   numerals and names), syncs hovered windows to `mesh/?plate=<plate>`, caches rects strictly inside `ResizeObserver`, draws at
-  60 fps (24 while the page scrolls), and sleeps completely off-screen. Lantern's room is dark there by day too.
+  60 fps (24 while the page scrolls), and sleeps completely off-screen. Lantern's room is dark there by day too. With `all` the
+  four stand side by side and stay, for the picture a shared link shows (`site/card.ts`).
 - `npm run mesh`: serves Mesh Gradient at http://localhost:5400/, rebuilding on save.
 
 ## Rules
