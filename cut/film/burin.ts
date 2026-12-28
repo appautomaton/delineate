@@ -1,25 +1,49 @@
 // The burin: how the film turns cloth into an engraving. There is no tone in the picture, only thread or dark.
 //
+// 0. The cloth comes in as a small table and is laid out in full on the graphics card.
 // 1. The light looks at the cloth and keeps how far it sees (a depth map).
 // 2. The light is worked out on the cloth itself, one value to each of its nodes: how much reaches it from the one
 //    lamp, softened by the lamp's size; how open it lies to the room; the sheen toward the eye. Because it lies on the
 //    cloth and not on the screen, a line swells and thins along its thread and never crawls.
 // 3. The cloth is drawn. Its weft is the first family of lines and its warp the second, each as wide as the light
 //    asks. The dark is never grey: every other line runs out to a point, then every other of the rest, and those that
-//    are left hold the form. In full light the gaps shut the same way. The warp comes in only where the light is strong.
+//    are left hold the form. In full light the gaps shut the same way, all but every fourth. The warp comes in only
+//    where the light is strong and there is room to see it.
 //
 // Colour is mixed in linear light and the edges are taken four times over, so a line one pixel wide keeps its weight
 // as it moves.
 
-import { type Camera, type M4, type V3, rays, unit, view } from "./space.ts";
+import type { Packed } from "./reel.ts";
+import { FAR, type Camera, type M4, type V3, rays, unit, view } from "./space.ts";
 
-/** A cloth, or any form drawn as one: `cols` by `rows` nodes, x y z each. It may be many forms of one size, laid one
-    after another in the table, each `per` rows of it: yarns, say, which are sheets rolled up. */
-export type Sheet = { cols: number; rows: number; at: Float32Array; per?: number };
+/** What the burin draws as cloth. It comes in as little as will do, and is laid out in full on the graphics card. */
+export type Sheet =
+  /** As it is. */
+  | { kind: "plain"; cols: number; rows: number; at: Float32Array }
+  /** Packed; and if it is the sky, set out by distance. */
+  | { kind: "packed"; net: Packed; sky?: boolean }
+  /** The veil at rest; how far it stands from there, on a wider net; how the drones tremble in it; how far she has
+      breathed in, at the lips and at the throat; and how deep she has gone down, when the floor goes. */
+  | { kind: "veil"; rest: Packed; moved?: Packed; tremble?: { apart: number; turns: number }; breath?: [number, number]; sunk?: number }
+  /** Threads near enough to have a body: `cols` points to each of `rows`, x y z and half its thickness; rolled into
+      yarn and twisted, so many turns from end to end. */
+  | { kind: "yarn"; cols: number; rows: number; path: Float32Array; twist: number };
+
+/** How many rows of nodes go round a yarn, and how many more overlap where it closes. */
+const ROUND = 14;
+const LAP = 2;
+const PER = ROUND + 2 * LAP + 1;
+/** The count of lines that sets `n` fibres round a yarn; a multiple of 8, so they meet where it closes. */
+export const fibres = (n: number) => (n * (PER - 1)) / ROUND;
+/** A packed cloth is laid out on a net twice as fine as it is kept on, so that its light and shade have room. */
+const FINER = 2;
+/** The nodes a sheet has once it is laid out, and how many rows of them make one form. */
+const nodes = (s: Sheet): [number, number, number] =>
+  s.kind === "yarn" ? [s.cols, s.rows * PER, PER] : s.kind === "plain" ? [s.cols, s.rows, s.rows] : s.kind === "packed" ? [s.net.cols * FINER - 1, s.net.rows * FINER - 1, s.net.rows * FINER - 1] : [s.rest.cols, s.rest.rows, s.rest.rows];
 
 /** Free threads, each one line whatever its distance: `cols` points to each of `rows` threads, x y z and how wide it is
-    drawn there, in thousandths of the picture's height. */
-export type Hairs = { cols: number; rows: number; at: Float32Array; red?: boolean };
+    drawn there, in thousandths of the picture's height. `dark` ones are what sets another off. */
+export type Hairs = { cols: number; rows: number; at: Float32Array; red?: boolean; dark?: boolean };
 
 export type Light = {
   /** Where it comes from. */
@@ -63,10 +87,15 @@ export type Weave = {
   /** The one red thread: a weft line, counted from the first, or none; and how wide it lies, in spacings. */
   red?: number;
   redWide?: number;
+  /** It is drawn whole even where a fold stands before it. */
+  redOver?: boolean;
   /** All of it is the red thread. */
   whole?: boolean;
   /** The bend from light to line: above 1 opens the darks out. */
   bend: number;
+  /** What has been drawn out of it: every weft line before this one is gone, and those next to go are on their way,
+      toward the place across the cloth where they leave it, 0 to 1. */
+  gone?: [number, number];
 };
 
 export type Shot = { cloths: { sheet: Sheet; weave: Weave }[]; hairs?: Hairs[]; camera: Camera; light: Light; clay?: boolean };
@@ -108,21 +137,63 @@ const WHOLE = `${HEAD}
 out vec2 vUv;
 void main() { vUv = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; gl_Position = vec4(vUv * 2. - 1., 0., 1.); }`;
 
+// Every kind of sheet, laid out as nodes.
+const LAY_FRAGMENT = `${HEAD}precision highp isampler2D;
+uniform sampler2D uPlain; uniform isampler2D uNet, uMoved; uniform int uKind; uniform float uTwist; uniform vec2 uGrain, uTremble, uBreath; uniform float uSunk; uniform vec4 uFar;
+out vec4 laid;
+vec4 cubic(float t) { float s = 1. - t; return vec4(s * s * s, 3. * t * t * t - 6. * t * t + 4., 3. * s * s * s - 6. * s * s + 4., t * t * t) / 6.; }
+vec3 spline(isampler2D net, vec2 uv) {
+  ivec2 most = textureSize(net, 0) - 1; vec2 g = uv * vec2(most); ivec2 i = ivec2(floor(g)); vec2 f = g - vec2(i); vec4 a = cubic(f.x), b = cubic(f.y); vec3 s = vec3(0);
+  for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) s += a[x] * b[y] * vec3(texelFetch(net, clamp(i + ivec2(x - 1, y - 1), ivec2(0), most), 0).xyz);
+  return s;
+}
+float near(vec2 p, vec2 at, vec2 r) { vec2 d = (p - at) / r; return exp(-dot(d, d)); }
+void main() {
+  ivec2 q = ivec2(gl_FragCoord.xy); laid = vec4(0, 0, 0, 1);
+  if (uKind == 0) { laid.xyz = texelFetch(uPlain, q, 0).xyz; return; }
+  if (uKind == 3) {                                                                     // a yarn: round its own middle, and turning as it goes
+    int k = q.y / ${PER}, n = textureSize(uPlain, 0).x - 1;
+    vec4 p = texelFetch(uPlain, ivec2(q.x, k), 0); vec3 way = normalize(texelFetch(uPlain, ivec2(min(q.x + 1, n), k), 0).xyz - texelFetch(uPlain, ivec2(max(q.x - 1, 0), k), 0).xyz);
+    vec3 b = normalize(cross(way, vec3(0, 0, 1))), side = cross(b, way);
+    float turn = (float(q.y - k * ${PER} - ${LAP}) / ${ROUND}. + uTwist * float(q.x) / float(n) + fract(float(k) * .381966)) * 6.283185;
+    laid.xyz = p.xyz + p.w * (cos(turn) * b + sin(turn) * side); return;
+  }
+  vec3 p;
+  if (uKind == 2) {
+    p = vec3(texelFetch(uNet, q, 0).xyz) * uGrain.x;
+    vec3 rest = p; vec2 uv = vec2(q) / vec2(textureSize(uNet, 0) - 1);
+    if (uGrain.y > 0.) p += spline(uMoved, uv) * uGrain.y;
+    float off = smoothstep(.95, 1.5, length((rest.xy - vec2(2.6, -.8)) / vec2(7.2, 10.5)));
+    p.z += uTremble.x * off * (.34 * sin(uTremble.y + rest.x * .31 - rest.y * .22) + .2 * sin(uTremble.y * 1.37 + rest.x * .17 + rest.y * .43));
+    // She draws the cloth in between her lips and under her nose; then her throat and her breast rise.
+    float lips = near(rest.xy, vec2(2.95, -6.15), vec2(1.7, .6)) + .5 * near(rest.xy, vec2(3., -4.5), vec2(1.1, .5));
+    p += vec3(.295, 0, .955) * (-uBreath.x * lips) + vec3(0, .12, 1) * uBreath.y * smoothstep(-9.5, -17., rest.y) * near(rest.xy, vec2(1., -20.), vec2(15., 12.));
+    // She goes down whole, and the cloth after her from farther and farther round.
+    vec2 hole = (rest.xy - vec2(2.3, -1.2)) / (vec2(9., 11.5) * (1. + uSunk * .008)); float in_ = exp(-pow(dot(hole, hole), 1.25));
+    p.z -= uSunk * in_; p.xy = mix(p.xy, vec2(2.3, -1.2), .2 * in_ * smoothstep(0., 60., uSunk));
+  } else p = spline(uNet, vec2(q) / vec2(2 * textureSize(uNet, 0) - 2)) * uGrain.x;
+  if (uFar.x > 0.) {                                                             // overhead as it is; farther off broader, but no higher
+    float s = (p.y - uFar.y) * uFar.z, grown = cosh(s) * uFar.x * uFar.z;
+    p = vec3(p.x * grown, uFar.x * sinh(s), p.z * pow(grown, uFar.w));
+  }
+  laid.xyz = p;
+}`;
+
 const LIGHT_FRAGMENT = `${HEAD}${CLOTH}
 in vec2 vUv;
 uniform sampler2D uDepth; uniform sampler2DShadow uLit; uniform mat4 uRays; uniform vec3 uFrom, uEye, uPool; uniform vec2 uReach;
-uniform float uRadius, uSize, uKey, uWrap, uFill, uSheen, uGloss, uThrough, uOpen;
+uniform float uRadius, uSize, uKey, uWrap, uFill, uSheen, uGloss, uThrough, uOpen; uniform int uLooks;
 out vec4 tone;
 vec2 spread(int i, int n) { float r = sqrt((float(i) + .5) / float(n)), a = float(i) * 2.39996; return r * vec2(cos(a), sin(a)); }
 float seen(vec3 p, vec3 n) {
   vec3 q = (uRays * vec4(p + n * uRadius * .006, 1.)).xyz * .5 + .5;
   if (any(greaterThan(abs(q - .5), vec3(.48)))) return 1.;                              // past what the lamp's map takes in, nothing is known to stand in its way
   float hidden = 0., deep = 0., wide = clamp(uSize * .25, .004, .05);
-  for (int i = 0; i < 32; i++) { float d = texture(uDepth, q.xy + spread(i, 32) * wide).r; if (d < q.z - .0012) { hidden += 1.; deep += d; } }
+  for (int i = 0; i < uLooks; i++) { float d = texture(uDepth, q.xy + spread(i, uLooks) * wide).r; if (d < q.z - .0012) { hidden += 1.; deep += d; } }
   if (hidden < .5) return 1.;
   float thrown = (q.z - deep / hidden) * 2., r = clamp(thrown * uSize * .5, .0012, wide), s = 0.;
-  for (int i = 0; i < 48; i++) s += texture(uLit, vec3(q.xy + spread(i, 48) * r, q.z - .0008 - r * .06));
-  return s / 48.;
+  int all = uLooks * 3 / 2; for (int i = 0; i < all; i++) s += texture(uLit, vec3(q.xy + spread(i, all) * r, q.z - .0008 - r * .06));
+  return s / float(all);
 }
 void main() {
   ivec2 q = ivec2(gl_FragCoord.xy); int one = q.y / uPer; q.y -= one * uPer;
@@ -154,8 +225,9 @@ void main() { vUv = corner(); vOne = form(); gl_Position = uView * vec4(cloth(vU
 const LINE_FRAGMENT = `${HEAD}
 in vec2 vUv; flat in int vOne;
 uniform sampler2D uTone; uniform int uPer; uniform vec2 uCount, uThin; uniform vec3 uDark, uBone, uRed; uniform vec4 uCross;      // over, cross, second, bend
-uniform float uMark, uClay, uFinest, uWhole; uniform vec2 uRedWide;
+uniform float uMark, uClay, uFinest, uWhole, uOnly, uTruth; uniform vec2 uRedWide, uGone;
 out vec4 colour;
+const float LEAVING = 70.;                                                            // how many lines are on their way out at once
 float rnd(float n, float k) { return fract(sin(n * 12.9898 + k * 78.233) * 43758.5453); }
 float tone(vec2 uv) {                                                                 // read smoothly between the nodes
   vec2 most = vec2(textureSize(uTone, 0)), g = uv * vec2(most.x - 1., uPer - 1) + vec2(0, vOne * uPer), i = floor(g), f = g - i, s = 1. - f;
@@ -166,30 +238,39 @@ float tone(vec2 uv) {                                                           
 }
 // How soon a line gives up as the light goes: every other one first, then every other of those that are left.
 float rank(float k) { return mod(k, 2.) > .5 ? .8 : mod(k, 4.) > 1.5 ? .46 : mod(k, 8.) > 3.5 ? .24 : .11; }
+// In the highest light every fourth gap stays open, as fine as it can be cut, so that no place burns to bare paper.
+float kept(float k) { return mod(k, 4.) < .5 ? .75 : 0.; }
 // The width of line k for a tone. No line is ever thinner than the graver can cut, nor any gap: past that, lines die
 // or gaps close, each at its own place, each to a point.
 float width(float k, float next, float c) {
   float r = mix(rank(k), rank(floor(k * .5 + .25)), next) * (.72 + .56 * rnd(k, 1.));
   float thin = uThin.x * smoothstep(r * .5, r * 1.15, c / uThin.x);
-  float shut = uThin.y * smoothstep(r * .5, r * 1.15, (1. - c) / uThin.y);
+  float shut = uThin.y * max(smoothstep(r * .5, r * 1.15, (1. - c) / uThin.y), mix(kept(k), kept(floor(k * .5 + .25)), next));
   c = mix(thin, c, smoothstep(.9, 1.5, c / uThin.x));
   return 1. - mix(shut, 1. - c, smoothstep(.9, 1.5, (1. - c) / uThin.y));
 }
 // How much of this pixel a line covers: d from its middle and w wide, in spacings of px pixels.
 float ink(float d, float w, float px) { float h = .5 * w * px, m = d * px; return clamp(min(h, m + .5) - max(-h, m - .5), 0., 1.); }
 
+// How much of a weft line is still in the cloth, here: it leaves from both ends toward the place where it is pulled.
+float still(float k, float u) {
+  float left = (k - uGone.x) / LEAVING + .5 * (rnd(k, 3.) - .5);
+  return left > 1. ? 1. : left < 0. ? 0. : smoothstep(0., .02, left * .75 - abs(u - uGone.y));
+}
+
 // One family of lines. Where the cloth turns away and they would crowd, every other one is let go and the rest take
 // up its light, so the lines never close into grey. Gives the ink, and in at_ the line, its width and how far off it is.
-float family(float x, float px, bool across, out vec3 at_) {
+float family(float x, float px, bool across, float second, out vec3 at_) {
   float level = max(0., log2(uFinest / px)), i = floor(level), f = smoothstep(.15, .85, level - i), S = exp2(i), q = x / S;
   float near = floor(q + .5), other = near + (q > near ? 1. : -1.), sum = 0.;
   float count = across ? uCount.y : uCount.x;
   for (int n = 0; n < 2; n++) {
     float k = n == 0 ? near : other, c = pow(clamp(tone(across ? vec2(k * S / count, vUv.y) : vec2(vUv.x, k * S / count)), 0., 1.), uCross.w);
-    float b = uCross.z * smoothstep(uCross.y, 1., c);
+    float b = second * smoothstep(uCross.y, 1., c);
     c = across ? b : 1. - (1. - c) / max(1. - b, .05);
     float w = across && b < .002 ? 0. : width(k, f, clamp(c, 0., 1.));
     w *= mod(k, 2.) > .5 ? 1. - f : 1. + f;
+    if (uGone.x > 0.) w *= still(across ? vUv.y * uCount.x : k * S, vUv.x);
     float d = abs(q - k), a = ink(d, w, px * S);
     if (n == 0) at_ = vec3(k * S, w * S, d * S);
     sum += a;
@@ -197,12 +278,17 @@ float family(float x, float px, bool across, out vec3 at_) {
   return min(sum, 1.);
 }
 void main() {
+  if (uGone.x > 0. && vUv.y * uCount.x < uGone.x - LEAVING * .3) discard;
   if (uClay > .5) { colour = vec4(vec3(clamp(tone(vUv), 0., 1.)), 1.); return; }
   vec2 at = vUv * uCount.yx, dx = dFdx(at), dy = dFdy(at), px = 1. / max(vec2(length(vec2(dx.x, dy.x)), length(vec2(dx.y, dy.y))), 1e-5);
+  float light = tone(vec2(vUv.x, uMark / uCount.x)), wide = max(uRedWide.y, uFinest * .62 / px.y) * mix(.55, 1., smoothstep(0., .5, light)), r = abs(at.y - uMark);
+  if (uOnly > .5) { colour = vec4(uRed, ink(r, wide, px.y)); return; }
   vec3 a, b;
-  float A = family(at.y, px.y, false, a), B = family(at.x, px.x, true, b);
-  // One passes over the other, turn about, and the one beneath is cut a little short of it.
-  float near = smoothstep(uFinest, uFinest * 1.3, min(px.x, px.y)) * uCross.x, gap = .22;
+  // The warp shows only where there is room to see it between the weft; smaller, it would be grit.
+  float second = uCross.z * smoothstep(3.6, 5.6, px.y / uTruth);
+  float A = family(at.y, px.y, false, second, a), B = family(at.x, px.x, true, second, b);
+  // One passes over the other, turn about, and the one beneath is cut a little short of it; where they are wide enough.
+  float near = smoothstep(6., 9., min(px.x, px.y) / uTruth) * uCross.x, gap = .22;
   if (b.y > 0. && near > 0.) {
     if (mod(a.x + b.x, 2.) > .5) B *= 1. - near * ink(a.z, min(1., a.y + gap), px.y);
     else A *= 1. - near * ink(b.z, min(1., b.y + gap * smoothstep(0., .2, b.y)), px.x);
@@ -210,7 +296,6 @@ void main() {
   vec3 c = mix(uDark, uWhole > .5 ? uRed : uBone, 1. - (1. - A) * (1. - B));
   // The red thread: never thinner than can be seen, set off by a little dark, and narrower where the light leaves it.
   if (uMark >= 0.) {
-    float r = abs(at.y - uMark), light = tone(vec2(vUv.x, uMark / uCount.x)), wide = max(uRedWide.y, uFinest * .62 / px.y) * mix(.55, 1., smoothstep(0., .5, light));
     c = mix(c, uDark, ink(r, wide + uFinest * .7 / px.y, px.y)); c = mix(c, uRed, ink(r, wide, px.y));
   }
   colour = vec4(c, 1.);
@@ -243,6 +328,9 @@ export class Burin {
   readonly gl: WebGL2RenderingContext;
   /** How finely the forms are cut into triangles, for a slower machine: 1 is full, 0.5 half as fine each way. */
   detail = 1;
+  /** For checks: the same lines drawn this many times larger, to be averaged down and compared. */
+  truth = 1;
+  #lays: Program;
   #shade: Program;
   #light: Program;
   #line: Program;
@@ -252,11 +340,17 @@ export class Burin {
   #depthTo: WebGLFramebuffer;
   #compare: WebGLSampler;
   /** Each cloth of the picture: where its nodes are, and the light on them. */
-  #laid: { cloth: WebGLTexture; tone: WebGLTexture; to: WebGLFramebuffer; cols: number; rows: number }[] = [];
+  #laid: { cloth: WebGLTexture; clothTo: WebGLFramebuffer; tone: WebGLTexture; to: WebGLFramebuffer; cols: number; rows: number }[] = [];
+  /** What the sheets come in as, and which table each now holds. */
+  #plain: WebGLTexture;
+  #net: WebGLTexture;
+  #moved: WebGLTexture;
+  #held = new Map<WebGLTexture, Int16Array>();
   #hairs: WebGLTexture;
   #plate: WebGLTexture;
   #plateTo: WebGLFramebuffer;
   #edges: WebGLFramebuffer;
+  #stores: WebGLRenderbuffer[] = [];
   #size = [0, 0];
 
   constructor(canvas: HTMLCanvasElement) {
@@ -265,12 +359,17 @@ export class Burin {
     if (!gl || !gl.getExtension("EXT_color_buffer_float")) throw new Error("this browser cannot draw the film");
     this.gl = gl;
     gl.getExtension("OES_texture_float_linear");
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2);
+    this.#lays = this.#program(WHOLE, LAY_FRAGMENT);
     this.#shade = this.#program(SHADE_VERTEX, NOTHING);
     this.#light = this.#program(WHOLE, LIGHT_FRAGMENT);
     this.#line = this.#program(LINE_VERTEX, LINE_FRAGMENT);
     this.#show = this.#program(WHOLE, SHOW_FRAGMENT);
     this.#hair = this.#program(HAIR_VERTEX, HAIR_FRAGMENT);
     this.#hairs = this.#texture(gl.NEAREST);
+    this.#plain = this.#texture(gl.NEAREST);
+    this.#net = this.#texture(gl.NEAREST);
+    this.#moved = this.#texture(gl.NEAREST);
     this.#depth = this.#texture(gl.NEAREST);
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADOW, SHADOW);
     this.#depthTo = gl.createFramebuffer()!;
@@ -318,34 +417,76 @@ export class Burin {
     return texture;
   }
 
-  #lay(k: number, { cols, rows, at }: Sheet): void {
+  #hold(unit: number, texture: WebGLTexture, { cols, rows, at }: Packed): void {
     const { gl } = this;
-    this.#laid[k] ??= { cloth: this.#texture(gl.NEAREST), tone: this.#texture(gl.LINEAR), to: gl.createFramebuffer()!, cols: 0, rows: 0 };
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    if (this.#held.get(texture) === at) return;
+    this.#held.set(texture, at);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB16I, cols, rows, 0, gl.RGB_INTEGER, gl.SHORT, at);
+  }
+
+  #lay(k: number, sheet: Sheet): void {
+    const { gl } = this;
+    const [cols, rows] = nodes(sheet);
+    gl.activeTexture(gl.TEXTURE0);
+    this.#laid[k] ??= { cloth: this.#texture(gl.NEAREST), clothTo: gl.createFramebuffer()!, tone: this.#texture(gl.LINEAR), to: gl.createFramebuffer()!, cols: 0, rows: 0 };
     const laid = this.#laid[k];
     if (laid.cols !== cols || laid.rows !== rows) {
       Object.assign(laid, { cols, rows });
-      gl.bindTexture(gl.TEXTURE_2D, laid.cloth);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB32F, cols, rows, 0, gl.RGB, gl.FLOAT, null);
-      gl.bindTexture(gl.TEXTURE_2D, laid.tone);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, cols, rows, 0, gl.RGBA, gl.HALF_FLOAT, null);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, laid.to);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, laid.tone, 0);
+      for (const [texture, to, inner, type] of [[laid.cloth, laid.clothTo, gl.RGBA32F, gl.FLOAT], [laid.tone, laid.to, gl.RGBA16F, gl.HALF_FLOAT]] as const) {
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, inner, cols, rows, 0, gl.RGBA, type, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, to);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      }
     }
-    gl.bindTexture(gl.TEXTURE_2D, laid.cloth);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, cols, rows, gl.RGB, gl.FLOAT, at);
+    const p = this.#lays;
+    p.use();
+    gl.uniform1i(p.at("uPlain"), 3);
+    gl.uniform1i(p.at("uNet"), 4);
+    gl.uniform1i(p.at("uMoved"), 5);
+    gl.uniform1i(p.at("uKind"), { plain: 0, packed: 1, veil: 2, yarn: 3 }[sheet.kind]);
+    gl.uniform4f(p.at("uFar"), 0, 0, 0, 0);
+    if (sheet.kind === "plain" || sheet.kind === "yarn") {
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, this.#plain);
+      if (sheet.kind === "plain") gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB32F, cols, rows, 0, gl.RGB, gl.FLOAT, sheet.at);
+      else {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, sheet.cols, sheet.rows, 0, gl.RGBA, gl.FLOAT, sheet.path);
+        gl.uniform1f(p.at("uTwist"), sheet.twist);
+      }
+    } else if (sheet.kind === "packed") {
+      this.#hold(4, this.#net, sheet.net);
+      gl.uniform2f(p.at("uGrain"), sheet.net.grain, 0);
+      if (sheet.sky) gl.uniform4f(p.at("uFar"), FAR.near, FAR.from, FAR.rate, FAR.flat);
+    } else {
+      const { rest, moved, tremble, breath = [0, 0], sunk = 0 } = sheet;
+      gl.uniform1f(p.at("uSunk"), sunk);
+      this.#hold(4, this.#net, rest);
+      if (moved) this.#hold(5, this.#moved, moved);
+      gl.uniform2f(p.at("uGrain"), rest.grain, moved?.grain ?? 0);
+      gl.uniform2f(p.at("uTremble"), tremble?.apart ?? 0, (tremble?.turns ?? 0) * 2 * Math.PI);
+      gl.uniform2f(p.at("uBreath"), breath[0], breath[1]);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, laid.clothTo);
+    gl.viewport(0, 0, cols, rows);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   #fit(): void {
     const { gl, canvas } = this;
     if (this.#size[0] !== canvas.width || this.#size[1] !== canvas.height) {
       this.#size = [canvas.width, canvas.height];
+      for (const store of this.#stores.splice(0)) gl.deleteRenderbuffer(store);
       gl.bindTexture(gl.TEXTURE_2D, this.#plate);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.#plateTo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.#plate, 0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.#edges);
       for (const [format, place] of [[gl.SRGB8_ALPHA8, gl.COLOR_ATTACHMENT0], [gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]] as const) {
-        const store = gl.createRenderbuffer();
+        const store = gl.createRenderbuffer()!;
+        this.#stores.push(store);
         gl.bindRenderbuffer(gl.RENDERBUFFER, store);
         gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, format, canvas.width, canvas.height);
         gl.framebufferRenderbuffer(gl.FRAMEBUFFER, place, gl.RENDERBUFFER, store);
@@ -353,13 +494,23 @@ export class Burin {
     }
   }
 
-  #surface(p: Program, { cols, rows, per = rows }: Sheet, times: number): void {
+  /** Draws a sheet as triangles: each way about as many as the eye can use, whatever its nodes; `coarse`, for the lamp,
+      which only casts its shadow, no more than there are nodes. */
+  #surface(p: Program, sheet: Sheet, coarse = false): void {
     const { gl } = this;
-    const fine = [(cols - 1) * times, (per - 1) * times];
+    const [cols, rows, per] = nodes(sheet);
+    const cut = (n: number, want: number) => (n - 1) * (coarse ? 1 : Math.max(1, Math.round((want * this.detail) / n)));
+    const spare = !coarse && this.detail > 0.7;
+    const fine = sheet.kind === "yarn" ? [(cols - 1) * (spare ? 2 : 1), (per - 1) * (spare ? 1.5 : 1)] : [cut(cols, 1000), cut(per, 850)];
     gl.uniform1i(p.at("uCloth"), 0);
     gl.uniform1i(p.at("uPer"), per);
     gl.uniform2i(p.at("uFine"), fine[0], fine[1]);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (fine[0] + 1) * 2, fine[1] * (rows / per));
+  }
+
+  /** Gives everything back to the graphics card. */
+  close(): void {
+    this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 
   /** Draws one picture. */
@@ -385,7 +536,7 @@ export class Burin {
     cloths.forEach(({ sheet }, k) => {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.#laid[k].cloth);
-      this.#surface(this.#shade, sheet, 1);
+      this.#surface(this.#shade, sheet, true);
     });
     gl.disable(gl.DEPTH_TEST);
 
@@ -410,8 +561,11 @@ export class Burin {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.#laid[k].cloth);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.#laid[k].to);
-      gl.viewport(0, 0, sheet.cols, sheet.rows);
-      gl.uniform1i(l.at("uPer"), sheet.per ?? sheet.rows);
+      const [cols, rows, per] = nodes(sheet);
+      gl.viewport(0, 0, cols, rows);
+      gl.uniform1i(l.at("uPer"), per);
+      // How often the lamp is looked for from each node: a yarn's nodes are many and close, and share the work.
+      gl.uniform1i(l.at("uLooks"), sheet.kind === "yarn" ? 12 : this.detail < 0.7 ? 20 : 32);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     });
     gl.bindSampler(2, null);
@@ -425,6 +579,7 @@ export class Burin {
     d.use();
     gl.uniform1i(d.at("uTone"), 1);
     gl.uniformMatrix4fv(d.at("uView"), false, toView);
+    const tall = canvas.height / this.truth;
     gl.uniform3fv(d.at("uDark"), DARK);
     gl.uniform3fv(d.at("uBone"), BONE);
     gl.uniform3fv(d.at("uRed"), RED);
@@ -439,10 +594,23 @@ export class Burin {
       gl.uniform4f(d.at("uCross"), weave.over, weave.cross, weave.second, weave.bend);
       gl.uniform1f(d.at("uMark"), weave.red ?? -1);
       gl.uniform2f(d.at("uRedWide"), (weave.redWide ?? 0.8) + 0.7, weave.redWide ?? 0.8);
-      // However small the picture, the lines are never closer than its pixels can part.
-      gl.uniform1f(d.at("uFinest"), Math.max(3.4, (weave.finest * canvas.height) / 1000));
+      // However small the picture, the lines are never closer than its pixels can part; and where there are pixels to
+      // spare they get more of them, or fine lines beat against the grid and rings show in the greys.
+      gl.uniform1f(d.at("uFinest"), Math.max(3.4, Math.min(4.6, tall * 0.005), (weave.finest * tall) / 1000) * this.truth);
+      gl.uniform1f(d.at("uTruth"), this.truth);
       gl.uniform1f(d.at("uWhole"), weave.whole ? 1 : 0);
-      this.#surface(d, sheet, Math.max(1, Math.round((sheet.per ? 2 : 1100 / sheet.cols) * this.detail)));
+      gl.uniform2f(d.at("uGone"), ...(weave.gone ?? [0, 0]));
+      gl.uniform1f(d.at("uOnly"), 0);
+      this.#surface(d, sheet);
+      if (weave.redOver) {
+        gl.uniform1f(d.at("uOnly"), 1);
+        gl.disable(gl.DEPTH_TEST);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        this.#surface(d, sheet);
+        gl.disable(gl.BLEND);
+        gl.enable(gl.DEPTH_TEST);
+      }
     });
     if (hairs.length) {
       const h = this.#hair;
@@ -455,9 +623,9 @@ export class Burin {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
-      for (const { cols, rows, at, red } of hairs) {
+      for (const { cols, rows, at, red, dark } of hairs) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, cols, rows, 0, gl.RGBA, gl.FLOAT, at);
-        gl.uniform3fv(h.at("uInk"), red ? RED : BONE);
+        gl.uniform3fv(h.at("uInk"), dark ? DARK : red ? RED : BONE);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, cols * 2, rows);
       }
       gl.depthMask(true);

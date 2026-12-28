@@ -30,10 +30,14 @@ export function times(a: M4, b: M4): M4 {
     picture on the plate without turning the camera, as a view camera does, in halves of the frame. */
 export type Camera = { eye: V3; at: V3; up: V3; lens: number; slide?: [number, number] };
 
-function look(eye: V3, at: V3, up: V3): M4 {
+/** The camera's own directions: back toward us, to the right, and up. */
+export function frameOf({ eye, at, up }: Pick<Camera, "eye" | "at" | "up">): [V3, V3, V3] {
   const z = unit(sub(eye, at));
   const x = unit(cross(up, z));
-  const y = cross(z, x);
+  return [z, x, cross(z, x)];
+}
+function look(eye: V3, at: V3, up: V3): M4 {
+  const [z, x, y] = frameOf({ eye, at, up });
   return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]);
 }
 
@@ -85,4 +89,17 @@ export function chance(seed: number): () => number {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** The sky, laid out from a strip of cloth: `from` is the place on it right above us. There it is as it was hung,
+    `near` times `rate` as large; farther off each step along it is longer than the last, and it grows as broad, so that a
+    fold is as wide to the eye all the way out; but not as high (`flat`), so that it comes down to a level line. */
+export const FAR = { near: 60, from: 40, rate: 0.0172, flat: 0.3 };
+
+/** One direction turned toward another. */
+export function swing(a: V3, b: V3, t: number): V3 {
+  const angle = Math.acos(clamp(dot(a, b), -1, 1));
+  if (angle < 1e-4) return b;
+  const [p, q] = [Math.sin((1 - t) * angle) / Math.sin(angle), Math.sin(t * angle) / Math.sin(angle)];
+  return [a[0] * p + b[0] * q, a[1] * p + b[1] * q, a[2] * p + b[2] * q];
 }

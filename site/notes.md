@@ -9,8 +9,8 @@ region maps, which are media and stay local.
 ## How it is built
 
 - **`page.html`**: the page, with `{{NAME}}` holes for what is drawn. In order: the opening, a headline beside a
-  crayon bouquet that draws itself, comes off the paper under the pointer, and parts as the page scrolls; Cut, an eighteen-second 24 fps WebGL2 film resting as a keyframe
-  poster until played; Moments, Mesh Gradient, Assembly and Cabinet, alternating left and right across the sheet; the
+  crayon bouquet that draws itself, comes off the paper under the pointer, and parts as the page scrolls; Cut, a film of twenty seconds, resting as a
+  still of its veiled face until played; Moments, Mesh Gradient, Assembly and Cabinet, alternating left and right across the sheet; the
   horizontal row of works (Patch, Zoom, Characters, Collage, Portraits, Monoline); Garden, plants from six gardens round its
   words, growing as the bed crosses the screen directly above the horizon; and at the foot of the page, the real
   Footers component itself as `delineate`'s own footer — opening on

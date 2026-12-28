@@ -8,7 +8,7 @@
 // Garden's stylesheets and the plants its bed grows, and Paprika Girl split into planes (portrait.ts) and painted as images
 // (raster.ts). What runs on it, the opening's bouquet and the line that joins the works, is site/live/, compiled into
 // assets/live/; a still of the bouquet goes in assets/bouquet/ for where it cannot be drawn. Beside that
-// goes the work each section opens: Cut at cut/, the Garden at garden/, the Footers' demo at footers/, Characters at
+// goes the work each section opens: Cut at cut/ (its still, drawn at four widths, holds its place on this page), the Garden at garden/, the Footers' demo at footers/, Characters at
 // characters/, Collage at collage/ (its card, which this page also shows, and the drawings npm run collage:draw makes),
 // Paprika Girl's separation page at portraits/paprika-girl/, Assembly at assembly/ (its sheet, show.js, is what this
 // page shows of it), Moments at moments/ (its card, moments/card.js, is a single-row rotating preview of all twenty
@@ -41,7 +41,7 @@ import { CARDS, SIZE, cardFile, renderCards, type Card } from "./card.ts";
 import { headline } from "./headline.ts";
 import { favicon, icons, marks } from "./icons.ts";
 import { planes } from "./portrait.ts";
-import { paintBouquet, paintCabinet, paintPlanes } from "./raster.ts";
+import { paintBouquet, paintCabinet, paintCut, paintPlanes } from "./raster.ts";
 
 const ROOT = new URL("../", import.meta.url);
 // Where the site is served: links shared elsewhere, and the card they show, name it in full.
@@ -169,6 +169,7 @@ function share(card: Card): void {
 CARDS.forEach(share);
 await paintBouquet(DIST);
 await paintCabinet(DIST);
+await paintCut(DIST);
 await renderCards(DIST);
 
 console.log(`wrote site/dist: index.html ${Math.floor(Buffer.byteLength(page) / 1024)} KB, ${layers.length} portrait planes, and ${CARDS.length} cards`);

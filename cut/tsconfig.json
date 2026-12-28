@@ -8,16 +8,6 @@
   "include": [
     "main.ts",
     "embed.ts",
-    "shader.ts",
-    "cv.ts",
-    "mockups.ts",
-    "scenes.ts",
-    "audio.ts",
-    "palette.ts",
-    "ui-icons.ts",
-    "film/*.ts"
-  ],
-  "exclude": [
-    "film/stills.ts"
+    "film/unpack.ts"
   ]
 }

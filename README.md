@@ -22,7 +22,7 @@ a 3. On the project's page the 3s turn over as you scroll and show the e on thei
 
 | | What it is | Code | Skill |
 |---|---|---|---|
-| **Cut** | An eighteen-second 24 fps motion-direction cinema film rendered live in multi-pass WebGL2 with Leica Scheimpflug bokeh, Crown-Glass prisms, mineral quadtrees, and an original 134 BPM warehouse techno score. | [`cut/`](cut) | [kinetic-cut](.agents/skills/kinetic-cut) |
+| **Cut** | A film of twenty seconds that is drawn while it plays: one cloth in the dark, its threads the lines of the engraving. The kick of its score strikes it, a hand comes up behind it, it falls still over a sleeping face, and one red thread leads through it all. | [`cut/`](cut) | [kinetic-cut](.agents/skills/kinetic-cut) |
 | **Garden** | Twelve gardens from around the world, drawn plant by plant in watercolour and ink. They grow in as you scroll, and four of them run through a whole year. | [`garden/`](garden) | [climate-garden](.agents/skills/climate-garden) |
 | **Footers** | The bottom of a web page drawn as a small world that rises as you arrive — worn directly as delineate's own footer across seven mediums, from crayon to gouache, silk, papercut, engraving, and cyanotype, by day and by night. | [`footers/`](footers) | |
 | **Portraits** | Illustrated portraits redrawn in vector as planes, each at its own depth. Pull them apart and they keep moving. | [`portraits/`](portraits) | [layered-svg](.agents/skills/layered-svg) |
@@ -67,8 +67,8 @@ here live in [`.agents/skills/`](.agents/skills), and `.claude/skills/` links to
 - **ui-moments** makes Moments: monochrome micro-interactions across five physical materials
   (mechanical, rubber, taut, viscous, fluid), driven by analytical springs, isolated metaballs, and
   clip-masked polarity inversion.
-- **kinetic-cut** makes Cut: a 24 fps WebGL2 cinema film engine with multi-pass Leica optics, Crown-Glass
-  prisms, Canvas2D foundry typography, LUT-graded architectural plates, and 134 BPM score lock.
+- **kinetic-cut** makes Cut: a short film in engraved line, cut to its own score. Cloth is simulated beforehand and
+  packed small, lit by one lamp, and drawn thread by thread in WebGL2, with no effects.
 - **optical-mesh** makes Mesh Gradient: four WebGL2 optical mesh studies in OKLab colour space —
   anisotropic frosted diffusion, laminar advected plumes, Cauchy and thin-film dispersive crystals,
   and backlit superellipse vessels with vertical/horizontal anamorphic blur.
@@ -110,7 +110,7 @@ npm run dev    # the Garden at http://localhost:5173, rebuilt whenever you save
 | `npm run rain` | Serves Rain at http://localhost:5360/, with `?rate=0` for the figure alone and `?mode=` for dark or light, and rebuilds when a source changes. |
 | `npm run glass` | Serves Glass at http://localhost:5370/, with `?shape=` to start as one shape, `?still` to hold it in the middle and `?picture` to open on a drawing, and rebuilds when a source changes. |
 | `npm run moments` | Serves Moments at http://localhost:5380/, with `?light=`, `?mode=play`, `?tile=<slug>` to inspect one control enlarged, and `?sound=on` for procedural tactile audio, rebuilding on save. |
-| `npm run cut` | Serves Cut at http://localhost:5390/, with `?frame=`, `?paused=1`, and `?hud=0`, rebuilding on save. |
+| `npm run cut` | Serves Cut at http://localhost:5390/, rebuilding on save. `?frame=346` stands on a frame; `?bare` leaves out the controls. `npm run cut:make` works out its cloth again. |
 | `npm run mesh` | Serves Mesh Gradient at http://localhost:5400/, with `?plate=veil\|plume\|prism\|lantern`, `?light=day\|night`, `?palette=0\|1\|2`, `?shape=0..5`, and `?still`, rebuilding on save. |
 | `npm run patch` | Serves Patch at http://localhost:5411/, with `?light=day\|night`, `?view=stitch\|split\|svg`, `?badge=2026..2031`, `?seed=`, and `?still=1`, rebuilding on save. |
 | `npm run zoom` | Serves Zoom at http://localhost:5420/, with `?t=0..18`, `?theme=day\|night`, `?speed=`, `?hud=0`, and `?still=1`, rebuilding on save. |
@@ -142,7 +142,7 @@ monoline/    the vase that keeps changing its flowers: pen, bottles, plants and 
 rain/        the figure in a rain of characters: bodies, umbrella, rain and palettes
 glass/       the solid of glass over the page: its shader, its stage and what lies under it
 moments/     twenty monochrome UI micro-interactions: physics kernel, five materials, sound, and stage
-cut/         the eighteen-second 24 fps WebGL2 cinema film, shaders, LUT plates, and 134 BPM score
+cut/         the film: what draws and plays it, what works out its cloth, the packed cloth, and the score with its source
 mesh/        Mesh Gradient: four WebGL2 optical mesh studies, OKLab palettes, bento grid, and landing card
 patch/       Patch: six homologous SVG-to-WebGL2 embroidered patches, specimen sheet, modal, and landing card
 zoom/        Zoom: eighteen off-center 6x-depth animated archival SVG worlds, C2 compositor, and landing card

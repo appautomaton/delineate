@@ -1,94 +1,110 @@
 # Cut
 
-A 24 fps browser-native motion-direction film (`18.000 s`, `432` exact frames) built purely on native
-web technology in **World 01 · Silver Gelatin & Cinnabar** (`Leica Darkroom × delineate Monochrome`):
-multi-pass WebGL2 Leica cinema optics, 3D projective homography, creamy `f/1.4` Scheimpflug bokeh,
-beveled Crown-Glass prisms, continuous `2.8px` fluted-crystal aurora, fine Swiss engraving & millimeter
-drafting shaders, Canvas2D indie foundry typography (`Switzer` + `Zodiak` + `Geist Mono`), architectural
-Turrell/Fontana light-blade instrumentation, gossamer Leica rangefinder CV telemetry, LUT-graded
-photographic plates, `G2` superellipse studio hardware tiles, and an original 134 BPM Setloom warehouse
-techno score.
+A film of twenty seconds that is drawn while it plays: one cloth in the dark, in line, as an engraver would draw it. The
+lines are the cloth's own threads, and how wide they are makes the light. Each kick of the score strikes the cloth.
 
-## Original `delineate` Copy Arc (`134.000 BPM`)
+`npm run cut` serves it at http://localhost:5390/. `?frame=346` stands on a frame, and `?bare` leaves the picture alone.
+On delineate's page it plays in `[data-cut-stage]`, where its still waits (`embed.ts`); the page's line is measured from
+that hook, so keep it.
 
-`In 2026_` (`S01`) → `In 2027` (`S02`) → `Everyone can build a SaaS` (`S03`) → `Millions of products are built every day.` (`S04`) → `BUT` / `Most of them blur into` (`S05`) → `noise` (`S06`) → `every remembered work` (`S07`) → `starts with` / `a` (`S08`) → `Living` / `Form` (`S09`) → `and every living form` (`S10a`) → `moves when` (`S10b`) → `you do.` (`S10c`) → `R3-03` Director's Gate `d` (`S10d`).
+## Direction
 
-## Module Map
+- **One thread is red.** It is the first thing we see, the first weft in the loom, one line in the sheet, the line of her
+  profile, and the last thing left. It is the only colour, so the eye can follow it. The film is that thread's.
+- **One lamp**, high and to one side, falling in a pool. What it does not reach is black.
+- **Two values.** A place is thread or it is dark. There is no grey, and no bloom, grain, blur or vignette: an effect would
+  only soften the line. If a picture is weak, its form or its light is at fault.
+- **Tension hides, rest shows.** Pressed against taut cloth she is a hand. Under still cloth she is a face. Then she is gone.
+- **No words.** The cloth says it later and better.
+- **One movement.** There are three cuts, each on a kick, at 160, 240 and 310. Everything else turns into what follows it,
+  the end into the beginning too.
 
-- `palette.ts`: single source of truth for **World 01 · Silver Gelatin & Cinnabar** (`75%` `#08090B`
-  selenium obsidian & `#F6F5F0` archival cotton rag · `18%` `#F2EFE9` bone & `#6E6D68` graphite · `5%`
-  `#D6CFAF` champagne tungsten glass · `2%` `#D9412B` Swiss cinnabar) plus cached once-per-image pixel
-  LUTs (`getGradedPlate` silver-gelatin/champagne split-tone and `getGradedEye` strict 3-value mineral
-  eye LUT desaturating sclera capillaries while keeping the striated `#9E9580..#D6CFAF` iris luminous and
-  clearly separated from the `#08090B` anatomical pupil).
-- `shader.ts`: 4-pass WebGL2 ES 3.00 cinema renderer (`ShaderStage`). Uploads a `1280 × 720` background
-  canvas (`uTex`) and a surgical foreground typography/HUD canvas (`uFgTex`) each 24 fps frame:
-  - **Pass 1 (Leica Cinema Optics, Beveled Crown-Glass Prisms & Continuous `2.8px` Fluted Crystal)**:
-    power-law radial chromatic dispersion (`pow(r, 1.85)`), organic lens breath, true 3D ray-plane
-    homography + camera roll (`uPersp`, `uRoll`, `uPerspPivot`, `uZoom`), creamy `pow(defocus, 1.22)`
-    24-tap Vogel Scheimpflug `f/1.4` DOF, 3 achromatic/champagne beveled Crown-Glass prisms (`uGlass`,
-    `mode 0`), fine Swiss engraving 8-level ASCII + `5.8px` optical blueprint X-ray micro-mesh (`mode 1`),
-    delicate `6.0px` Swiss millimeter drafting grid + curved cotton-paper corner peel (`mode 2`), stepped
-    mineral Quadtree & fine silver-champagne mezzotint halftone (`mode 3`), and a silky continuous `2.8px`
-    vertical fluted-crystal aurora in World-01 harmonic stops (`mode 4`).
-  - **Pass 2 (Directional 180° Shutter Blur & Kinetic Persistence)**: 7-tap Hann-weighted directional
-    shutter motion-blur integral (`uMotionBlur`) + consecutive-frame persistence ping-pong FBO.
-  - **Pass 3 (Half-Res Anamorphic Bloom & Halation)**: bright highlight extraction and separable 9-tap
-    horizontal anamorphic / vertical Gaussian blur at `640 × 360`.
-  - **Pass 4 (Filmic Screen Composite)**: soft highlight rolloff, cool platinum `#C8D3E6` Panavision
-    horizontal anamorphic streak (`uAnamorphic`), warm `#D95B38` photochemical halation fringe, surgical
-    foreground typography (`0.16x` tamed dispersion—zero cyan/red double-vision), platinum/champagne AR
-    corner glass sheen, elliptical cinema aperture vignette, dual-frequency 35mm silver grain, and flash.
-- `ui-icons.ts`: standalone zero-dependency vector icon & studio hardware emblem library (`drawUiIcon`
-  across 23 SF-Symbols-caliber `24 × 24` hairline glyphs, `drawStudioTile` continuous `G2` `n = 4.4`
-  superellipse studio tiles harmonized to World 01, and `drawStudioGlyph` carrying `R3-03`).
-- `cv.ts`: Leica rangefinder Computer Vision telemetry (`0.68px` `#D9412B` Swiss cinnabar hairlines,
-  `drawTrackBox` with tangent `rot`, `drawTrackPoint`, `drawBezierLink`, `drawOrbitalScan` in `Geist Mono`).
-- `mockups.ts`: World-01 LUT-graded coplanar 3D AI SaaS builder worlds (`drawBuilderBackdrop`), oblique
-  editorial product windows (`drawMiniProductCard`), 6 studio profiles (`Vectra`, `Solis`, `Delineate`,
-  `Kinetix`, `Monolith`, `Aperture` in `drawBrandMacroBackdrop`), and 5 motion-craft showcase cards
-  (`drawLaunchPostCard`) culminating in Card #5's subpixel-locked `16:9` gate.
-- `scenes.ts`: deterministic 10-scene director's shot sheet (`432` frames @ `24 fps`) locked onto the
-  `134.000 BPM` beat grid (`S01 0..21`, `S02 21..43`, `S03 43..86`, `S04 86..129`, `S05 129..172`,
-  `S06 172..193`, `S07 193..226`, `S08 226..269`, `S09 269..322`, `S10 322..432`) featuring `shotRamp`
-  kinematics, `s07Amber` `5.8px` optical X-ray mesh (`S02`), 3-value anatomical mineral eye (`S05`),
-  `158 × 76` variable-radius `Zodiak` serif `"noise"` (`S06`), serene zero-clutter topographic horizon
-  & 3D plexus wave (`S08`), James Turrell vertical aperture slit & `38°` diagonal prism light-blade
-  (`S09`), `2.8px` fluted crystal aurora (`S10a`), and the `R3-03` **Sheared Director's Gate (`16:9 → d`)**
-  cotton-paper slam (`S10d`).
-- `audio.ts`: opt-in studio soundtrack engine locked to the `24 fps` film clock across Play, Pause, Scrub,
-  Frame-Step, and Loop, streaming the `18.000 s` `134.000 BPM` Original Setloom Warehouse Techno master
-  (`cut/assets/audio/score.m4a`, `-11.84 LUFS`, `-1.51 dBTP`).
-- `main.ts`: 24 fps frame-paced player, explicit indie webfont preloader (`Switzer`, `Zodiak`, `Geist Mono`),
-  plate/photo asset loader, damped cinema-lens pointer parallax, minimalist scrubbable 10-scene HUD
-  (`Play`, `‹`, `›`, `Sound`), keyboard shortcuts (`Space`, `←`/`→`, `H`, `M`), and URL params.
-- `embed.ts`: zero-idle-cost lazy inline screening player for `delineate`'s landing page (`site/page.html`),
-  dynamically imported only when the visitor clicks Play on `cut/assets/poster.jpg`, synchronously unlocking
-  134 BPM sound on that click gesture, pausing automatically when scrolled out of view, and releasing WebGL2
-  (`WEBGL_lose_context`) & Web Audio cleanly on close.
-- `npm run cut`: serves Cut at http://localhost:5390/, rebuilding on save.
+## Timing sheet
 
-## Asset, Font & Audio Credits
+144 BPM and 24 frames a second, so a beat is 10 frames and a bar 40: twelve bars, 480 frames, 20.000 seconds. Frames are
+counted from 0, bars from 1.
 
-- Typography: **Switzer** & **Zodiak** by Indian Type Foundry (Fontshare Free Font License); **Geist Mono**
-  by Vercel (SIL Open Font License 1.1).
-- `cut/assets/eye.jpg`: Wikimedia Commons (`File:Human eye iris 1.jpg`), **CC BY 4.0**.
-- `cut/assets/rocket.jpg`: NASA Kennedy Space Center (`KSC-20250115-PH-FMX01_0004`), **Public Domain**.
-- `cut/assets/plates/{s03Aurora,s03Daylight,s03Dusk,s04Dune,s04Prism,s04Horizon,s07Stage,s07Amber,s09Living,s09Form}.jpg`:
-  10 original bespoke architectural & optical fine-art plates generated specifically for `delineate / cut` (**MIT**).
-- `cut/assets/audio/score.m4a`: Original 18.000 s `134.000 BPM` warehouse techno score composed via Setloom.
+| Bars | Frames | Picture | What happens |
+|---|---|---|---|
+| 1, 2 | 0 to 79 | The thread | A hair of red in the dark. Each kick plucks it, and it is drawn in every place it passes through at once. We come nearer, and it is a rope of two plies whose fibres can be counted. It never leaves its place on the screen. |
+| 3 | 80 to 119 | The threads | White ones shoot across it from the right: 4 on the first kick, 16 on the second, 64 on the third. We swing over the red one and round. On the way the cloth weaves itself up to it. |
+| 4 | 120 to 159 | The loom | The threads part at each kick, half up and half down, changing places each time, with the red one between them. We move in. |
+| 5, 6 | 160 to 239 | The sheet | *Cut.* A blow on the left runs to the right edge in one beat, and the score's figure touches the cloth between the blows. In bar 6 the lamp sinks and we go down among the waves. |
+| 7 | 240 to 279 | The dark cloth | *Cut.* Stretched and raked by the lamp, it is nearly black. Each blow is a blade of light running behind it. At 260 five points touch it, and are gone. |
+| 8 | 280 to 309 | The hand | At 290 it comes out of the dark and goes on pressing. The blow at 300 goes round it. |
+| 8, 9 | 310 to 344 | The fall | *Cut.* The last kick has taken the hand and thrown the cloth up. It comes down blank, and at about 326 there is a face in it. From 322 it trembles with the beating of the score's two drones, slower and slower. |
+| 9 | 345 to 359 | She | The drones stop, and everything is still. Then one breath: the cloth over her lips goes in, and her breast begins to rise. |
+| 10 | 360 to 365 | The floor | The kick is back, and what she lay on goes. She goes down whole, the cloth after her, and we after both. |
+| 10, 11 | 366 to 439 | The sky | We come out under a cloth as large as the weather and go on falling. The blows roll away to the horizon. The red thread hangs from it, so small that the sky is measured by it. |
+| 12 | 440 to 479 | The unravelling | The red thread is pulled toward us, and row by row the sky goes with it, to one last line of light and then to none. At 479 the thread lies where frame 0 finds it. |
 
-## Rules
+The score is "Deep". The kick lands on every beat but bar 9's. A figure of eleven sixteenths against its sixteen lies
+differently in every bar. In bar 9 the two drones beat slower until nothing moves (frame 344.8). In bar 10 the ground drops
+from G sharp to E and the hall opens. `film/score.ts` holds all of it that the picture needs.
 
-1. **World 01 color architecture.** Hold strictly to `palette.ts` (`#F6F5F0` archival rag, `#08090B`
-   selenium obsidian, `#F2EFE9` bone ink, `#161615` dark ink, `#D6CFAF` champagne glass `< 5%`, `#D9412B`
-   Swiss cinnabar `< 2%`); pass all plates through `getGradedPlate` and `eye.jpg` through `getGradedEye`.
-2. **Strict 3-value anatomical eye invariant (`S05` & `S10b`).** Never paint a wide black radial smudge
-   over the iris: keep desaturated alabaster sclera, luminous striated `#9E9580..#D6CFAF` iris, distinct
-   `#08090B` pupil core, and crisp `10:30` corneal catchlight clearly separated across all acts.
-3. **Sacred negative space & surgical typography.** Keep `S08a` (`10s`) serene (`65%` untouched `#08090B`
-   sky, zero CV boxes, single delicate contour ridge); keep `COMP_FRAG` foreground chroma tamed (`0.16x`)
-   so `Switzer` headlines never split into cyan/red fringes; reserve `Zodiak` serif exclusively for S06's
-   `158 × 76` variable-radius micro-dot `"noise"`.
-4. **Exact 24 fps determinism, zero runtime npm dependencies & opt-in audio.** Pure WebGL2, Canvas2D, and
-   Web Audio; no `AudioContext` starts until user gesture.
+## Where things are
+
+`film/` plays the film, and is all that a reader loads:
+
+- `film.ts`: from a frame to its picture: cloth, camera, lamp. The film is here.
+- `burin.ts`: from a picture to the drawing, in WebGL2. Its head says how, step by step.
+- `show.ts`: 24 pictures a second, sound, sight, size. `sound.ts` is the score, and the clock. `stock.ts` and `unpack.ts`
+  fetch the reels and unpack them in a worker. `reel.ts` reads them, and says which a frame needs.
+- `score.ts` is the timing, `space.ts` the geometry.
+
+`make/` works out the cloth, on our side only:
+
+- `cloth.ts`: a net that hardly stretches, shears easily and holds a fold (XPBD, many small steps).
+- `beat.ts` strikes the sheet. `press.ts` puts a hand behind it (`hand.ts`). `drape.ts` lays the veil on a head
+  (`head.ts`) and lets it fall. `weather.ts` hangs the sky.
+- `make.ts` runs them and packs them into `reels/` with `pack.ts`: `npm run cut:make [-- sheet,hand,veil,fall,sky]`. It takes
+  about four minutes and gives the same bytes every time.
+- `stills.ts` lays frames side by side for judging: `node cut/make/stills.ts out.webp 310-338/4 --width 640`.
+
+`bar.ts` and `bar.css` are the controls, on both pages. `score/` is the music and its source.
+
+## How it is drawn
+
+- **The light is worked out on the cloth, not on the screen**, one value to a node. So a line swells along its own thread,
+  and does not crawl when the cloth moves.
+- **In the dark lines die by turns.** Every other one runs out to a point first, then every other of the rest, so that those
+  left still hold the form. In the light the gaps close the same way, but every fourth stays open, as fine as it can be:
+  nothing burns to bare paper.
+- **Lines are never closer than 3.4 pixels, and 4.6 in a picture of 920 rows or more.** Closer, they beat against the pixel
+  grid and rings show in the greys. So where they would be, every other one is let go and the rest take up its light. The
+  count of lines follows the size of the picture, and a small picture is a drawing with fewer lines.
+- **The veil falls backwards.** It is laid and settled first, then the air takes it up, and that is played in reverse. So it
+  lands exactly as it was laid.
+- **The sky is a strip of cloth 1.2 metres wide.** It is laid out by distance: level overhead, then each step longer than the
+  last, and as much broader, but no higher.
+- **The red thread's last place is worked out on the plate** from frame 0's own camera, so the loop closes by construction.
+
+## What it costs
+
+- About 4 MB: 3.3 of cloth, 0.65 of score, 0.03 of code. Bars 1 to 4 need no cloth, so the film begins at once and the reels
+  come in while it plays. If one is late, the film and its music wait for it together.
+- A picture takes 2 to 11 ms on an M5 Max at 2560 by 1440, of the 41.7 there are. Before the first one the hardest frame is
+  drawn unseen and timed, and the size is chosen by that. If three pictures running cost too much, the size falls: at the
+  next cut, or at once if a frame would be late.
+- Paused, out of sight or in a hidden tab, nothing runs. With less motion asked for, the film rests on her face until it is
+  started. Without WebGL2 there is her still.
+
+## What the work taught
+
+- **Judge the form in clay** (`--clay`), then in line. No line mends a weak form.
+- **Do not drop a veil on a head.** It pulls taut and shows a skull. The marbles show linen that somebody arranged.
+- **A taut sheet over a face is a beak.** A hand has five highest places, so it reads. It needs cloth that gives, pressed on
+  by the air, and only a few centimetres of height: in a tent the slope takes the light and the hand is lost.
+- **A hand is told from a glove by its inequalities**: no two fingers alike, no two gaps the same.
+- **Folds that run away from us meet in one point**, and a sky becomes a curtain. They have to cross the frame.
+- **Dashes in the dark are confetti.** Lines that die one after another, each to a point, are shade.
+- **A simulation trembles.** Threads that rub on each other settle it, and the reels are smaller. But let the cloth find its
+  folds first: rubbed from the start, it has none.
+- **Measure shimmer against the truth.** Draw a frame at four times the size, average it down, and compare: brightness patch
+  by patch for moire, and the change in the error between two frames for flicker.
+
+## Credits
+
+The score "Deep" is ours, made with Surge XT and Setloom; every sound in it is synthesised. The simulation follows Macklin
+and others, "Small Steps in Physics Simulation" (2019). The line owes most to Claude Mellan's *Sudarium of Saint Veronica*
+(1649), and the veil to Sanmartino, Corradini and Strazza. No photograph, scan, stock or generated picture is used.
