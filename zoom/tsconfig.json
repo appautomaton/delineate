@@ -5,5 +5,5 @@
     "rootDir": ".",
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["main.ts", "card.ts", "engine.ts", "kit.ts", "scenes/*.ts"]
+  "include": ["main.ts", "card.ts", "paint/*.ts", "worlds/*.ts", "scenes/worker.ts"]
 }

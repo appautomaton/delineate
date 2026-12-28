@@ -1,16 +1,29 @@
 // Builds Zoom into a standalone folder laid out as a site root:
-//   out/index.html + out/zoom/*.js + out/zoom/scenes/*.js + out/zoom/style.css
+//   out/index.html + out/zoom/**/*.js + out/zoom/style.css
 //
 //   node zoom/build.ts [<out>]        (default: zoom/dist)
 
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 export const DIST = join(HERE, "dist");
-const TSC = fileURLToPath(new URL("../node_modules/.bin/tsc", import.meta.url));
+
+/** Locate node_modules/.bin/tsc whether invoked from the main checkout or a git worktree. */
+function findTsc(startDir: string): string {
+  let dir = startDir;
+  for (let i = 0; i < 8; i++) {
+    const candidate = join(dir, "node_modules", ".bin", "tsc");
+    if (existsSync(candidate)) return candidate;
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return fileURLToPath(new URL("../node_modules/.bin/tsc", import.meta.url));
+}
+const TSC = findTsc(HERE);
 
 export function build(out = DIST): void {
   const assets = join(out, "zoom");
