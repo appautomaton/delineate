@@ -14,6 +14,10 @@
     "scenes.ts",
     "audio.ts",
     "palette.ts",
-    "ui-icons.ts"
+    "ui-icons.ts",
+    "film/*.ts"
+  ],
+  "exclude": [
+    "film/stills.ts"
   ]
 }
