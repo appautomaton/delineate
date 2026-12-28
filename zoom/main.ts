@@ -104,6 +104,26 @@ function falls(): Fall {
   };
   show();
   button("play").addEventListener("click", play);
+  // How fast it falls by itself, kept for the next visit. The slider runs in doublings: half its own pace, once, twice, four times.
+  const slider = document.querySelector<HTMLInputElement>("[data-speed]")!;
+  const quicken = (): void => {
+    fall.quick = 2 ** slider.valueAsNumber;
+    slider.setAttribute("aria-valuetext", `${Number(fall.quick.toFixed(1))} times`);
+  };
+  try {
+    slider.value = localStorage.getItem("delineate-zoom-speed") ?? "0";
+  } catch {
+    // It begins at its own pace.
+  }
+  quicken();
+  slider.addEventListener("input", () => {
+    quicken();
+    try {
+      localStorage.setItem("delineate-zoom-speed", slider.value);
+    } catch {
+      // Kept for this visit only.
+    }
+  });
   button("light").addEventListener("click", turn);
   // Another of the site's pages, in another tab, may turn the light.
   addEventListener("storage", (e) => {
@@ -160,7 +180,8 @@ function falls(): Fall {
   canvas.addEventListener("pointercancel", release);
   canvas.addEventListener("pointerleave", () => fall.lean(0, 0));
   addEventListener("keydown", (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // On the slider the arrows are the slider's.
+    if (e.metaKey || e.ctrlKey || e.altKey || (e.target instanceof HTMLInputElement && e.key.startsWith("Arrow"))) return;
     const own = e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement;
     const at: Record<string, () => void> = {
       ArrowUp: () => fall.hold(1.1),

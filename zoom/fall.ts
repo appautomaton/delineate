@@ -164,6 +164,11 @@ export class Fall {
     this.#then = 0;
   }
 
+  /** How many times its own pace it falls at, left to itself. It comes to a new speed gently; what moves in the worlds
+      keeps its own time. */
+  quick = 1;
+  #quick = 1;
+
   play(on = !this.playing): void {
     this.playing = on;
     this.#push = 0;
@@ -266,7 +271,8 @@ export class Fall {
     const from = this.at;
     if (this.playing) {
       this.time += dt;
-      this.at += (this.#o.pace ?? PACE) * this.#breath() * dt;
+      this.#quick += (this.quick - this.#quick) * (1 - Math.exp(-3 * dt));
+      this.at += (this.#o.pace ?? PACE) * this.#quick * this.#breath() * dt;
     }
     this.at += (this.#push + this.#held) * dt;
     if (this.#to !== null) {

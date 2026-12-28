@@ -42,6 +42,8 @@ serves it at http://localhost:5420/.
 - **Nothing is drawn at rest.** Paused, off the screen, covered or in a hidden tab it asks for no frame. The card also holds
   still while the page is being scrolled, and runs at 30 frames a second.
 - **It moves by time, not by frames**: 60 a second, or every refresh when the root has `data-pace="full"`.
+- **The reader sets the speed**: half to four times, by the slider, and it is kept. Only the fall is quicker; snow, water and
+  fire keep their own time.
 - **Less motion** means a still that goes from world to world by key, wheel and hand.
 - **Effects say what they are for.** The mist is on the lake, the steam on the tea. Bloom is only on what gives light. The
   grain is the paper. Take them off with `zoom.fall.stage.plain = true` in the console and draw again: the picture must

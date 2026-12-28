@@ -107,6 +107,16 @@ main {
   cursor: pointer;
   transition: color 0.2s;
 }
+/* The speed: a hair line with a bead on it. */
+[data-speed] { appearance: none; width: 4.75rem; height: 2.75rem; margin: 0 0.375rem; background: none; color: var(--soft); cursor: pointer; transition: color 0.2s; }
+[data-speed]::-webkit-slider-runnable-track { height: 1.5px; border-radius: 1px; background: color-mix(in srgb, currentColor 55%, transparent); }
+[data-speed]::-moz-range-track { height: 1.5px; border-radius: 1px; background: color-mix(in srgb, currentColor 55%, transparent); }
+[data-speed]::-webkit-slider-thumb { appearance: none; width: 0.75rem; height: 0.75rem; margin-top: calc(0.75px - 0.375rem); border-radius: 50%; background: currentColor; }
+[data-speed]::-moz-range-thumb { width: 0.75rem; height: 0.75rem; border: 0; border-radius: 50%; background: currentColor; }
+[data-speed]:hover { color: var(--ink); }
+[data-speed]:focus-visible { outline: none; }
+[data-speed]:focus-visible::-webkit-slider-thumb { outline: 1.5px solid var(--soft); outline-offset: 3px; }
+[data-speed]:focus-visible::-moz-range-thumb { outline: 1.5px solid var(--soft); outline-offset: 3px; }
 .keys svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .home:hover, .keys button:hover { color: var(--ink); }
 .home:focus-visible, .keys button:focus-visible { outline: 1.5px solid var(--soft); outline-offset: -4px; border-radius: 999px; }
@@ -114,7 +124,7 @@ main {
 [data-playing="true"] .if-paused, [data-playing="false"] .if-playing,
 [data-theme="day"] .if-night, [data-theme="night"] .if-day { display: none; }
 /* Where the picture is a still, there is nothing to play. */
-[data-still] [data-do="play"] { display: none; }
+[data-still] :is([data-do="play"], [data-speed]) { display: none; }
 
 /* A narrow page: the line has the width to itself, and the keys sit under it. */
 @media (max-width: 47.99rem) {
