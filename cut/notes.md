@@ -20,11 +20,14 @@ that hook, so keep it.
 - **Loud, then quiet.** A full picture is followed by one with a single thing in it.
 - **Nothing is laid on top.** No grain, vignette, chromatic fringe or blur added afterwards. Light that spills, depth,
   refraction and speed are welcome where the scene itself makes them.
-- **Dark, and colour in it.** One lamp, and what it does not reach is black. The eye comes up out of the dark, whole, the
-  way a macro lens takes an iris: its white is a thin wet edge with a few vessels, and the lids are only where the light
-  ends. Skin, lids and lashes drawn on the screen looked like a game's, and like a frame round the iris; they are in the
-  picture only as what the eye mirrors. The slit in "Living" lights
-  a dark room, not a wall. The more of a face or a room one lights, the more it looks like a model of one.
+- **Dark, and colour in it.** One lamp, and what it does not reach is black. The eye is filmed like a silver portrait: a
+  soft lamp high on the left models the lid, and the other half of the face is gone. The only colours are the windows in
+  its shine; when we go into the pupil they fill the picture. Later its iris carries the sky, and the face stays silver.
+  The slit in "Living" lights a dark room, not a wall.
+- **As fine as a photograph, and never one.** The skin (`eye-skin.ts`) is a relief in millimetres: the lid on the ball, the
+  fold, the bag, creases that follow the lid's edge, pores. It is carved and lit once at the start, with its own shadows,
+  and then only drawn out and gathered as the eye looks about. What gives it away is evenness: a rim lit all along, a
+  symmetrical outline, one net of cells everywhere, light on both sides.
 - **The mark is not ours to redraw.** delineate's d is two sheared pieces round a window of 16 by 9 (`mark-shape.ts`). What
   it is made of may change, its shape may not.
 - **It is all one movement.** The windows drain into the eye, the noise is those windows, the six marks are grains of that

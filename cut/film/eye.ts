@@ -2,12 +2,13 @@
 // out from what stands in front of it (eye-world.ts): the shine is that world in a round mirror; the light on the iris is
 // that world gathered by the dome; the iris is seen through the dome, bent, with its own depth.
 
-import { HEAD, WHOLE, plate, program, type Ask, type Scene } from "./stage.ts";
+import { HEAD, WHOLE, plate, program, table, type Ask, type Scene } from "./stage.ts";
 import { PIECES, REACH, WINDOW } from "./mark-shape.ts";
 import { type, word } from "./words.ts";
 import { iris } from "./eye-iris.ts";
-import { BODY, CAST, LIGHT, PALE, lids, table } from "./eye-lids.ts";
+import { BODY, CAST, LIGHT, PALE, lids } from "./eye-lids.ts";
 import { NOISE, chance } from "./eye-iris.ts";
+import { skin } from "./eye-skin.ts";
 import { ROUND, WORLD, outlooks } from "./eye-world.ts";
 import { glances, living, type Glance, type Look } from "./eye-gaze.ts";
 
@@ -24,7 +25,7 @@ void main() { int i = gl_VertexID % 6, cell = gl_VertexID / 6; ivec2 c = ivec2(c
 
 const SEEN = `${HEAD}${NOISE}${BODY}${LIGHT}${PIECES}
 in vec3 vAt; out vec4 c;
-uniform mat3 uTurn; uniform vec3 uCam; uniform float uPupil, uTime, uAll, uWell, uDeep, uBroken, uMild, uMirror, uAlone, uGain, uPale, uEven, uSlit, uMost, uPieced; uniform vec4 uSaid; uniform vec3 uHalo; uniform float uWide[3], uBreak, uWordEm, uBelow; uniform vec2 uSlide;
+uniform mat3 uTurn; uniform vec3 uCam; uniform float uPupil, uTime, uAll, uWell, uDeep, uBroken, uMild, uMirror, uAlone, uGain, uPale, uEven, uSlit, uMost, uPieced, uColor, uKey; uniform vec4 uSaid; uniform vec3 uHalo; uniform float uWide[3], uBreak, uWordEm, uBelow; uniform vec2 uSlide;
 uniform sampler2D uRelief, uOwn, uEvery, uCaught, uFrom, uVeins, uOnPale, uMoves, uWhen, uYouDo;
 const float DEEP = .50, LEAD = .92, RING = ${RING.toFixed(3)};
 /** The pupil's edge is not a circle, and it is never still. */
@@ -35,7 +36,7 @@ float lie(float r) { return PLANE + .42 * (1. - r / ROOT); }
 
 vec3 iris(vec3 l, vec3 t, vec2 dx, vec2 dy, out float clear) {
   // Down through the water until the ray meets a strand.
-  vec3 p; Bed b; vec4 s; float up = 1., was = 1., high = 0.; vec2 gx, gy; vec3 a = l; float step_ = 1. / 9.;
+  vec3 p; Bed b; vec4 s; float up = 1., was = 1., high = 0., all_ = 1.; vec2 gx, gy; vec3 a = l; float step_ = 1. / 9.;
   { vec3 q = l + t * ((lie(length(l.xy)) - l.z) / t.z); Bed m = bed(q.xy); vec2 n = vec2(-m.e.y, m.e.x); float k = ROOT - m.hole; gx = vec2(dot(dx, n) / m.r / 6.2832, dot(dx, m.e) / k); gy = vec2(dot(dy, n) / m.r / 6.2832, dot(dy, m.e) / k); }
   float r = length((l + t * ((PLANE + .3 - l.z) / t.z)).xy); vec3 before = l;
   for (int i = 0; i < 9; i++) { up = 1. - float(i) * step_; p = l + t * ((lie(r) + DEEP * (up - .5) - l.z) / t.z); b = bed(p.xy); r = b.r; high = textureGrad(uRelief, b.st, gx, gy).z * step(0., b.st.y); if (high >= up) break; was = high; before = p; }
@@ -50,7 +51,8 @@ vec3 iris(vec3 l, vec3 t, vec2 dx, vec2 dy, out float clear) {
   // Light also goes through the strands, and comes out in their own colour, deeper.
   vec3 through = own * own * .45 * (1. - s.z * .5);
   // Until the dome shines its hem is as black as the pupil, and the threads end where they end.
-  float ends = mix(smoothstep(.035, .062, b.st.y + (s.z - .45) * .11), 1., uMirror); return ((own * lit + through) * s.w + gloss * s.w * (.25 + own)) * e * uGain * ends; }
+  all_ = .30 + 1.15 * smoothstep(-.9, 1., dot(p.xy, vec2(.42, -.90)) / ROOT);
+  float ends = mix(smoothstep(.035, .062, b.st.y + (s.z - .45) * .11), 1., uMirror); return ((own * lit + through) * s.w + gloss * s.w * (.25 + own)) * e * uGain * ends * mix(all_, 1., smoothstep(0., .6, uAlone)); }
 
 void main() {
   mat3 back = transpose(uTurn); vec3 l = back * vAt, v = normalize(uCam - vAt), lv = back * v; float len = length(l), cs = l.z / len;
@@ -62,8 +64,8 @@ void main() {
   vec3 t = refract(-lv, bulge, ${BENT.toFixed(5)}); vec2 flat_ = (l + t * ((PLANE + .2 - l.z) / t.z)).xy, dx = dFdx(flat_), dy = dFdy(flat_);
   vec3 out_ = vec3(0);
   vec2 lid = rims(vAt.x); float above = lid.x - vAt.y, below = vAt.y - lid.y; float shade = (1. - .94 * exp(-max(above, 0.) / 1.7)) * (1. - .72 * exp(-max(below, 0.) / .8)) * mix(1., .38, smoothstep(5.5, 11.5, abs(vAt.x)));
-  // The lids are never seen, only what they keep from the light: toward their rims all of it goes softly to black.
-  float dusk = pow(smoothstep(0., 1., clamp(above / 4.4, 0., 1.)), 1.15) * smoothstep(0., 1., clamp(below / 2.4, 0., 1.)); dusk = mix(dusk, 1., smoothstep(0., .5, uAlone));
+  // The same lamp as on the skin, high on the left; the lids keep it from what lies close under them.
+  float dusk = mix(smoothstep(-.2, 2.6, above) * mix(.35, 1., smoothstep(.0, 1.1, below)), 1., smoothstep(0., .5, uAlone)); vec3 key = normalize(vec3(-.60, .42, .68)); float lamp = pow(max(dot(uTurn * ball, key), 0.), 1.6) * smoothstep(10.5, -8., vAt.x);
 
   vec3 threads = vec3(0.), inside = vec3(0.);
   if (white < .999) { vec3 i = iris(l, t, dx, dy, clear); threads = i;
@@ -86,19 +88,15 @@ void main() {
     vec3 body = mix(vec3(.90, .84, .79), vec3(.86, .66, .57), far * .6 + .30 * (cloudy - .4)); body = mix(vec3(.05, .07, .11), body, smoothstep(EDGE - .75, EDGE + .45, edge) * .88 + .12 * smoothstep(EDGE, EDGE + 2.4, edge));
     body *= exp(-vein.r * vec3(.35, 2.6, 2.4)) * exp(-vein.g * vec3(1.2, 1.5, .9));
     vec3 light = texture(uOnPale, spot(uTurn * ball)).rgb;
-    // Nobody's is white. It is a grey with blood under it, bright only where the lamp stands, and it is a ball: toward the
-    // corners and under the lids it is as dark as the face.
-    vec3 in_ = light * 1.05; float much = dot(in_, vec3(.3, .5, .2)) * shade * uPale, one = much / (1. + much); vec3 tint = mix(vec3(1.), in_ / max(max(in_.r, max(in_.g, in_.b)), 1e-4), .30);
-    vec3 lit = body * tint * mix(vec3(.020, .018, .024), vec3(.60, .555, .52), pow(smoothstep(0., .95, one), 1.5)) * mix(.17, .004, smoothstep(5.6, 9.6, rad));
-    // The iris is the lamp here. Its light goes into the wet white beside it, in its own colours, and is gone a few millimetres on.
-    float far2 = max(edge - EDGE, 0.); lit *= exp(-far2 / 1.3) * .42; lit += body * uHalo * (.60 * exp(-far2 / .42) + .09 * exp(-far2 / 1.3)) * (.85 + .15 * sin(ang * 2. + 1.)) * mix(shade, 1., .15); out_ = mix(out_, lit, white); }
+    // Nobody's is white. It is a grey with blood under it, and it is a ball: it turns away from the lamp and is gone.
+    float wet_ = many(l.xy * vec2(1.3, 1.1) + 40.); vec3 lit = body * mix(.72, 1.12, wet_) * vec3(1.02, 1., .97) * (lamp * uKey * 1.15 + .006) * shade; { vec3 h = normalize(key + v); lit += vec3(.9) * uKey * pow(max(dot(normalize(uTurn * ball + .05 * (vec3(noise(l.xy * 2.3 + 7.), noise(l.xy * 2.3 + 31.), 0.) - .5)), h), 0.), 260.) * shade; } lit += body * uHalo * exp(-max(edge - EDGE, 0.) / .5) * .25 * shade; out_ = mix(out_, lit, white); }
 
   // The shine: the world itself, in a wet mirror.
   vec3 dn = uTurn * n, bn = uTurn * ball; if (white < .999) out_ += min(seen(from(vAt, reflect(-v, dn)), 3.4 * smoothstep(EDGE - 1.5, EDGE - .5, rad)), uMost) * mirror(max(dot(dn, v), 0.)) * (1. - smoothstep(0., .45, white)) * uMirror;
   // On the dome the world is sharp. On the white it lies on a thicker film, and of the slit there is one soft bent light.
   vec3 near = from(vAt, reflect(-v, bn)); float f = mirror(max(dot(bn, v), 0.)), turn = atan(near.x, near.z) + 1.30, tall = asin(clamp(near.y, -1., 1.)) + .22, slit = exp(-turn * turn * 190.) * smoothstep(.62, .34, abs(tall)) * uSlit;
   out_ += (min(min(seen(near, uBroken), 2.) * f * uMild, vec3(uMild)) * smoothstep(7.4, 6.1, rad) + vec3(1., .97, .92) * slit * .05 * smoothstep(8., 6.4, rad)) * white * uMirror;
-  out_ *= dusk;
+  out_ *= dusk; out_ *= mix(vec3(1.02, .90, .58), vec3(1.), max(uColor, white)); { float grey = dot(out_, vec3(.30, .55, .15)); out_ = mix(grey * mix(vec3(.93, .98, 1.08), vec3(1.05, 1., .92), smoothstep(0., .3, grey)), out_, uColor); }
   if (uAlone > 0.) { // The rest of the eye goes into the dark, from the outside in, and its threads stay: a ring as round as a letter's.
     vec2 at = vAt.xy - uTurn[2].xy * SET; float in2 = RING - length(at);
     // And of the ring the mark's bracket stays.
@@ -158,6 +156,7 @@ function vessels(): number[][] {
 export type State = Look & {
   /** Height of what the camera sees, in millimetres (the iris is 12 across); where its middle is. */ tall: number; aside?: [number, number]; /** How high the upper lid is lifted. */ wide?: number;
   /** What stands before the eye, and how bright. */ before: "flood" | "sky"; light: number; /** How far the windows of the flood shine all alike. */ even?: number;
+  /** How bright the lamp is that lights the face, and how much colour is left in the picture: 0 is silver. */ key?: number; color?: number;
   /** 0 its own colours, 1 every colour. */ all: number;
   /** How much one sees going down in the pupil, and how far round it one sees. */ well?: number; deep?: number;
   /** The slit of light beside it. It is seventy times what the sky gives the iris, so while there is none the iris takes that much more from the sky. */ slit?: number;
@@ -176,7 +175,7 @@ export const eye = (gl: WebGL2RenderingContext): Promise<Eye> => grown.get(gl) ?
 
 async function grow(gl: WebGL2RenderingContext): Promise<Eye> {
   await type();
-  const parts = iris(gl), around = lids(gl), outlook = await outlooks(gl);
+  const parts = iris(gl), around = lids(gl), hide = skin(gl), outlook = await outlooks(gl);
   const seen = program(gl, BALL, SEEN), send = program(gl, SEND, LAID), vein = program(gl, VEIN, BLED), bar = program(gl, WHOLE, BAR), soft = program(gl, WHOLE, PALE);
   const said = LINES.map((line) => word(gl, line, { weight: 500, em: EM, room: ROOM, tracking: TRACKING }));
   const pen = document.createElement("canvas").getContext("2d")!;
@@ -221,9 +220,8 @@ async function grow(gl: WebGL2RenderingContext): Promise<Eye> {
       const lens = 1 / 0.11, away = 11 + (s.tall / 2) * lens;
       const set = (inward: boolean) => (p: ReturnType<typeof program>) => {
         gl.uniform3f(p.at("uGaze"), sa * cb, sb, ca * cb);
-        // The upper lid goes with the eye nearly all the way; the lower one gives a little. What it mirrors are the lids as
-        // they stand; the dark on the screen begins higher and lower, so that all of the iris comes out of it.
-        gl.uniform2f(p.at("uLid"), (s.wide ?? 3.5) + (inward ? 0 : 2.3) + 6 * (s.alone ?? 0) + 13 * sb * (sb > 0 ? 0.62 : 0.60), 5.22 + (inward ? 0 : 2.2) + 5 * (s.alone ?? 0) - 13 * sb * (sb > 0 ? 0.30 : 0.42));
+        // The upper lid goes with the eye more than half the way; the lower one gives a little.
+        gl.uniform2f(p.at("uLid"), (s.wide ?? 0) + 6 * (s.alone ?? 0) + 13 * sb * (sb > 0 ? 0.42 : 0.55), -5 * (s.alone ?? 0) + 13 * sb * 0.2 - 0.3 * (s.wide ?? 0));
         gl.uniform3f(p.at("uCam"), ax, ay, away); gl.uniform2f(p.at("uLens"), (lens * h) / w, lens); gl.uniform2f(p.at("uShift"), (2 * shift[0]) / w, (2 * shift[1]) / h);
         gl.uniform1i(p.at("uInward"), inward ? 1 : 0); gl.uniform1i(p.at("uWorld"), 0); gl.uniform1f(p.at("uAmbient"), s.light); gl.uniform1f(p.at("uTall"), WORLD / 2); gl.uniform1f(p.at("uGives"), s.before === "flood" ? 0.095 : 0.055);
         gl.uniformMatrix3fv(p.at("uTurn"), false, turn);
@@ -256,10 +254,11 @@ async function grow(gl: WebGL2RenderingContext): Promise<Eye> {
       [parts.relief, parts.own, parts.all, caught.texture, way.texture, veins.texture, pale.texture, ...said.map((x) => x.texture)].forEach((x, k) => bind(k + 1, x));
       ["uRelief", "uOwn", "uEvery", "uCaught", "uFrom", "uVeins", "uOnPale", "uMoves", "uWhen", "uYouDo"].forEach((n, k) => gl.uniform1i(seen.at(n), k + 1));
       gl.uniform2i(seen.at("uNet"), 120, 72);
-      gl.uniform1f(seen.at("uPupil"), s.pupil); gl.uniform1f(seen.at("uTime"), t / 24); gl.uniform1f(seen.at("uAll"), s.all); gl.uniform1f(seen.at("uWell"), s.well ?? 0); gl.uniform1f(seen.at("uDeep"), s.deep ?? 1); gl.uniform1f(seen.at("uBroken"), s.before === "flood" ? 4.6 : 4.2); gl.uniform1f(seen.at("uMild"), s.before === "flood" ? 0.25 : 0.20); gl.uniform1f(seen.at("uEven"), s.even ?? 0); gl.uniform1f(seen.at("uPale"), s.before === "flood" ? 4.5 : 5.2); gl.uniform1f(seen.at("uSlit"), s.before === "flood" ? 0 : (s.slit ?? 1)); gl.uniform1f(seen.at("uAlone"), s.alone ?? 0); gl.uniform3fv(seen.at("uHalo"), s.before === "flood" ? [0.05, 0.15, 0.17] : [0.11, 0.12, 0.36]); gl.uniform1f(seen.at("uPieced"), s.pieced ?? 0); gl.uniform1f(seen.at("uMost"), s.line ? 5 : 1e4); gl.uniform1f(seen.at("uMirror"), s.mirror ?? 1); gl.uniform1f(seen.at("uGain"), (s.before === "flood" ? 0.27 : 0.16 * (s.bright ?? 1) * 71 / (1 + 70 * (s.slit ?? 1))) / (1 + 0.03 * Math.abs(s.x)));
+      gl.uniform1f(seen.at("uPupil"), s.pupil); gl.uniform1f(seen.at("uTime"), t / 24); gl.uniform1f(seen.at("uAll"), s.all); gl.uniform1f(seen.at("uWell"), s.well ?? 0); gl.uniform1f(seen.at("uDeep"), s.deep ?? 1); gl.uniform1f(seen.at("uBroken"), s.before === "flood" ? 4.6 : 4.2); gl.uniform1f(seen.at("uMild"), s.before === "flood" ? 0.25 : 0.20); gl.uniform1f(seen.at("uEven"), s.even ?? 0); gl.uniform1f(seen.at("uPale"), s.before === "flood" ? 4.5 : 5.2); gl.uniform1f(seen.at("uSlit"), s.before === "flood" ? 0 : (s.slit ?? 1)); gl.uniform1f(seen.at("uAlone"), s.alone ?? 0); gl.uniform1f(seen.at("uColor"), s.color ?? 1); gl.uniform1f(seen.at("uKey"), s.key ?? 0.3); gl.uniform3fv(seen.at("uHalo"), s.before === "flood" ? [0.05, 0.15, 0.17] : [0.11, 0.12, 0.36]); gl.uniform1f(seen.at("uPieced"), s.pieced ?? 0); gl.uniform1f(seen.at("uMost"), s.line ? 5 : 1e4); gl.uniform1f(seen.at("uMirror"), s.mirror ?? 1); gl.uniform1f(seen.at("uGain"), (s.before === "flood" ? 0.21 : 0.16 * (s.bright ?? 1) * 71 / (1 + 70 * (s.slit ?? 1))) / (1 + 0.03 * Math.abs(s.x)));
       gl.uniform4f(seen.at("uSaid"), ...(s.said ?? [0, 0, 0, 0])); gl.uniform1fv(seen.at("uWide"), said.map((x) => x.aspect * x.ems)); gl.uniform1f(seen.at("uBreak"), parted); gl.uniform1f(seen.at("uWordEm"), 0.74); gl.uniform1f(seen.at("uBelow"), 2.2); gl.uniform2f(seen.at("uSlide"), ...slide);
       gl.drawArrays(gl.TRIANGLES, 0, 120 * 72 * 6);
-      gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
+      { const there = Math.max(0, 1 - (s.alone ?? 0) * 1.7) ** 2; if (there > 0) hide.draw(set(false), { lit: (s.key ?? 0.3) * 3, there, color: (s.color ?? 1) * 0.3, point: s.tall / h }); }
       if (s.line) {
         const { along, half, light, goes } = s.line;
         gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -287,10 +286,10 @@ const SEARCHING: Glance[] = [[0, 0, 0], [405, -12, 4.5], [410, 11, 2.5], [415, 4
 export function film(t: number): State {
   if (t < 300) {
     const s = ease(182, 210, t);
-    return { ...glances(WATCHING, t), pupil: mix(2.3, 1.95, ease(180, 186, t)) + 3.4 * ease(188, 210, t) ** 1.3, aside: [0, mix(-0.9, 0, s)], wide: 3.6 + 2.4 * ease(196, 208, t), even: ease(197, 210, t), tall: mix(14.6, 7.6, s) - 2.3 * ease(198, 210.5, t), before: "flood", light: mix(1.7, 0.9, s), all: 0, well: mix(0.10, 0.34, ease(180, 204, t)) + 0.75 * ease(200, 210, t), deep: mix(1, 4.2, ease(186, 210, t)) };
+    return { ...glances(WATCHING, t), pupil: mix(2.3, 1.95, ease(180, 186, t)) + 3.4 * ease(188, 210, t) ** 1.3, aside: [0, mix(-0.9, 0, s)], wide: 2.4 * ease(196, 208, t), key: 0.3, color: mix(0.34, 1, ease(194, 205, t)), even: ease(197, 210, t), tall: mix(19, 7.6, s) - 2.3 * ease(198, 210.5, t), before: "flood", light: mix(1.7, 0.9, s), all: 0, well: mix(0.10, 0.34, ease(180, 204, t)) + 0.75 * ease(200, 210, t), deep: mix(1, 4.2, ease(186, 210, t)) };
   }
   const lit = (at: number) => land(at, at + 3, t);
-  return { ...glances(SEARCHING, t), pupil: 0.62 + 1.88 * ease(400, 408, t) + 0.15 * ease(421, 435, t), tall: mix(4.0, 11.0, soft(399.3, 411, t)) - 0.4 * ease(424, 442, Math.min(t, 440)), aside: [0, -0.9 * ease(401, 411, t)], slit: ease(402, 409, t), bright: 1 + 0.6 * (1 - ease(400, 407, t)), mirror: ease(399, 405, t), before: "sky", light: 3, all: 1, well: 0, said: [lit(406), lit(411), lit(413), lit(416)] };
+  return { ...glances(SEARCHING, t), pupil: 0.62 + 1.88 * ease(400, 408, t) + 0.15 * ease(421, 435, t), tall: mix(4.0, 11.0, soft(399.3, 411, t)) - 0.4 * ease(424, 442, Math.min(t, 440)), aside: [0, -0.9 * ease(401, 411, t)], slit: ease(402, 409, t), key: 0.105 * ease(401, 409, t), color: mix(1, 0.62, ease(400, 412, t)), bright: 0.46 + 1.14 * (1 - ease(400, 407, t)), mirror: ease(399, 405, t), before: "sky", light: 3, all: 1, well: 0, said: [lit(406), lit(411), lit(413), lit(416)] };
 }
 
 // The frames in which it is on its way from one glance to the next.

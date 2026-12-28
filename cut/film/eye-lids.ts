@@ -1,10 +1,10 @@
-// What holds the eye. The lids and lashes are never drawn on the screen: the eye is seen by one lamp meant for its iris, and
-// the lids are the dark where that light ends (`rims`, and `dusk` in eye.ts). A lid drawn as clearly as the iris looks like
-// a frame round it. But the eye has them before it, so they are drawn into the world it mirrors (eye-world.ts): they keep
-// light from it, and show in its shine. They lie on the ball and go with it.
+// What stands before the eye itself: its own lids and lashes, as it has them at the edge of its sight. They are drawn into
+// the world it mirrors (eye-world.ts), so that they keep light from it and show in its shine. The skin that we see is
+// carved and lit in eye-skin.ts; both take the lines of the eye from there.
 
-import { HEAD, program, type Program } from "./stage.ts";
+import { HEAD, program, table, type Program } from "./stage.ts";
 import { chance } from "./eye-iris.ts";
+import { LINES_OF } from "./eye-skin.ts";
 import { ROUND } from "./eye-world.ts";
 
 /** The eye's own measures, in millimetres. The ball is a little larger than life, so that its white goes on to the frame's
@@ -14,8 +14,9 @@ const float BALL = 13., DOME = 7.8, SET = 6.46, EDGE = 5.9, PLANE = 10.75, ROOT 
 uniform vec3 uGaze; uniform vec2 uLid;
 /** From the middle of the eye to its wet surface, along a direction with this cosine to the way it looks. */
 float swell(float c) { float q = DOME * DOME - SET * SET * (1. - c * c), dome = q > 0. ? SET * c + sqrt(q) : 0., k = .26, h = max(k - abs(BALL - dome), 0.) / k; return max(BALL, dome) + h * h * k * .25; }
+${LINES_OF}
 /** Where the rims of the lids stand, above and below, at this x. */
-vec2 rims(float x) { float s = clamp(x / 12.82, -1., 1.), b = max(1. - s * s, 0.); return vec2(uLid.x * pow(b, .54) * (1. - .10 * s), -uLid.y * pow(b, .60) * (1. + .07 * s)) + .40 * s; }
+vec2 rims(float x) { float wide = max(1. - max(abs(x - 1.) - 7., 0.) / 8., 0.); return vec2(line(UPPER, x), line(LOWER, x)) + uLid * wide; }
 `;
 
 const LID = `${BODY}
@@ -72,17 +73,6 @@ void main() { vec4 a = texelFetch(uHairs, ivec2(gl_InstanceID, 0), 0), b = texel
 const LASH = `${HEAD}
 in float vX; in float vS; in vec2 vWide; out vec4 c;
 void main() { float r = vWide.x, w = vWide.y, cover = clamp((r + w - abs(vX)) / (2. * min(r, w) + 1e-5), 0., 1.) * min(1., r / w * 1.15); cover = smoothstep(0., 1., cover) * smoothstep(.0, .14, vS); c = vec4(vec3(.004) * cover, cover); }`;
-
-/** Numbers as a texture, for a shader to read by place. */
-export function table(gl: WebGL2RenderingContext, rows: number[][]): WebGLTexture {
-  const t = gl.createTexture()!;
-  gl.bindTexture(gl.TEXTURE_2D, t);
-  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, rows[0].length / 4, rows.length);
-  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, rows[0].length / 4, rows.length, gl.RGBA, gl.FLOAT, new Float32Array(rows.flat()));
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  return t;
-}
 
 function hairs(): number[][] {
   const roll = chance(5), out: number[][] = [[], [], []], between = (a: number, b: number) => a + (b - a) * roll();

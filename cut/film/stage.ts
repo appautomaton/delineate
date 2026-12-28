@@ -172,3 +172,14 @@ export class Stage {
     });
   }
 }
+
+/** Numbers as a texture, for a shader to read by place. */
+export function table(gl: WebGL2RenderingContext, rows: number[][]): WebGLTexture {
+  const t = gl.createTexture()!;
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, rows[0].length / 4, rows.length);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, rows[0].length / 4, rows.length, gl.RGBA, gl.FLOAT, new Float32Array(rows.flat()));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  return t;
+}

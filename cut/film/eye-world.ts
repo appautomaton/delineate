@@ -35,8 +35,8 @@ void main() { vec3 d = way(vUv); float a = acos(clamp(d.z, -1., 1.)), az = atan(
       // Nearly all of them are dim, and a few are lamps; until, near the end, all shine alike.
       light += clear * cover * pane * mix(r2 > .78 ? 30. : 2.2, 3.3, uEven); }
     clear *= 1. - cover; rho *= 1.55; }
-  // They come thickest from above and from the left.
-  float where = .05 + 1.7 * pow(max(0., dot(d, normalize(vec3(-.62, .52, .5)))), 2.6) + .7 * pow(max(0., dot(d, normalize(vec3(.9, -.12, .3)))), 5.) + .16 * smoothstep(.6, .1, a);
+  // They stand in one place, high on the left, as a window does.
+  float where = .004 + 2.6 * pow(max(0., dot(d, normalize(vec3(-.60, .46, .62)))), 15.);
   where = mix(where, .95, uEven);
   light *= where * smoothstep(2.5, 1.7, a) * uLight; c = vec4(light, 1.); }`;
 
