@@ -209,11 +209,11 @@ export const CARDS: Card[] = [
   },
   {
     page: "cabinet/",
-    render: "cabinet/?light=night",
-    alt: "Cabinet: a split-pane living showcase wall of dissimilar interactive studies including a folding cyanotype blueprint, Braun analog FM tuner, bilingual washi folio, and holographic vinyl stickers.",
+    render: "cabinet/?light=day",
+    alt: "Cabinet: six openings cut into a sheet of paper, lined in rose, indigo, vermilion, green, grey and ochre, holding a jewel beetle, a strand of beads, a folded map, a box of matches, a screen of brass pins and a painted top.",
     async prepare(page) {
-      await page.waitForFunction("Boolean(window.__CABINET_READY__)");
-      await settle(page, 500);
+      await page.waitForSelector("html.is-ready");
+      await settle(page, 900);
     },
   },
 ];

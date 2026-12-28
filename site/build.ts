@@ -12,7 +12,8 @@
 // characters/, Collage at collage/ (its card, which this page also shows, and the drawings npm run collage:draw makes),
 // Paprika Girl's separation page at portraits/paprika-girl/, Assembly at assembly/ (its sheet, show.js, is what this
 // page shows of it), Moments at moments/ (its card, moments/card.js, is a single-row rotating preview of all twenty
-// controls on this page), Mesh Gradient at mesh/, Patch at patch/, and Zoom at zoom/ (their cards, patch/card.js and
+// controls on this page), Mesh Gradient at mesh/, Cabinet at cabinet/ (its card, cabinet/card.js, is four of its openings,
+// and a still of each is kept in cabinet/still/), Patch at patch/, and Zoom at zoom/ (their cards, patch/card.js and
 // zoom/card.js, lead the horizontal row of works). Monoline has no page of its own here: its card (monoline/show.js and
 // card.css) lives in the row of works. The studies, small pieces the page does not show and the footer lists, each go at their own path with
 // their own page: Rain at rain/ and Glass at glass/. Flotsam is the page for every address that leads nowhere:
@@ -40,7 +41,7 @@ import { CARDS, SIZE, cardFile, renderCards, type Card } from "./card.ts";
 import { headline } from "./headline.ts";
 import { favicon, icons, marks } from "./icons.ts";
 import { planes } from "./portrait.ts";
-import { paintBouquet, paintPlanes } from "./raster.ts";
+import { paintBouquet, paintCabinet, paintPlanes } from "./raster.ts";
 
 const ROOT = new URL("../", import.meta.url);
 // Where the site is served: links shared elsewhere, and the card they show, name it in full.
@@ -167,6 +168,7 @@ function share(card: Card): void {
 }
 CARDS.forEach(share);
 await paintBouquet(DIST);
+await paintCabinet(DIST);
 await renderCards(DIST);
 
 console.log(`wrote site/dist: index.html ${Math.floor(Buffer.byteLength(page) / 1024)} KB, ${layers.length} portrait planes, and ${CARDS.length} cards`);

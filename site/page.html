@@ -413,16 +413,14 @@
   .assembly-host { display: block; min-width: 0; }
   .assembly-host > div { aspect-ratio: 16 / 9; }
 
-  /* Cabinet: a Variant-inspired living wall of dissimilar interactive specimens, alternating back to text-left /
-     live bento-right after Assembly (cabinet/cabinet/card.js). */
+  /* Cabinet: four of its openings cut into this page's own paper, words left and openings right after Assembly
+     (cabinet/cabinet/card.js). */
   .cabinet-show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(1.75rem, 4vw, 3rem); padding: clamp(3rem, 6vw, 4.5rem) var(--margin); }
   @media (min-width: 64rem) { .cabinet-show { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); } }
-  .cabinet-host { display: block; min-width: 0; text-decoration: none; border-radius: 20px; }
-  .cabinet-host > [data-cabinet-card]:empty {
-    aspect-ratio: 16 / 9.2; border-radius: 20px;
-    background: color-mix(in srgb, var(--ink) 3.4%, var(--paper));
-    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  }
+  .cabinet-host { display: block; min-width: 0; text-decoration: none; }
+  .cabinet-host:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
+  .cabinet-host > [data-cabinet-card]:empty { aspect-ratio: 16 / 9.4; }
+  @media (max-width: 40rem) { .cabinet-host > [data-cabinet-card]:empty { aspect-ratio: 1 / 1.62; } }
 
   /* Moments: a compact single-row rotating preview card alternating card-left / text-right after Cut, wearing this
      page's own paper and ink while cycling slot-by-slot through all twenty controls by day and by night (moments/moments/card.js). */
@@ -642,7 +640,7 @@
       <article class="work cabinet-show" aria-labelledby="cabinet">
         <div class="piece-text">
           <h2 id="cabinet"><span>Cabinet</span></h2>
-          <p>A living wall of dissimilar interactive studies—folding drafting blueprints, analog radio static, bilingual washi folios, holographic stickers, Venetian sunbeams, 1-bit dithering, and Solari split-flaps. Open the wall to play each piece or expand it full-bleed.</p>
+          <p>Openings cut into one sheet of paper, and something in each to take hold of: a jewel beetle that lets out its wings, beads that fall and knock, a map that opens in one pull, a match to strike, a screen of pins, a painted top.</p>
           <div class="take"><a class="link" href="cabinet/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/cabinet">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/living-cabinet">Skill</a></div>
         </div>
         <a class="cabinet-host" href="cabinet/" aria-label="Open Cabinet"><div data-cabinet-card aria-hidden="true"></div></a>
@@ -916,15 +914,11 @@
     });
   }
 
-  // Cabinet: defers its live 4-tile asymmetric bento wall preview until approached.
+  // Cabinet: makes its openings, in one WebGL2 context of their own, only as the reader approaches them.
   {
     const host = document.querySelector("[data-cabinet-card]");
     whenNear(host, async () => {
-      const [, , { mountCard }] = await Promise.all([
-        loadStyle("cabinet/cabinet/card.css"),
-        loadStyle("https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400&family=Oswald:wght@500;600&display=swap"),
-        import("./cabinet/cabinet/card.js"),
-      ]);
+      const [, { mountCard }] = await Promise.all([loadStyle("cabinet/cabinet/card.css"), import("./cabinet/cabinet/card.js")]);
       mountCard(host);
     });
   }
