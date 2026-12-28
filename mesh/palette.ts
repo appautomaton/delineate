@@ -125,7 +125,7 @@ export const STAGE_TONES: Record<
 };
 
 export const PALETTES: Record<PlateId, readonly OpticalPalette[]> = {
-  // Plate I: [deepLeftRim, upperCrownTint, rightBevelBand, innerLensMist, specularGleam]
+  // Plate I: [the ring's deep colour, its light one, the one between, the room's light, unused]; what each glass makes of them is in halo.ts
   veil: [
     {
       id: "periwinkle",
@@ -201,7 +201,7 @@ export const PALETTES: Record<PlateId, readonly OpticalPalette[]> = {
     },
   ],
 
-  // Plate IV: OKLab harmonic grade anchors across all 6 distinct vessels
+  // Plate IV: only the names and swatches count here; the vessels' own colours, two for each, are in vessels.ts
   // [warmBias, coolBias, chromaControl(R=sat,G=lumBoost,B=hueShift), rimTint, ambientGlow]
   lantern: [
     {

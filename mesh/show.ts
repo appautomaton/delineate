@@ -22,6 +22,7 @@ import {
   type PlateId,
   type V3,
 } from "./types.ts";
+import { nameAt, slotLength } from "./vessels.ts";
 
 export const TILES = ["veil", "prism", "plume", "lantern"] as const;
 export type TileId = (typeof TILES)[number];
@@ -40,15 +41,21 @@ const STILL_TIME: Record<TileId, number> = {
 const TILE_DPR_CAP: Record<TileId, number> = {
   plume: 1.0,
   prism: 1.65,
-  lantern: 1.35,
-  veil: 1.5,
+  lantern: 1.65,
+  veil: 1.65,
 };
 
+/** How the vessels glide of themselves: they are heavy, and take their time. A hand moves them as fast as it likes. */
+const GLIDE = { omega: 3.6, zeta: 1 };
+/** How long Lantern's shutter stays open for each picture of a glide. */
+const SHUTTER_S = 1 / 90;
 const ACTIVE_FRAME_MS = 1000 / 60; // exact 60 fps during drag, hover, scroll surge, morphs, or glides
 const AMBIENT_FRAME_MS = 1000 / 24; // exact 24 fps calm film cadence when all springs are settled
-/** How long one crystal stands before the next is cut from it, and how calmly that goes. */
-const CRYSTAL_HOLD_S = 8;
-const CRYSTAL_CUT = { omega: 2.8, zeta: 1 };
+/** How long one form stands there before the next is made of it, and how calmly that goes. */
+const HOLD_S = 9;
+const CHANGE = { veil: { omega: 3.2, zeta: 0.74 }, prism: { omega: 2.8, zeta: 1 } };
+/** The tiles that turn without a rest: in Drift they are drawn at 60 a second for as long as they are in view. */
+const TURNS: ReadonlySet<TileId> = new Set<TileId>(["veil", "prism"]);
 const VSYNC_SLACK_MS = 3.5; // locks cleanly onto every 2nd (60 fps) or 5th (24 fps) 120 Hz VSync without jitter
 
 const springActive = (s: Spring, epsPos = 5e-4, epsVel = 5e-3): boolean =>
@@ -141,7 +148,7 @@ type TileRuntime = {
   isDragging: boolean;
   plumeSheets?: [HTMLDivElement, HTMLDivElement, HTMLDivElement];
   lanternLabels?: LabelCache[];
-  /** Prism: how near each solid is to being the one that stands there, and how much there is of each palette's glass.
+  /** Veil and Prism: how near each form is to being the one that is there, and how much there is of each palette's glass.
       Each has a spring of its own, so a new choice half way takes over from wherever things are. */
   standing?: Spring[];
   glass?: Spring[];
@@ -329,11 +336,13 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
 
       const absDist = Math.abs(r.dist);
       const locked = absDist < 0.035 && absVel < 0.05;
-      const rawBlur = locked ? 0 : Math.min(9.5, absDist * 4.3 + absVel * 2.2);
+      const rawBlur = locked ? 0 : Math.min(2.5, absVel * 0.4);
       // Quantize CSS blur to 0.5px steps to avoid Chromium compositor Gaussian surface thrash.
       const blurPx = rawBlur < 0.25 ? 0 : Math.round(rawBlur * 2) * 0.5;
       const filter = blurPx === 0 ? "none" : `blur(${blurPx.toFixed(1)}px)`;
-      const opVal = locked ? 1 : clamp(1 - absDist * 0.42 - Math.min(absVel * 0.07, 0.34), 0.24, 1);
+      // It gives way to the tile's own title above and to the row of names below.
+      const nameY = r.y + r.h - nameAt(r.w, r.h, tile.vertical), clear = clamp((Math.min(nameY, tile.h - nameY) - 46) / 26, 0, 1);
+      const opVal = clear * (locked ? 1 : clamp(1 - absDist * 0.36 - Math.min(absVel * 0.05, 0.2), 0.4, 1));
       const opacity = opVal.toFixed(3);
 
       // A name thins and opens as it goes out of focus, in whole steps of weight; its label is contained, so nothing else moves.
@@ -351,6 +360,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       }
       if (cache.height !== hStr) {
         cache.el.style.height = hStr;
+        cache.el.style.paddingBottom = `${nameAt(r.w, r.h, tile.vertical).toFixed(1)}px`;
         cache.height = hStr;
       }
       if (cache.filter !== filter) {
@@ -389,7 +399,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       let sum = 0;
       glass.forEach((g, i) => {
         if (g <= 0) return;
-        const stops = lerpPalette(PALETTES.prism[i].day, PALETTES.prism[i].night, effectiveNight);
+        const stops = lerpPalette(PALETTES[tile.plate][i].day, PALETTES[tile.plate][i].night, effectiveNight);
         colors = sum > 0 ? lerpPalette(colors, stops, g / (sum + g)) : stops;
         sum += g;
       });
@@ -399,7 +409,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     let effPx = clamp(tile.px.x, 0, 1);
     let effPy = clamp(tile.py.x, 0, 1);
     let effHover = clamp(tile.hover.x, 0, 1);
-    let motionX = tile.scroll.v;
+    const motionX = tile.scroll.v;
     let motionY = Math.max(0, tile.impulse.x);
 
     if (absSurge > 0.002) {
@@ -415,7 +425,8 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       } else if (tile.id === "plume") {
         motionY = Math.max(motionY, absSurge * 1.15);
       } else if (tile.id === "lantern") {
-        motionX += surge * 0.75;
+        effPy = clamp(effPy + surge * 0.3, 0.05, 0.95);
+        effHover = clamp(Math.max(effHover, absSurge * 0.65), 0, 1);
       }
     }
 
@@ -428,9 +439,10 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       hover: effHover,
       fromIndex: tile.morphFrom,
       toIndex: tile.morphTo,
-      morph: tile.plate === "veil" ? clamp(tile.morph.x, -0.12, 1.12) : clamp(tile.morph.x, 0, 1),
+      morph: clamp(tile.morph.x, 0, 1),
       scroll: tile.scroll.x,
       motion: [motionX, motionY],
+      shutter: tile.id === "lantern" ? tile.scroll.v * slotLength(tile.scroll.x, tile.w, tile.h) * SHUTTER_S : 0,
       compact: 0,
       cornerRadius: 0,
       paletteIndex: tile.paletteIndex,
@@ -623,7 +635,8 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       locked = true;
     }
 
-    const morphSpec = id === "veil" ? { omega: 7.2, zeta: 0.60 } : SPRINGS.morph;
+    const change = id === "veil" || id === "prism" ? CHANGE[id] : undefined;
+    const forms = id === "veil" ? VEIL_SHAPES : PRISM_SOLIDS;
 
     const tile: TileRuntime = {
       id,
@@ -640,12 +653,12 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       dirty: true,
       elapsed: STILL_TIME[id],
       steppedAt: 0,
-      idleSeconds: id === "prism" ? 2.3 : 0,
+      idleSeconds: id === "veil" ? HOLD_S / 2 : 0,
       locked,
       px: new Spring(0.5, SPRINGS.pointer),
       py: new Spring(0.5, SPRINGS.pointer),
       hover: new Spring(0, SPRINGS.ease),
-      morph: new Spring(1, morphSpec),
+      morph: new Spring(1, SPRINGS.morph),
       scroll: new Spring(id === "lantern" ? initialSpec : 0, SPRINGS.carousel),
       impulse: new Spring(0, SPRINGS.impulse),
       paletteBlend: new Spring(1, SPRINGS.ease),
@@ -658,8 +671,8 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       isDragging: false,
       plumeSheets,
       lanternLabels,
-      standing: id === "prism" ? PRISM_SOLIDS.map((_, i) => new Spring(i === initialSpec ? 1 : 0, CRYSTAL_CUT)) : undefined,
-      glass: id === "prism" ? palList.map((_, i) => new Spring(i === pIdx ? 1 : 0, CRYSTAL_CUT)) : undefined,
+      standing: change && forms.map((_, i) => new Spring(i === initialSpec ? 1 : 0, change)),
+      glass: id === "plume" ? undefined : palList.map((_, i) => new Spring(i === pIdx ? 1 : 0, CHANGE.prism)),
       cleanups: [],
     };
 
@@ -722,15 +735,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       };
     };
 
-    const lanternPxPerSlot = () => {
-      if (tile.vertical) {
-        const cardW = clamp(tile.w * 0.66, 148, 292);
-        const gap = clamp(tile.h * 0.036, 16, 28);
-        return cardW / 1.06 + gap;
-      }
-      const cardH = Math.max(96, Math.min(tile.h * 0.46, tile.w * 0.4, 312));
-      return cardH * 1.4;
-    };
+    const lanternPxPerSlot = () => slotLength(tile.scroll.x, tile.w, tile.h);
 
     const onPointerEnter = () => {
       activeTile = id;
@@ -1013,9 +1018,9 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     rafId = 0;
     if (!isDocActive()) return;
 
-    // The crystal turns, so in Drift it is drawn at 60 a second for as long as it is in view; the others keep their calm.
+    // What turns is drawn at 60 a second for as long as it is in view; the others keep their calm.
     const active = isActiveCadence(now);
-    const stepMs = active || (!still && prismTile.inView) ? ACTIVE_FRAME_MS : AMBIENT_FRAME_MS;
+    const stepMs = active || (!still && tileList.some((tile) => tile.inView && TURNS.has(tile.id))) ? ACTIVE_FRAME_MS : AMBIENT_FRAME_MS;
     const dirtyVisible = hasDirtyVisible();
 
     // Adaptive 24 fps calm ambient cadence / 60 fps active interaction cadence (never saturates 120 Hz).
@@ -1037,7 +1042,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
 
     for (const tile of tileList) {
       if (!tile.inView) continue;
-      if (tile.id !== "prism" && !calmTurn && !tile.dirty) {
+      if (!TURNS.has(tile.id) && !calmTurn && !tile.dirty) {
         keepRunning = true;
         continue;
       }
@@ -1048,11 +1053,11 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
         tile.elapsed += dt;
         tile.idleSeconds += dt;
 
-        // Staggered out-of-phase autonomous spring morphs: Veil ~4.2s, Prism 8s (2.3s offset).
-        if (tile.id === "veil" && !tile.locked && tile.idleSeconds >= 4.2) {
+        // Veil and Prism take turns: one changes half way through the other's rest.
+        if (tile.id === "veil" && !tile.locked && tile.idleSeconds >= HOLD_S) {
           tile.idleSeconds = 0;
           setTileSpecimen(tile, (tile.specimenIndex + 1) % VEIL_SHAPES.length, false);
-        } else if (tile.id === "prism" && !tile.locked && tile.idleSeconds >= CRYSTAL_HOLD_S) {
+        } else if (tile.id === "prism" && !tile.locked && tile.idleSeconds >= HOLD_S) {
           tile.idleSeconds = 0;
           setTileSpecimen(tile, (tile.specimenIndex + 1) % PRISM_SOLIDS.length, false);
         } else if (
@@ -1061,7 +1066,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
           !tile.isDragging &&
           !lanternHovered
         ) {
-          // Autonomous vertical/horizontal self-scrolling: 2.6s crisp hold -> elastic spring glide!
+          // Left alone, the vessels hold for 2.6 s and then glide on by one.
           if (lanternResumeDelay > 0) {
             lanternResumeDelay = Math.max(0, lanternResumeDelay - dt);
           } else if (
@@ -1072,7 +1077,6 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
             if (lanternHoldSeconds >= 2.6) {
               lanternHoldSeconds = 0;
               tile.scroll.target = Math.round(tile.scroll.target) + 1;
-              tile.scroll.impulse(3.3);
               tile.specimenIndex = mod(tile.scroll.target, LANTERN_SPECS.length);
               emitState();
             }
@@ -1085,6 +1089,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       if (tile.py.step(dt)) moving = true;
       if (tile.hover.step(dt)) moving = true;
       if (tile.morph.step(dt)) moving = true;
+      if (tile.id === "lantern") Object.assign(tile.scroll, lanternHovered || lanternResumeDelay > 0 || tile.locked ? SPRINGS.carousel : GLIDE);
       if (!tile.isDragging && tile.scroll.step(dt, 5e-4, 5e-3)) moving = true;
       if (tile.impulse.step(dt, 1e-3, 1e-3)) moving = true;
       if (tile.paletteBlend.step(dt)) moving = true;

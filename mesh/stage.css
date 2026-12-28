@@ -174,7 +174,7 @@ body[data-light="night"] .plume-sheet[data-sheet="1"] {
   }
 }
 
-/* === Plate IV (04) — Lantern: focus-weighted optical DOF vessel labels === */
+/* === Plate IV (04) — Lantern: each vessel's name, on the thick glass under its lamp === */
 .overlay-lantern {
   position: absolute;
   inset: 0;
@@ -185,9 +185,8 @@ body[data-light="night"] .plume-sheet[data-sheet="1"] {
   left: 0;
   top: 0;
   display: grid;
-  place-items: center;
+  place-items: end center;
   text-align: center;
-  padding: 0 12px;
   transform-origin: center center;
   will-change: transform, opacity, filter;
 }
@@ -196,18 +195,12 @@ body[data-light="night"] .plume-sheet[data-sheet="1"] {
   display: inline-block;
   contain: layout style;
   font-family: var(--m-sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
-  font-size: clamp(14.5px, 1.55vw, 19.5px);
+  font-size: clamp(13.5px, 1.2vw, 17px);
   line-height: 1;
   font-weight: 560;
-  letter-spacing: -0.015em;
-  color: rgba(255, 255, 255, 0.96);
-  text-shadow: 0 1px 16px rgba(6, 9, 20, 0.45), 0 0 2px rgba(6, 9, 20, 0.30);
-}
-
-/* Bright ivory/amber Foci vessel always keeps dark espresso-bronze ink for crisp legibility */
-.lantern-label[data-slug="foci"] .lantern-name {
-  color: rgba(46, 30, 12, 0.92);
-  text-shadow: 0 1px 14px rgba(255, 250, 232, 0.86), 0 0 3px rgba(255, 248, 224, 0.65);
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.94);
+  transform: translateY(50%);
 }
 
 /* === Graceful Static Optical Fallback if WebGL2 is Unavailable === */

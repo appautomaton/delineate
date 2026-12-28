@@ -4,9 +4,10 @@
 // directly into that plate; sleeps completely off-screen via IntersectionObserver + document.hidden.
 
 import { PALETTES, hexToSrgb, lerpOklab, lerpPalette } from "./palette.ts";
-import { SPRINGS, Spring, clamp } from "./physics.ts";
+import { SPRINGS, Spring, clamp, smoothstep } from "./physics.ts";
 import { MeshRenderer } from "./renderer.ts";
 import { PLATES, type Light, type PlateFrame, type PlateId, type V3, type Viewport } from "./types.ts";
+import { slotLength } from "./vessels.ts";
 
 const SLOT_META: ReadonlyArray<{ plate: PlateId; num: string; name: string; phase: number }> = [
   { plate: "veil", num: "01", name: "Veil", phase: 1.8 },
@@ -24,6 +25,8 @@ const TRAY_MIX: Record<Light, number> = {
 const interactiveMs = (): number => (document.documentElement.dataset.pace === "full" ? 0 : 1000 / 60);
 const STEP_24_MS = 1000 / 24;
 const VSYNC_SLACK_MS = 3.5;
+/** One vessel of Lantern after another, each this long. */
+const GLIDE_S = 5.4;
 
 const isHostScrolling = (now: number): boolean =>
   (((window as { __delineateScrollUntil?: number }).__delineateScrollUntil ?? 0) > now);
@@ -212,18 +215,25 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
     const veilFrom = Math.floor(veilCycle) % 4;
     const veilTo = (veilFrom + 1) % 4;
     const veilFrac = veilCycle - Math.floor(veilCycle);
-    const veilMorph = veilFrac > 0.72 ? (veilFrac - 0.72) / 0.28 : 0;
+    const veilMorph = smoothstep(0.72, 1, veilFrac);
+
+    // Lantern's vessels hold, and then glide on by one. The shutter is open for half of each picture's time.
+    const glide = (at: number) => Math.floor(at / GLIDE_S) + smoothstep(1 - 1.6 / GLIDE_S, 1, (at / GLIDE_S) % 1);
+    const lanternScroll = reducedMotion ? 0 : glide(elapsed);
+    const lanternWay = reducedMotion ? 0 : lanternScroll - glide(Math.max(elapsed - STEP_24_MS / 2000, 0));
 
     for (let i = 0; i < slots.length; i++) {
       const s = slots[i];
       if (s.viewport.w <= 0 || s.viewport.h <= 0) continue;
 
       const pal = PALETTES[s.plate][0];
-      const colors = lerpPalette(pal.day, pal.night, night);
+      // Lantern's room is dark by Day too: its vessels are seen by their own lamps.
+      const dark = s.plate === "lantern" ? 1 : night;
+      const colors = lerpPalette(pal.day, pal.night, dark);
 
       const frame: PlateFrame = {
         time: s.phase + (reducedMotion ? 0 : elapsed),
-        night,
+        night: dark,
         colors,
         ground,
         pointer: [clamp(s.px.x, 0, 1), clamp(s.py.x, 0, 1)],
@@ -231,8 +241,9 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
         fromIndex: s.plate === "veil" ? veilFrom : 0,
         toIndex: s.plate === "veil" ? veilTo : 0,
         morph: s.plate === "veil" ? veilMorph : 1,
-        scroll: 0,
+        scroll: s.plate === "lantern" ? lanternScroll : 0,
         motion: [0, 0],
+        shutter: s.plate === "lantern" && lanternWay > 0 ? lanternWay * slotLength(lanternScroll, s.viewport.w, s.viewport.h) : 0,
         compact: 1,
         cornerRadius: 13,
         paletteIndex: 0,

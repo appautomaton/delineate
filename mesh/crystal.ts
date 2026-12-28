@@ -154,6 +154,10 @@ export type Scene = {
   /** As uBody and uSkin in shaders/prism.ts. */
   body: [number, number, number, number];
   skin: [number, number, number, number];
+  /** By Night, how much of the lamp over the floor there is. */
+  pool: number;
+  /** By Day, how far the floor behind goes over into the dark of the room. */
+  dusk: number;
   /** How many kinds of ray look into the glass: one, or two for the ends of the colours it parts, or enough for its
       roughness. */
   looks: number;
@@ -245,6 +249,7 @@ export function sceneOf(frame: PlateFrame): Scene {
     beam: [0.98, 0.07, 0.5],
     ground: frame.ground.map(linear) as V3,
     foot, head, film, room: [...colors[0], ...colors[1]], turned, glow, body, skin, looks, deep,
+    pool: 1, dusk: 0,
     // The palette's rose, warmed to coral.
     ember: colors[4].map((v, k) => mix(v, [1, 0.26, 0.13][k], 0.7)) as V3,
     emberAt: [0, 0.46, 0, 0.21],
