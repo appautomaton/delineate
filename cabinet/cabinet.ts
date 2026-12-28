@@ -75,6 +75,10 @@ export class Cabinet {
       this.#clear();
       void this.open();
     });
+    for (const { el } of this.#places) {
+      const { w, h, dpr } = this.#size(el);
+      studio.hold(Math.round(w * dpr), Math.round(h * dpr));
+    }
     const wanted = new Set(this.#places.flatMap(({ spec }) => [...(spec.lining.print ? [spec.lining.print] : []), ...(spec.needs ?? [])]));
     const drawings = prints([...wanted]);
     drawings.catch(() => {});
@@ -98,13 +102,18 @@ export class Cabinet {
     }
   }
 
+  /** The size the page gives an opening now, with enough pixels to be sharp and never more than a middling GPU can fill
+      in a frame. */
+  #size(el: HTMLElement): { w: number; h: number; dpr: number; near: number } {
+    const [w, h] = [el.offsetWidth, el.offsetHeight], near = this.#near.get(el) ?? 1;
+    return { w, h, near, dpr: Math.min(Math.min(2, devicePixelRatio || 1) * near, Math.sqrt(3.2e6 / Math.max(1, w * h))) };
+  }
+
   /** Fits an opening to the size the page gives it now. */
   fit(el: HTMLElement, walk = false): void {
     const o = this.openings.get(el);
     if (!o || !el.offsetWidth) return;
-    const [w, h] = [el.offsetWidth, el.offsetHeight], near = this.#near.get(el) ?? 1;
-    // Enough pixels to be sharp, and never more than a middling GPU can fill in a frame.
-    const dpr = Math.min(Math.min(2, devicePixelRatio || 1) * near, Math.sqrt(3.2e6 / (w * h)));
+    const { w, h, dpr, near } = this.#size(el);
     o.fit(w, h, dpr);
     o.stand(this.#eye(el, near > 1), !walk || this.#calm);
     if (o.onscreen || near > 1) o.paint(1);

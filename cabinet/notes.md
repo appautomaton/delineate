@@ -59,11 +59,14 @@ Very little, and nothing to cover for a weak form. There is no bloom, blur, vign
 3. **One sun.** Every opening shares the light and the eye. A thing that is lit by its own rules looks pasted in.
 4. **A canvas is given its size as it is painted.** Giving it a size wipes it, and an opening off the screen would
    show black.
-5. **Shaken shadows follow the surface.** The lights' shadows are blended by a small shake of each look at the map;
+5. **The studio's canvas is given its size before anything compiles** (`hold`). Growing it later waits for the GPU, which
+   on a first visit is busy building programs, and the page stands still for a fifth of a second. The driver keeps
+   programs between runs, so a second look at the same build hides this: measure with a constant in the shaders changed.
+6. **Shaken shadows follow the surface.** The lights' shadows are blended by a small shake of each look at the map;
    on a leaning panel the depth looked for must lean with it (`along`), or the panel shades itself with grain.
-6. **Close up, detail comes from the surface.** Grooves are tipped by a slope worked out (`tipped`), not by comparing
+7. **Close up, detail comes from the surface.** Grooves are tipped by a slope worked out (`tipped`), not by comparing
    pixels (`bump`), which breaks a thin line into dashes at small sizes.
-7. **The sizes are the page's.** An opening measures itself in units of the thing in it, so any proportion works; the
+8. **The sizes are the page's.** An opening measures itself in units of the thing in it, so any proportion works; the
    thing's `room` is the least it needs.
 
 ## Checking
@@ -74,5 +77,6 @@ Very little, and nothing to cover for a weak form. There is no bloom, blur, vign
   through what it does. A still of a thing at rest hides most of what can be wrong with it.
 - Look at each thing once in clay as well: after `skin()` in `FRAGMENT_MAIN`, make `body` one grey and `metal`, `coat`,
   `thin` and `sheen` nothing. If the form is not worth looking at like that, redraw it before touching the material.
-- Measured on an M5 Max at `1440x900x2`: 2 to 5 ms to paint an opening, up to 10 ms close up. On a slower GPU `keeper.ts`
-  draws a moving thing coarser and sharpens it when it stops; that has not been seen on such a machine.
+- Measured on an M5 Max at `1440x900x2`: 2 to 5 ms to paint an opening, up to 10 ms close up, and a first visit ready in
+  about a second with no task over 50 ms. On a slower GPU `keeper.ts` draws a moving thing coarser and sharpens it when
+  it stops; that has not been seen on such a machine.

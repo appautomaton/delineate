@@ -122,6 +122,15 @@ export class Studio {
     gl.depthFunc(gl.LEQUAL);
   }
 
+  /** Makes the canvas large enough for a picture. Growing it waits for all the GPU has been asked to do, and on a first
+      visit that is a fifth of a second of building programs: so it is given its size before there is any. */
+  hold(width: number, height: number): void {
+    const { canvas } = this;
+    if (canvas.width >= width && canvas.height >= height) return;
+    canvas.width = Math.max(canvas.width, width);
+    canvas.height = Math.max(canvas.height, height);
+  }
+
   /** Makes the lining's material and any others, compiling them side by side and off this thread where it can be done. */
   async kits(matters: Matter[]): Promise<Kit[]> {
     const { gl } = this;
@@ -132,6 +141,9 @@ export class Studio {
     }));
     const parallel = gl.getExtension("KHR_parallel_shader_compile");
     const made: Kit[] = [];
+    // The first question waits until every program has been read in, so it is not asked at once.
+    gl.flush();
+    await new Promise((done) => setTimeout(done, 50));
     for (const { shadow, body } of begun) {
       while (parallel && !gl.isContextLost() && !gl.getProgramParameter(body, parallel.COMPLETION_STATUS_KHR)) await new Promise((done) => setTimeout(done, 12));
       made.push({ shadow: finish(gl, shadow), body: finish(gl, body) });
@@ -145,10 +157,7 @@ export class Studio {
   paint(view: View, to: CanvasRenderingContext2D, fine: number): void {
     const { gl, canvas } = this, width = Math.round(to.canvas.width * fine), height = Math.round(to.canvas.height * fine);
     if (this.lost || gl.isContextLost() || !this.#wallKit || width < 2 || height < 2) return;
-    if (canvas.width < width || canvas.height < height) {
-      canvas.width = Math.max(canvas.width, width);
-      canvas.height = Math.max(canvas.height, height);
-    }
+    this.hold(width, height);
     const { room, eye, night, lining, flame } = view;
     const { light, map } = lights(room, night, flame && [flame[0], flame[1], flame[2]]);
     let layer = 0;
