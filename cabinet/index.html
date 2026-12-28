@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cabinet · delineate</title>
+    <meta
+      name="description"
+      content="Six openings cut into one sheet of paper, and something in each to take hold of: a jewel beetle, a strand of beads, a folded map, a match to strike, a screen of pins and a painted top."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F8F7F2'/%3E%3Cpath d='M5 5h9v14H5z' fill='%23E3AFA0'/%3E%3Cpath d='M17 5h10v9H17z' fill='%23CF4B2C'/%3E%3Cpath d='M17 17h10v10H17z' fill='%23DDA437'/%3E%3Cpath d='M5 22h9v5H5z' fill='%2327407F'/%3E%3C/svg%3E"
+      type="image/svg+xml"
+    />
+    <script>
+      (() => {
+        const root = document.documentElement;
+        root.dataset.theme = "day";
+        try {
+          const asked = new URLSearchParams(location.search).get("light"), saved = localStorage.getItem("delineate-theme");
+          const light = [asked, saved].find((v) => v === "day" || v === "night");
+          root.dataset.theme = light ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day");
+          if (localStorage.getItem("delineate-pace") === "full") root.dataset.pace = "full";
+        } catch {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&display=swap" />
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500&display=swap" />
+    <link rel="modulepreload" href="cabinet/main.ts" />
+    <link rel="stylesheet" href="cabinet/style.css" />
+  </head>
+  <body>
+    <main class="sheet" data-sheet>
+      <header class="words">
+        <a class="home" href="../">delineate</a>
+        <h1>Cabinet</h1>
+        <p>Six openings cut into one sheet of paper, and something in each to take hold of. Press its name to come closer.</p>
+        <nav aria-label="Cabinet">
+          <button type="button" data-light>Night</button>
+          <a href="https://github.com/appautomaton/delineate/tree/main/cabinet">Source</a>
+          <a href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/living-cabinet">Skill</a>
+        </nav>
+      </header>
+    </main>
+    <script type="module" src="cabinet/main.ts"></script>
+  </body>
+</html>

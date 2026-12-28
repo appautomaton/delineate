@@ -1,6 +1,6 @@
 // What the page shows as images, painted in Chrome when the site is built. The planes of the portrait are thousands of
 // paths that never move on the page: as SVG each costs the reader up to half a second to paint, as an image nothing.
-// And the bouquet is drawn live, so a still of it is kept for a browser without WebGL2 or without scripts.
+// And the bouquet and the Cabinet are drawn live, so stills of them are kept for a browser without WebGL2.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -63,6 +63,26 @@ export async function paintBouquet(dist: URL): Promise<void> {
       const shot = await bouquet.screenshot({ omitBackground: true });
       const src = `data:image/png;base64,${shot.toString("base64")}`;
       writeFileSync(new URL(`assets/bouquet/${light}.webp`, dist), await webp(page, src, Math.round(width * 1.25), Math.round(height * 1.25), 0.82));
+    }
+  } finally {
+    await browser.close();
+    await served.close();
+  }
+}
+
+/** Each opening of the Cabinet as its own page paints it, by day and by night, into cabinet/cabinet/still/. */
+export async function paintCabinet(dist: URL): Promise<void> {
+  const out = new URL("cabinet/cabinet/still/", dist);
+  mkdirSync(out, { recursive: true });
+  const served = await serve(fileURLToPath(dist));
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5, reducedMotion: "reduce" });
+    for (const light of ["day", "night"]) {
+      await page.goto(`${served.url}cabinet/?light=${light}`, { waitUntil: "load" });
+      await page.waitForSelector("html.is-ready", { state: "attached" });
+      const stills = (await page.evaluate(`[...window.__cabinet.openings.values()].map((o) => [o.spec.slug, o.canvas.toDataURL("image/webp", 0.84)])`)) as Array<[string, string]>;
+      for (const [slug, url] of stills) writeFileSync(new URL(`${slug}-${light}.webp`, out), Buffer.from(url.split(",")[1], "base64"));
     }
   } finally {
     await browser.close();
