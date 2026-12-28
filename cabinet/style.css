@@ -85,6 +85,13 @@ a, button { color: inherit; }
 @media (min-width: 40rem) and (max-width: 68rem) {
   .sheet { grid-template: "words words words words words words" auto "map map map map strand strand" 52vw "match match match match strand strand" 42vw "beetle beetle pins pins top top" 46vw / 1fr 1fr 1fr 1fr 1fr 1fr; }
 }
+/* A low window: the words draw in, so that the whole sheet still fits. */
+@media (min-width: 68.01rem) and (max-height: 48rem) {
+  .words { padding-bottom: .9rem; }
+  .words h1 { padding-top: .22em; font-size: clamp(3rem, 9.4svh, 4.5rem); }
+  .words p { margin-top: .7rem; font-size: .9375rem; line-height: 1.42; }
+  .words nav { margin-top: .5rem; font-size: .9375rem; }
+}
 @media (prefers-reduced-motion: reduce) {
   .sheet, .sheet > *, .opening canvas, .back { transition: none; }
 }

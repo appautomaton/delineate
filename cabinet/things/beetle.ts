@@ -19,7 +19,7 @@ void place(out vec3 p, out vec3 n) {
   float part = aSkin.z, side = sign(aSkin.w);
   if (part == ${CASE}.) {                                         // a wing case, on its hinge at the shoulder
     vec3 hinge = vec3(side * .20, .50, .20); float o = uOpen.x;
-    mat3 t = about(normalize(vec3(.10, side * -.26, side)), o * 2.50); mat3 lift = about(vec3(1, 0, 0), -o * .34);
+    mat3 t = about(normalize(vec3(.10, side * -.26, side)), o * 2.60); mat3 lift = about(vec3(1, 0, 0), -o * .34);
     p = hinge + t * (lift * (p - hinge)); n = t * (lift * n);
   } else if (part == ${WING}.) {                                  // a wing, swept back along the body until it is let out
     vec3 hinge = vec3(side * .24, .42, .17); float o = uOpen.y; vec3 q = p; q.x *= side;
@@ -341,7 +341,7 @@ class Beetle implements Thing {
   }
 
   draw(pass: Pass): void {
-    const { gl } = pass, { w, h } = this.#room, scale = Math.min(w / 3.55, h / 3.9);
+    const { gl } = pass, { w, h } = this.#room, scale = Math.min(w / 3.72, h / 3.9);
     const tell = (kit: Kit) => {
       const at = pass.use(kit);
       gl.uniform4f(at.uPose, this.#turn.x, this.#turn.y, 0.16 - 0.13 * this.#cases, scale);

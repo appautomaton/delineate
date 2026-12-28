@@ -197,7 +197,7 @@ float keyed(vec3 q, vec3 geo) {
     float m = texture(uDepth, vec3(((q.xy - q.z * L.xy) / w - M.xy) * M.zw, i)).r * 2. - 1.;
     if (m < .999) gap = max(gap, (1. - m) / (2. / L.w - L.z - m * L.z) - q.z);
   }
-  vec2 shake = shaken() * (.003 + mix(vec2(.030), vec2(.040, .017), uNight) * clamp(gap, 0., 2.));
+  vec2 shake = shaken() * (.003 + mix(vec2(.030), vec2(.040, .030), uNight) * clamp(gap, 0., 2.));
   for (int i = 0; i < ${KEYS}; i++) {
     vec4 L = uLight[i], M = uMap[i];
     float w = 1. - q.z * L.z; if (w <= .02) { lit += 1.; continue; }
