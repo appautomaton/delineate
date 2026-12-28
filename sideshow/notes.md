@@ -9,7 +9,7 @@ and continuous security. The opening patches return after the last page so the l
 - `show.ts`: native scroll and snap, automatic advance, the seamless reset, keyboard and button navigation,
   page state and reduced motion. `?still` opens without autoplay; `?page=thermal` opens one page still.
 - `stage.css`: the reel and shared SVG type and instrument animation. `style.css`: the page around it.
-- `npm run sideshow`: the reel at http://localhost:5380/. `build.ts` compiles the modules beside the page;
+- `npm run sideshow`: the reel at http://localhost:5440/. `build.ts` compiles the modules beside the page;
   there are no image assets and no runtime packages.
 
 ## Rules

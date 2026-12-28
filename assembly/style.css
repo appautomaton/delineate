@@ -22,7 +22,7 @@
 
 /* Night: the same page on dark paper, where crayon reads as pastel; the same values as delineate's own. */
 :root[data-theme="night"] {
-  --paper: #1b2036;
+  --paper: #111a24;
   --ink: #f1ede2;
   --soft: #aeb0be;
   --card: color-mix(in srgb, var(--paper) 88%, #fff);

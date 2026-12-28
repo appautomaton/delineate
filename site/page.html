@@ -10,12 +10,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/mshaugh/nerdfont-webfonts@3.3.0/build/victormono-nf-obl.css">
-<link rel="stylesheet" href="assets/garden/tokens.css">
-<link rel="stylesheet" href="assets/garden/paint.css">
-<link rel="stylesheet" href="assets/garden/anchors.css">
-<link rel="stylesheet" href="collage/card.css">
-<link rel="stylesheet" href="monoline/card.css">
+<script>
+{{FOOTER_EARLY}}  try { if (localStorage.getItem("delineate-pace") === "full") document.documentElement.dataset.pace = "full"; } catch {}
+</script>
+<style>
+{{FOOTER_CSS}}
+{{WORLD_CSS}}
+</style>
 <style>
   /* One sheet of paper. Drawings lie on it, not in boxes; words sit beside them. */
   :root {
@@ -38,18 +39,29 @@
   }
   /* Night: the same page on dark paper, where crayon reads as pastel. */
   :root[data-theme="night"] {
-    --paper: #1B2036; --ink: #F1EDE2; --soft: #AEB0BE;
-    --c-blue: #8098F2; --c-deep: #BFC9FF; --c-ochre: #F3D27A; --c-red: #F27E66; --c-maroon: #EFA996;
-    --c-green: #8FCB7A; --c-olive: #C9D27A; --c-pink: #F5ACBE; --c-violet: #B9A8F4; --c-graphite: #ECE7DA;
-    --c-pine: #A8DA94; --c-rust: #F2A66B; --c-cloud: #464F78; --c-mist: #7F8BB3; --c-lilac: #8E82C4;
+    --paper: #111A24; --ink: #F1EDE2; --soft: #A9B2BB;
+    --c-blue: #6FA3F2; --c-deep: #B9D0FA; --c-ochre: #F3D27A; --c-red: #F0684C; --c-maroon: #EFA996;
+    --c-green: #7FB87A; --c-olive: #C9D27A; --c-pink: #F5ACBE; --c-violet: #B39AEE; --c-graphite: #ECE7DA;
+    --c-pine: #93C79A; --c-rust: #F2A66B; --c-cloud: #35485E; --c-mist: #7890A8; --c-lilac: #8E82C4;
     --c-sage: #7E9874; --c-wheat: #CDB463;
-    --c-haze: #3B4675; --c-star: #F4EFE0; --c-lamp: #FFD978;
+    --c-haze: #2E4258; --c-star: #F4EFE0; --c-lamp: #FFD978;
     color-scheme: dark;
   }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .7s; }
+  /* Switching worlds in the footer uses footer.css's rising tide; switching light from the floating corner button
+     cross-fades the page without masking, while toggling inside the footer glides background-color in step with the
+     sun-and-moon wheel. */
+  :root[data-vt="theme"]::view-transition-old(root),
+  :root[data-vt="theme"]::view-transition-new(root) { animation-duration: .7s; -webkit-mask: none; mask: none; }
+  :root[data-vt="theme"]::view-transition-old(root) { animation-name: vt-fade-out; }
+  :root[data-vt="theme"]::view-transition-new(root) { animation-name: vt-fade-in; }
+  @keyframes vt-fade-out { to { opacity: 0; } }
+  @keyframes vt-fade-in { from { opacity: 0; } }
   * { box-sizing: border-box; }
   html { background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; overflow-x: clip; }
   body { background: var(--paper); }
+  @media (prefers-reduced-motion: no-preference) {
+    html.is-ready, html.is-ready body { transition: background-color 1.8s ease; }
+  }
   body { margin: 0; font: 400 1.0625rem/1.6 var(--sans); overflow-x: clip; }
   a { color: inherit; }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
@@ -72,8 +84,11 @@
   /* Drawn icons. A label waits a moment before it shows, so a pointer passing over leaves no flicker, and
      goes at once when the pointer does; keyboard focus shows it too. */
   .tipped { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; color: var(--ink); }
-  .tipped .icon { width: 1.9rem; height: 1.9rem; transition: scale .35s var(--settle); }
-  .tipped:hover .icon { scale: 1.08; }
+  /* Pointed at, an icon swells a little, and the flower turns by one petal, which leaves it as it was. Each is a layer
+     of its own, so it moves as one picture and is not painted again on the way. */
+  .tipped .icon { width: 1.9rem; height: 1.9rem; transition: scale .35s var(--settle), rotate .9s var(--settle); will-change: scale, rotate; }
+  .tipped:is(:hover, :focus-visible) .icon { scale: 1.08; }
+  @media (prefers-reduced-motion: no-preference) { .tipped:is(:hover, :focus-visible) .icon--work { rotate: 72deg; } }
   .tip {
     position: absolute; top: calc(100% + .35rem); left: 50%; z-index: 2;
     padding: .38rem .62rem .42rem; border-radius: .45rem;
@@ -83,6 +98,14 @@
   }
   .tip::before { content: ""; position: absolute; left: 50%; top: -4px; width: 8px; height: 8px; background: inherit; translate: -50% 0; rotate: 45deg; border-radius: 1px; }
   .tipped:hover .tip, .tipped:focus-visible .tip { opacity: 1; translate: -50% 0; transition: opacity .2s ease .45s, translate .25s var(--settle) .45s; }
+  /* High performance: the bolt is framed and tinted while it is off; switched on, the hand colours it in, bright. */
+  button.tipped { border: 0; padding: 0; background: none; font: inherit; cursor: pointer; }
+  .icon--bolt { --tint: color-mix(in srgb, #F0B429 46%, var(--paper)); --lit: #FFAA00; --frame: #C98A1B; }
+  [data-theme="night"] .icon--bolt { --lit: #FFC93C; --frame: #D9A441; }
+  [data-pace="full"] .icon--bolt { --frame: #B5652A; } [data-theme="night"][data-pace="full"] .icon--bolt { --frame: #F08A3C; }
+  .bolt-tint path { stroke: var(--tint); } .bolt-frame path { stroke: var(--frame); transition: stroke .3s ease; }
+  .draw .bolt-lit path { stroke: var(--lit); animation: none; stroke-dashoffset: 1; opacity: 0; transition: opacity .2s ease, stroke-dashoffset 0s .2s; }
+  [data-pace="full"] .draw .bolt-lit path { stroke-dashoffset: 0; opacity: 1; transition: opacity 0s var(--d), stroke-dashoffset var(--t) linear var(--d); }
   .tip--up { top: auto; bottom: calc(100% + .35rem); }
   .tip--up::before { top: auto; bottom: -4px; }
   @supports (animation-timeline: scroll()) {
@@ -160,20 +183,24 @@
     }
   }
   /* The bouquet's frame shows it down to where its stems fade into the paper; each plane runs on below the
-     frame, so the planes can part without a stem showing its end. Planes move; the drawings in them grain.
+     frame, so the planes can part without a stem showing its end. Each plane is a canvas (site/live/bouquet).
      The frame keeps the drawing's proportions, so only the page's edges cut it: as tall as the screen allows,
      up to 56rem, and narrow enough that only its left third, the distant flowers, lies under the words. */
   .bouquet {
     position: absolute; right: 0; bottom: 0; aspect-ratio: 820 / 730; pointer-events: none;
     width: min(calc(.94 * min(100svh, 56rem) * 820 / 730), calc((100% - var(--margin) - min(30rem, 44vw) - 1rem) * 3 / 2));
     overflow: clip;
-    -webkit-mask: linear-gradient(to top, transparent, #000 16%), linear-gradient(to right, transparent, #000 8%);
+    -webkit-mask: linear-gradient(to top, transparent 1.2%, #000 17%), linear-gradient(to right, transparent, #000 8%);
     -webkit-mask-composite: source-in;
-    mask: linear-gradient(to top, transparent, #000 16%) intersect, linear-gradient(to right, transparent, #000 8%);
+    mask: linear-gradient(to top, transparent 1.2%, #000 17%) intersect, linear-gradient(to right, transparent, #000 8%);
   }
   .bouquet .hp { position: absolute; inset: 0 0 auto; height: calc(100% * 900 / 730); transition: translate .8s var(--settle); }
-  .bouquet .wax { display: block; width: 100%; height: 100%; }
-  .bouquet .hp--back { translate: calc(var(--px, 0) * -6px) calc(var(--py, 0) * -4px); opacity: .82; }
+  .bouquet canvas { display: block; width: 100%; height: 100%; }
+  /* Where it cannot be drawn live, a still of it stands in (site/raster.ts). */
+  .bouquet.is-still { background: url("assets/bouquet/day.webp") 0 0 / 100% 100% no-repeat; }
+  [data-theme="night"] .bouquet.is-still { background-image: url("assets/bouquet/night.webp"); }
+  .bouquet.is-still .hp { visibility: hidden; }
+  .bouquet .hp--back { translate: calc(var(--px, 0) * -6px) calc(var(--py, 0) * -4px); }
   .bouquet .hp--mid { translate: calc(var(--px, 0) * -12px) calc(var(--py, 0) * -8px); }
   .bouquet .hp--front { translate: calc(var(--px, 0) * -22px) calc(var(--py, 0) * -14px); }
   @supports (animation-timeline: scroll()) {
@@ -190,21 +217,19 @@
     .bouquet { position: relative; justify-self: end; width: 125%; margin: -16% calc(-1 * var(--margin)) 0 0; }
   }
 
-  .bed h2, .work h2, .footer-show .show-title { margin: 0; font: 400 clamp(1.75rem, 2.4vw, 2rem)/1.1 var(--serif); letter-spacing: -.01em; }
+  .bed h2, .work h2 { margin: 0; font: 400 clamp(1.75rem, 2.4vw, 2rem)/1.1 var(--serif); letter-spacing: -.01em; }
   .bed p, .work p { margin: .85rem 0 0; color: var(--soft); max-width: 26rem; font-size: .9375rem; text-wrap: pretty; }
-  .take, .footer-show .show-take { display: flex; flex-wrap: wrap; gap: .9rem 1.5rem; margin: 1.25rem 0 0; font: 500 .6875rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
-  .take a, .footer-show .show-take a { position: relative; padding-bottom: .55rem; color: inherit; text-decoration: none; }
-  .take .mark, .show-take .mark { left: -4%; bottom: -.15rem; width: 108%; height: .7rem; }
+  .take { display: flex; flex-wrap: wrap; gap: .9rem 1.5rem; margin: 1.25rem 0 0; font: 500 .6875rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+  .take a { position: relative; padding-bottom: .55rem; color: inherit; text-decoration: none; }
+  .take .mark { left: -4%; bottom: -.15rem; width: 108%; height: .7rem; }
   h2 > span { display: inline-block; }
-  /* As a work arrives its words rise into place, once, a beat apart, the name from under its own edge.
-     The Footers' words sit in the footer's .brand, named outright: a selector such as :has(> .show-title) > *
-     makes every change to the page's layout restyle all of its fourteen thousand elements. */
+  /* As a work arrives its words rise into place, once, a beat apart, the name from under its own edge. */
   @media (prefers-reduced-motion: no-preference) {
     @supports (timeline-trigger: --t view()) and (animation-trigger: --t play-once) {
-      .piece-text, .footer-show .brand { timeline-trigger: --words view() entry 75% exit 25%; }
-      .piece-text > :not(h2), .footer-show .brand > :not(h2) { animation: rise-words .95s cubic-bezier(.16, .84, .24, 1) calc(var(--i, 0) * 140ms + (sibling-index() - 1) * 90ms) both; animation-trigger: --words play-once; }
-      .piece-text > h2, .show-title { overflow: clip; padding-bottom: .08em; margin-bottom: -.08em; }
-      .piece-text > h2 > span, .show-title > span { animation: rise-line 1s cubic-bezier(.16, .84, .24, 1) calc(var(--i, 0) * 140ms + 60ms) both; animation-trigger: --words play-once; }
+      .piece-text { timeline-trigger: --words view() entry 75% exit 25%; }
+      .piece-text > :not(h2) { animation: rise-words .95s cubic-bezier(.16, .84, .24, 1) calc(var(--i, 0) * 140ms + (sibling-index() - 1) * 90ms) both; animation-trigger: --words play-once; }
+      .piece-text > h2 { overflow: clip; padding-bottom: .08em; margin-bottom: -.08em; }
+      .piece-text > h2 > span { animation: rise-line 1s cubic-bezier(.16, .84, .24, 1) calc(var(--i, 0) * 140ms + 60ms) both; animation-trigger: --words play-once; }
       @keyframes rise-words { from { opacity: 0; translate: 0 14px; } }
     }
   }
@@ -234,11 +259,48 @@
     }
   }
 
+  /* Cut: an eighteen-second 24 fps cinema piece leading #work. At rest it is a single static
+     keyframe poster (zero WebGL2, zero audio, zero compute); clicking Play lazily imports cut/embed.js,
+     unlocks 134 BPM sound on that gesture, pauses when scrolled away, and frees GPU memory on close. */
+  .cut-show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(1.75rem, 4vw, 3.25rem); padding: clamp(3.5rem, 7vw, 5.5rem) var(--margin) clamp(3rem, 6vw, 4.5rem); }
+  @media (min-width: 64rem) { .cut-show { grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr); } }
+  .cut-stage { position: relative; aspect-ratio: 16 / 9; border-radius: .6rem; overflow: hidden; background: #08090B;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent), 0 28px 60px -36px rgba(8, 9, 11, 0.55); }
+  .cut-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .75s var(--settle); }
+  .cut-play { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; border: 0; padding: clamp(.85rem, 2vw, 1.25rem); background: linear-gradient(to top, rgba(8, 9, 11, 0.42), rgba(8, 9, 11, 0.04) 42%, rgba(8, 9, 11, 0.24)); cursor: pointer;
+    display: grid; grid-template-rows: auto 1fr auto; align-items: center; color: #F2EFE9; text-align: left; }
+  .cut-play:hover .cut-poster, .cut-stage:hover .cut-poster { transform: scale(1.018); }
+  .cut-meta { display: inline-flex; align-items: center; gap: .45rem; font: 500 .65rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: rgba(242, 239, 233, 0.74); }
+  .cut-dot { width: 5px; height: 5px; border-radius: 50%; background: #D9412B; }
+  .cut-play-badge { justify-self: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(8, 9, 11, 0.56); border: 1px solid rgba(242, 239, 233, 0.28); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42); transition: transform .35s var(--settle), border-color .2s ease, background-color .2s ease; }
+  .cut-play:hover .cut-play-badge, .cut-play:focus-visible .cut-play-badge { transform: scale(1.08); border-color: rgba(242, 239, 233, 0.62); background: rgba(8, 9, 11, 0.72); }
+  .cut-play-hint { justify-self: end; font: 500 .65rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: rgba(242, 239, 233, 0.64); transition: color .2s ease; }
+  .cut-play:hover .cut-play-hint { color: #F2EFE9; }
+  .cut-stage.is-live .cut-play { display: none; }
+  .cut-embed { position: absolute; inset: 0; z-index: 3; background: #08090B; }
+  .cut-embed-canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+  .cut-embed-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(242, 239, 233, 0.14); pointer-events: none; z-index: 2; }
+  .cut-embed-progress-fill { width: 100%; height: 100%; background: #D9412B; transform-origin: 0 50%; transform: scaleX(0); }
+  .cut-embed-bar { position: absolute; left: .75rem; right: .75rem; bottom: .75rem; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+    padding: .42rem .55rem; border-radius: .5rem; background: rgba(8, 9, 11, 0.74); border: 1px solid rgba(242, 239, 233, 0.14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    opacity: 0; transition: opacity .22s ease; }
+  .cut-embed:hover .cut-embed-bar, .cut-embed.is-paused .cut-embed-bar, .cut-embed:focus-within .cut-embed-bar { opacity: 1; }
+  .cut-embed-grp { display: inline-flex; align-items: center; gap: .38rem; }
+  .cut-embed-btn { appearance: none; border: 1px solid rgba(242, 239, 233, 0.16); background: rgba(242, 239, 233, 0.06); color: rgba(242, 239, 233, 0.78);
+    font: 500 .625rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: .36rem .56rem; border-radius: .35rem; cursor: pointer; text-decoration: none;
+    transition: color .15s ease, border-color .15s ease, background-color .15s ease; }
+  .cut-embed-btn:hover { color: #F2EFE9; border-color: rgba(242, 239, 233, 0.42); }
+  .cut-embed-btn[aria-pressed="true"] { background: #F2EFE9; color: #08090B; border-color: #F2EFE9; }
+  .cut-embed-close { padding: .36rem .5rem; font-size: .8rem; }
+  .cut-embed-time { font: 500 .625rem/1 var(--mono); letter-spacing: .08em; color: rgba(242, 239, 233, 0.56); font-variant-numeric: tabular-nums; margin-left: .2rem; }
+
   /* Garden: what the garden is for, a frame of plants growing in round the words. The bed's edges fade into the
      paper, so the plants rise out of the ground instead of standing on a line. */
   .bed {
-    position: relative; height: clamp(30rem, 78svh, 44rem); margin: clamp(2rem, 6vw, 5rem) 0;
-    container-type: size; display: grid; place-items: center; text-align: center;
+    position: relative; height: clamp(30rem, 78svh, 44rem); margin: clamp(2rem, 5vw, 4rem) 0 clamp(1rem, 3vw, 2rem);
+    container-type: size; contain: layout paint; display: grid; place-items: center; text-align: center;
     mask-image: linear-gradient(transparent, #000 2rem, #000 calc(100% - 5rem), transparent);
   }
   .bed .piece-text { position: relative; z-index: 2; max-width: 30rem; padding: 0 1.5rem; }
@@ -246,7 +308,7 @@
   .bed .take { justify-content: center; }
   .grow { --x: var(--wx); --y: var(--wy); --h: var(--wh); --unit: min(1cqh, .95cqw);
     position: absolute; left: var(--x); top: var(--y); height: calc(var(--h) * var(--unit)); aspect-ratio: var(--ar);
-    translate: calc(var(--bx) * -100%) calc(var(--by) * -100%); transform-origin: calc(var(--bx) * 100%) calc(var(--by) * 100%);
+    contain: layout style; translate: calc(var(--bx) * -100%) calc(var(--by) * -100%); transform-origin: calc(var(--bx) * 100%) calc(var(--by) * 100%);
     rotate: var(--r, 0deg); scale: var(--flip, 1) 1; pointer-events: none; }
   .grow svg { display: block; width: 100%; height: 100%; overflow: visible; }
   /* On an upright bed, or one too near square for the row of plants along the foot, the words fill the middle,
@@ -255,18 +317,6 @@
   @container (aspect-ratio < 1.4) {
     .grow { --x: var(--ux); --y: var(--uy); --h: var(--uh); --unit: min(.7cqh, .95cqw); }
   }
-
-  /* Footers: the section is the world. Its words are written in the footer's own slots, the picker and the
-     switch follow them, and the page's paper softens into its sky above and its ground below. */
-  .footer-show { position: relative; margin-block: clamp(2rem, 6vw, 5rem); }
-  .footer-show::before, .footer-show::after { content: ""; position: absolute; inset: 0 0 auto; height: 4rem; z-index: 1; pointer-events: none;
-    background: linear-gradient(var(--paper), color-mix(in srgb, var(--paper) 0%, transparent)); }
-  .footer-show::after { inset: auto 0 0; background: linear-gradient(color-mix(in srgb, var(--paper) 0%, transparent), var(--paper)); }
-  .footer-show .site-footer {
-    --footer-sans: "General Sans", system-ui, sans-serif; --footer-serif: "Hedvig Letters Serif", Georgia, serif;
-    --land: max(260px, 30vw); --pad-top: clamp(80px, 8vw, 120px); --gutter: var(--margin);
-  }
-  .footer-show .tagline { font: 400 .9375rem/1.6 var(--sans); font-style: normal; max-width: 26rem; margin-top: .85rem; }
 
   /* Characters, soon: a picture made of letters, shown working. */
   .field { position: relative; height: clamp(18rem, 46svh, 28rem); --leaf: #4E6B3B; }
@@ -282,8 +332,23 @@
      rise into place once, as the row arrives. For a visitor who asks for less motion, or where scroll timelines
      are unknown, the fitted row stands still and the run is a strip to swipe, snapping from work to work. */
   .lineup { --fit: 16rem; --art: clamp(16rem, 25vw, 24rem); --gutter: clamp(2rem, 3.5vw, 3.5rem); --card: min(78vw, 24rem); padding: clamp(3rem, 6vw, 4.5rem) 0; view-timeline: --row block; }
-  .lineup-track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gutter); padding-inline: var(--margin); }
+  .lineup-track { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gutter); padding-inline: var(--margin); }
   .lineup-along { display: none; }
+  /* The line (site/live/line) lies over the page. Its canvas follows the reader and is taller than the window, so it is
+     kept inside a sheet the size of the page, or it would make the page longer. Along the row it runs above the works,
+     where it shows the way travelled better than the hairline does. The pen is seen over everything but the bar. */
+  body { position: relative; }
+  #line-sheet { position: absolute; inset: 0; z-index: 3; overflow: clip; pointer-events: none; }
+  #line { position: absolute; left: 0; top: 0; }
+  #rail { position: absolute; left: 0; z-index: 2; pointer-events: none; }
+  #line[hidden], #rail[hidden] { display: none; }
+  #pen { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .3s ease; --wax: var(--ink); }
+  #pen.on { opacity: 1; }
+  #pen svg { position: absolute; left: 0; bottom: 0; width: 84px; height: 84px; overflow: visible; filter: drop-shadow(5px 8px 5px rgb(20 18 14 / .22));
+    opacity: 0; scale: .7; transform-origin: 0 100%; transition: opacity .2s ease, scale .35s var(--settle); }
+  #pen svg.on { opacity: 1; scale: 1; }
+  .has-line .lineup-along { visibility: hidden; }
+  @media (max-width: 63.99rem) { .has-line .lineup-along { visibility: visible; } }
   .lineup.is-run { --art: clamp(15rem, 60vw, 21rem); }
   .lineup.is-run .lineup-track {
     grid-auto-columns: var(--card);
@@ -337,11 +402,55 @@
     }
   }
   /* Assembly: the work beside a sheet on which a few hands build a miniature of its page, again and again
-     (assembly/show.js). The sheet keeps this page's paper, ink and crayons, so it keeps the light. */
-  .assembly-show { display: grid; align-items: center; gap: clamp(1.75rem, 4vw, 3rem); padding: clamp(3rem, 6vw, 4.5rem) var(--margin) clamp(4rem, 8vw, 6rem); }
-  @media (min-width: 64rem) { .assembly-show { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); } }
-  .assembly-host { display: block; }
+     (assembly/show.js), alternating to sheet-left / text-right after Mesh Gradient. The sheet keeps this page's
+     paper, ink and crayons, so it keeps the light. */
+  .assembly-show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(1.75rem, 4vw, 3rem); padding: clamp(3rem, 6vw, 4.5rem) var(--margin); }
+  @media (min-width: 64rem) {
+    .assembly-show { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+    .assembly-show .piece-text { order: 2; }
+    .assembly-show .assembly-host { order: 1; }
+  }
+  .assembly-host { display: block; min-width: 0; }
   .assembly-host > div { aspect-ratio: 16 / 9; }
+
+  /* Moments: a compact single-row rotating preview card alternating card-left / text-right after Cut, wearing this
+     page's own paper and ink while cycling slot-by-slot through all twenty controls by day and by night (moments/moments/card.js). */
+  .moments-show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(1.75rem, 4vw, 3rem); padding: clamp(3rem, 6vw, 4.5rem) var(--margin); }
+  @media (min-width: 64rem) {
+    .moments-show { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+    .moments-show .piece-text { order: 2; }
+    .moments-show .moments-host { order: 1; }
+  }
+  .moments-host { display: block; min-width: 0; text-decoration: none; border-radius: 20px; }
+  .moments-host > [data-moments-card]:empty {
+    aspect-ratio: 3 / 1.1; border-radius: 20px;
+    background: color-mix(in srgb, var(--ink) 3.2%, var(--paper));
+    border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  }
+
+  /* Mesh Gradient: four live optical mesh studies sharing one WebGL2 canvas on this page's warm paper or
+     night slate, alternating back to text-left / card-right after Moments (mesh/mesh/card.js). */
+  .mesh-show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(1.75rem, 4vw, 3rem); padding: clamp(3rem, 6vw, 4.5rem) var(--margin); }
+  @media (min-width: 64rem) { .mesh-show { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); } }
+  .mesh-host { display: block; min-width: 0; text-decoration: none; border-radius: 20px; }
+  .mesh-host > [data-mesh-card]:empty {
+    aspect-ratio: 16 / 5.75; border-radius: 20px;
+    background: color-mix(in srgb, var(--ink) 3.2%, var(--paper));
+    border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  }
+  @media (max-width: 35rem) {
+    .mesh-host > [data-mesh-card]:empty { aspect-ratio: 1 / 1.18; }
+  }
+
+  /* Patch: one dealt embroidered badge resting at a slight angle on this page's paper, peeling to <svg> under the pointer. */
+  .patch-host { display: block; width: 100%; height: 100%; text-decoration: none; border-radius: .5rem; }
+  .patch-host > [data-patch-card] { width: 100%; height: 100%; }
+  .patch-host:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+  /* Zoom: eighteen nested SVG worlds gliding off-center inside a compact archival viewport. */
+  .zoom-host { display: block; width: 100%; height: 100%; text-decoration: none; border-radius: .5rem; }
+  .zoom-host > [data-zoom-card] { width: 100%; height: 100%; }
+  .zoom-host:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 
   /* Collage: one card, dealt from the five, playing as it does on its own page; it stays paper by night. */
   .collage-card { display: block; height: 100%; aspect-ratio: 1; max-width: 100%; border-radius: .5rem; }
@@ -349,60 +458,95 @@
   .work-art .ml:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
   .collage-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 
-  /* The page's own foot: its words, then a crayon landscape in six depths that rises into place as the page
-     comes to its end, on the page's paper by day and by night. */
-  .foot { position: relative; margin-top: clamp(3rem, 8vw, 6rem); }
-  .foot-grid { position: relative; z-index: 2; display: grid; gap: 2.5rem; padding: clamp(2.5rem, 5vw, 4rem) var(--margin) 0; }
-  .foot-name { font: 400 clamp(2.5rem, 6vw, 4.5rem)/1 var(--serif); letter-spacing: -.015em; }
-  .foot-grid p { margin: .75rem 0 0; color: var(--soft); max-width: 24rem; }
-  .foot-grid nav { display: flex; gap: clamp(2rem, 6vw, 5rem); font-size: 1rem; }
-  .foot-grid h3 { margin: 0 0 .6rem; font: 500 1rem/1.3 var(--sans); }
-  .foot-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; color: var(--soft); }
-  .foot-grid ul a { text-decoration: none; } .foot-grid ul a:hover { color: var(--ink); }
-  .foot-row { font-size: .875rem; color: var(--soft); }
-  @media (min-width: 48rem) { .foot-grid { grid-template-columns: 1fr auto; } .foot-row { grid-column: 1 / -1; } }
-  .foot-scene {
-    position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 34rem; margin-top: -4rem; overflow: clip;
-    container-type: size; view-timeline: --scene block;
+  /* The page's own footer IS the Footers component: Crayon opens first as the first pill on this page's exact paper,
+     and the other six mediums melt in from the page's paper above via composited day/night top feathers while running
+     all the way to the foot of the document. */
+  .site-footer {
+    --footer-sans: var(--sans);
+    --footer-serif: var(--serif);
+    --gutter: var(--margin);
+    --pad-top: clamp(6rem, 10vw, 9rem);
+    --land: max(290px, 35vw);
+    --orb-y: calc(var(--pad-top) + 17.5rem);
+    margin-top: 0;
   }
-  /* Each plane and the orb measure the sheet as the slice lays it (--s, px per sheet px). Where the screen is
-     narrower than the sheet, the slice keeps only its middle, so the planes slide left as far as that crop
-     allows, up to 200 sheet px, to bring the hamlet toward the middle; on a wide screen there is no crop and
-     nothing moves. */
-  .foot-scene > * {
-    --s: max(100cqw / 1600, 100cqh / 900);
-    --shift: clamp(0px, (1600 * var(--s) - 100cqw) / 2, 200 * var(--s));
+  .site-footer .footer-top {
+    row-gap: clamp(8rem, 16svh, 13rem);
   }
-  .foot-scene .fp { position: absolute; inset: 0 0 0 calc(-2 * var(--shift)); }
-  .foot-scene .wax { display: block; width: 100%; height: 100%; }
-  /* The sun or the moon hangs over the hamlet, at (1060, 380) on the 1600 x 900 sheet: placed in the sheet's own
-     units, scaled as the land's slice scales it, so it keeps its place at any shape of screen. */
-  .foot-orb {
-    position: absolute; left: calc(50% + 260 * var(--s) - var(--shift)); top: calc(100% - 520 * var(--s)); width: calc(184 * var(--s));
-    aspect-ratio: 1; translate: -50% -50%; transition: opacity .9s ease;
+  .site-footer::before, .site-footer::after {
+    content: ""; position: absolute; inset: 0 0 auto; height: clamp(4.5rem, 10vw, 8rem); z-index: 1; pointer-events: none;
+    transition: opacity var(--t-theme) ease;
   }
-  /* The glow is light, not wax: a soft gradient of the orb's own colour behind its disc. */
-  .foot-orb::before {
-    content: ""; position: absolute; inset: -35%; z-index: -1; border-radius: 50%;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 30%, transparent), transparent);
+  .site-footer::before { background: linear-gradient(#F8F7F2, rgb(248 247 242 / 0)); }
+  .site-footer::after { background: linear-gradient(#111A24, rgb(17 26 36 / 0)); opacity: 0; }
+  [data-theme="night"] .site-footer::before { opacity: 0; }
+  [data-theme="night"] .site-footer::after { opacity: 1; }
+  .site-footer .footer-body {
+    z-index: 2;
+    padding-bottom: calc(var(--land) * .68 + clamp(72px, 8vw, 128px));
   }
-  .foot-orb--sun { --glow: var(--c-ochre); } .foot-orb--moon { --glow: var(--c-moon); }
-  .foot-orb--moon, [data-theme="night"] .foot-orb--sun { opacity: 0; }
-  [data-theme="night"] .foot-orb--moon { opacity: 1; }
-  @supports (animation-timeline: view()) {
-    /* From the moment the landscape shows until the page ends, the land rises into place, the nearest from
-       furthest below, and the sun, or the moon, sinks to rest over the hamlet. */
-    .foot-scene .fp, .foot-orb { animation: rise linear both; animation-timeline: --scene; animation-range: entry 0% entry 100%; }
-    .fp--sky { --from: 2rem; } .fp--range { --from: 3rem; } .fp--hills { --from: 6rem; } .fp--trees { --from: 9rem; }
-    .fp--meadow { --from: 14rem; } .fp--near { --from: 21rem; } .foot-orb { --from: -6rem; }
-    @keyframes rise { from { transform: translateY(var(--from)); } to { transform: none; } }
+  .site-footer .foot-name {
+    font: 400 clamp(2.5rem, 5vw, 4rem)/1 var(--serif);
+    letter-spacing: -.015em;
+  }
+  .site-footer .tagline {
+    margin: .85rem 0 0;
+    max-width: 23rem;
+    font: 400 .9375rem/1.6 var(--sans);
+    font-style: normal;
+    color: color-mix(in srgb, var(--ink) 76%, transparent);
+  }
+  .site-footer .foot-copy {
+    margin: 1.1rem 0 0;
+    font-size: .8125rem;
+    color: color-mix(in srgb, var(--ink) 56%, transparent);
+  }
+  .site-footer .sitemap {
+    grid-template-columns: repeat(3, auto);
+    justify-content: end;
+    font-size: .9375rem;
+    column-gap: clamp(2.5rem, 5vw, 4.5rem);
+  }
+  .site-footer .sitemap h2 { margin: 0 0 .5rem; font: 500 .9375rem/1.3 var(--sans); }
+  .site-footer .sitemap li { line-height: 1.65; }
+  @media (min-width: 640px) {
+    .site-footer .sitemap > div:first-child ul { display: grid; grid-template-rows: repeat(6, auto); grid-auto-flow: column; column-gap: 2.25rem; }
+  }
+  .site-footer .sitemap a { color: color-mix(in srgb, var(--ink) 74%, transparent); }
+  .site-footer .sitemap a:hover { color: var(--ink); }
+  .site-footer .signoff { color: var(--ink); }
+  .site-footer .foot-piece { scroll-margin-top: 6rem; }
+  .site-footer .foot-piece-title {
+    margin: 0;
+    font: 400 clamp(1.5rem, 2.1vw, 1.85rem)/1.1 var(--serif);
+    letter-spacing: -.01em;
+    color: var(--ink);
+  }
+  .site-footer .foot-piece-desc {
+    margin: .65rem 0 0;
+    max-width: 26rem;
+    font: 400 .9375rem/1.58 var(--sans);
+    color: color-mix(in srgb, var(--ink) 76%, transparent);
+    text-wrap: pretty;
+  }
+  .site-footer .take { margin-top: 1.05rem; color: var(--ink); }
+  .site-footer .take .mark path { stroke: currentColor; opacity: .55; }
+  @media (max-width: 1099px) {
+    .site-footer .sitemap { justify-content: start; }
+  }
+  @media (max-width: 639px) {
+    .site-footer .sitemap { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.25rem; }
+    .site-footer .footer-body { padding-bottom: calc(var(--land) * .58 + 84px); }
   }
 
-  /* The light, page-wide, from a crayon sun or moon floating at the corner. */
+  /* The light, page-wide, from a crayon sun or moon floating at the corner; it docks away when the footer's own
+     switch comes into view, since both read and write the same theme state. */
   .fab { position: fixed; right: clamp(1rem, 2.5vw, 2rem); bottom: clamp(1rem, 2.5vw, 2rem); z-index: 20;
     width: 3.25rem; height: 3.25rem; border: 0; padding: 0; font: inherit; cursor: pointer; border-radius: 50%;
     background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(8px);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent), 0 8px 24px -14px color-mix(in srgb, var(--ink) 50%, transparent); }
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent), 0 8px 24px -14px color-mix(in srgb, var(--ink) 50%, transparent);
+    transition: opacity .35s ease, scale .35s var(--settle); }
+  .fab.is-docked { opacity: 0; scale: .88; pointer-events: none; }
   .fab .icon { width: 2.1rem; height: 2.1rem; }
   .fab .icon--moon, [data-theme="night"] .fab .icon--sun { display: none; }
   [data-theme="night"] .fab .icon--moon { display: block; }
@@ -410,7 +554,7 @@
   @media (prefers-reduced-motion: reduce) {
     .flip { animation: none !important; transform: rotateX(180deg); }
     .wax path { animation: none !important; stroke-dashoffset: 0; }
-    .bouquet .hp, .foot-scene .fp, .foot-orb { animation: none !important; }
+    .bouquet .hp { animation: none !important; }
   }
 </style>
 </head>
@@ -420,43 +564,92 @@
       <span aria-hidden="true">d</span><span class="flip" style="--k:0" aria-hidden="true"><span>3</span><span class="e">e</span></span><span aria-hidden="true">lin</span><span class="flip" style="--k:1" aria-hidden="true"><span>3</span><span class="e">e</span></span><span aria-hidden="true">at</span><span class="flip" style="--k:2" aria-hidden="true"><span>3</span><span class="e">e</span></span>
     </a>
     <nav aria-label="Site">
-      <a class="tipped draw" data-time="1" href="#work" aria-label="Work">{{ICON_WORK}}<span class="tip" aria-hidden="true">Work</span></a>
-      <a class="tipped draw" data-time="1" href="https://github.com/appautomaton/delineate" aria-label="Source">{{ICON_SOURCE}}<span class="tip" aria-hidden="true">Source</span></a>
+      <button class="tipped draw" id="pace" type="button" aria-label="High performance" aria-pressed="false">{{ICON_BOLT}}<span class="tip" aria-hidden="true">High performance: off</span></button>
+      <a class="tipped draw" href="#work" aria-label="Work">{{ICON_WORK}}<span class="tip" aria-hidden="true">Work</span></a>
+      <a class="tipped draw" href="https://github.com/appautomaton/delineate" aria-label="Source">{{ICON_SOURCE}}<span class="tip" aria-hidden="true">Source</span></a>
     </nav>
   </header>
 
   <main>
     <section class="opening" aria-labelledby="headline">
       <div class="opening-text">
-        <h1 class="headline draw" id="headline" data-time="{{HEADLINE_TIME}}"><span class="line" style="--n: 0"><span class="said">Drawings</span>{{HEADLINE_0}}</span><span class="line" style="--n: 1"><span class="said">that move</span>{{HEADLINE_1}}</span><span class="line" style="--n: 2"><span class="said">when you do.</span>{{HEADLINE_2}}</span></h1>
+        <h1 class="headline draw" id="headline"><span class="line" style="--n: 0"><span class="said">Drawings</span>{{HEADLINE_0}}</span><span class="line" style="--n: 1"><span class="said">that move</span>{{HEADLINE_1}}</span><span class="line" style="--n: 2"><span class="said">when you do.</span>{{HEADLINE_2}}</span></h1>
         <noscript><style>.headline .said { color: inherit; } .headline .wax { display: none; }</style></noscript>
         <div class="lede">
           <p>Portraits that come apart, gardens that grow as you scroll, and small worlds at the foot of a page. Each comes with its source, and a skill your AI agent can follow to make one like it.</p>
           <a class="call" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills">Browse the skills<span class="arrow" aria-hidden="true">→</span></a>
         </div>
       </div>
-      <div class="bouquet draw" data-time="{{HERO_TIME}}" aria-hidden="true">
-{{HERO}}
-      </div>
+      <noscript><style>.bouquet { background: url("assets/bouquet/day.webp") 0 0 / 100% 100% no-repeat; }</style></noscript>
+      <div class="bouquet" aria-hidden="true"><div class="hp hp--back"><canvas></canvas></div><div class="hp hp--mid"><canvas></canvas></div><div class="hp hp--front"><canvas></canvas></div></div>
     </section>
 
     <div id="work">
-      <article class="bed garden" aria-labelledby="garden" data-bed>
+      <article class="work cut-show" aria-labelledby="cut">
         <div class="piece-text">
-          <h2 id="garden"><span>Garden</span></h2>
-          <p>Twelve gardens from around the world, drawn plant by plant, that grow in round whatever they frame. These came from six of them.</p>
-          <div class="take"><a class="link" href="garden/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/garden">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/climate-garden">Skill</a></div>
+          <h2 id="cut"><span>Cut</span></h2>
+          <p>An eighteen-second film rendered live at 24 frames a second in WebGL2, scored to 134 BPM warehouse techno—every cut, optical flare, and grain drawn on the fly.</p>
+          <div class="take"><a class="link" href="cut/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/cut">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/kinetic-cut">Skill</a></div>
+        </div>
+        <div class="cut-stage" data-cut-stage>
+          <img class="cut-poster" src="cut/cut/assets/poster.jpg" width="1280" height="720" loading="lazy" decoding="async" alt="Cut — smoked optical crystal prism pierced by a champagne light beam beside the word Form">
+          <button class="cut-play" type="button" data-cut-play aria-label="Play Cut film with 134 BPM sound">
+            <span class="cut-meta"><span class="cut-dot" aria-hidden="true"></span>24 fps · 00:18 · 134 bpm</span>
+            <span class="cut-play-badge" aria-hidden="true"><svg width="16" height="18" viewBox="0 0 16 18" fill="none"><path d="M2.5 1.8L14.2 9L2.5 16.2V1.8Z" fill="#F2EFE9"/></svg></span>
+            <span class="cut-play-hint">Watch with sound</span>
+          </button>
         </div>
       </article>
 
-      <article class="footer-show" aria-labelledby="footers">
-{{FOOTER_KIT}}
+      <article class="work moments-show" aria-labelledby="moments">
+        <div class="piece-text">
+          <h2 id="moments"><span>Moments</span></h2>
+          <p>Twenty monochrome controls driven by nonlinear spring, surface tension, gravity, and fluid slosh rather than flat easing. Open the sheet to touch, drag, pluck, or hear them all.</p>
+          <div class="take"><a class="link" href="moments/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/moments">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/ui-moments">Skill</a></div>
+        </div>
+        <a class="moments-host" href="moments/" aria-label="Open Moments"><div data-moments-card aria-hidden="true"></div></a>
+      </article>
+
+      <article class="work mesh-show" aria-labelledby="mesh">
+        <div class="piece-text">
+          <h2 id="mesh"><span>Mesh Gradient</span></h2>
+          <p>Four studies in how colour moves through a medium: a frosted ring with one sharp rim, warm plumes rising into clean paper, thin-film crystal splitting the sky, and backlit glass vessels smearing as they slide.</p>
+          <div class="take"><a class="link" href="mesh/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/mesh">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/optical-mesh">Skill</a></div>
+        </div>
+        <a class="mesh-host" href="mesh/" aria-label="Open Mesh Gradient"><div data-mesh-card aria-hidden="true"></div></a>
+      </article>
+
+      <article class="work assembly-show" aria-labelledby="assembly">
+        <div class="piece-text">
+          <h2 id="assembly"><span>Assembly</span></h2>
+          <p>A page made in front of you by a crew of hands that move the way people do: guides pulled down, frames dragged out, words typed key by key, and crayon laid stroke by stroke.</p>
+          <div class="take"><a class="link" href="assembly/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/assembly">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/assembly">Skill</a></div>
+        </div>
+        <a class="assembly-host" href="assembly/" aria-label="Open Assembly"><div data-assembly aria-hidden="true"></div></a>
       </article>
 
       <div class="lineup">
         <div class="lineup-frame">
           <div class="lineup-track">
-            <article class="work" style="--i: 0" data-name="Characters" aria-labelledby="characters">
+            <article class="work" style="--i: 0" data-name="Patch" aria-labelledby="patch">
+              <div class="work-art"><a class="patch-host" href="patch/" aria-label="Open Patch"><div data-patch-card aria-hidden="true"></div></a></div>
+              <div class="piece-text">
+                <h2 id="patch"><span>Patch</span></h2>
+                <p>Six embroidered patches stitched in WebGL2 from standalone vector blueprints—twill, wool felt, cotton duck, and ripstop, bound in Merrow thread. Sweep across one to peel the stitches back to the drawing.</p>
+                <div class="take"><a class="link" href="patch/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/patch">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/embroidered-micrographic">Skill</a></div>
+              </div>
+            </article>
+
+            <article class="work" style="--i: 1" data-name="Zoom" aria-labelledby="zoom">
+              <div class="work-art"><a class="zoom-host" href="zoom/" aria-label="Open Zoom"><div data-zoom-card aria-hidden="true"></div></a></div>
+              <div class="piece-text">
+                <h2 id="zoom"><span>Zoom</span></h2>
+                <p>Eighteen worlds nested sixfold inside one another—from a Chicago river canyon and a 2 AM Tokyo desk to karst peaks, basalt caverns, and a printshop—drawn in copperplate and wash with no raster frame.</p>
+                <div class="take"><a class="link" href="zoom/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/zoom">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/infinite-zoom">Skill</a></div>
+              </div>
+            </article>
+
+            <article class="work" style="--i: 2" data-name="Characters" aria-labelledby="characters">
               <div class="work-art"><div class="field" data-field aria-hidden="true"><canvas></canvas></div></div>
               <div class="piece-text">
                 <h2 id="characters"><span>Characters</span></h2>
@@ -465,7 +658,7 @@
               </div>
             </article>
 
-            <article class="work" style="--i: 1" data-name="Collage" aria-labelledby="collage">
+            <article class="work" style="--i: 3" data-name="Collage" aria-labelledby="collage">
               <div class="work-art"><a class="collage-card" href="collage/" aria-label="Open Collage"><div data-collage></div></a></div>
               <div class="piece-text">
                 <h2 id="collage"><span>Collage</span></h2>
@@ -474,7 +667,7 @@
               </div>
             </article>
 
-            <article class="work" style="--i: 2" data-name="Portraits" aria-labelledby="portraits">
+            <article class="work" style="--i: 4" data-name="Portraits" aria-labelledby="portraits">
               <div class="work-art"><a class="stage" href="portraits/paprika-girl/" aria-label="Open Portraits">
                 <div class="tilt"><div class="stack" data-layers></div></div></a></div>
               <div class="piece-text">
@@ -484,7 +677,7 @@
               </div>
             </article>
 
-            <article class="work" style="--i: 3" data-name="Monoline" aria-labelledby="monoline">
+            <article class="work" style="--i: 5" data-name="Monoline" aria-labelledby="monoline">
               <div class="work-art"><div data-monoline role="button" tabindex="0" aria-label="Another vase"></div></div>
               <div class="piece-text">
                 <h2 id="monoline"><span>Monoline</span></h2>
@@ -497,34 +690,19 @@
         </div>
       </div>
 
-      <article class="work assembly-show" aria-labelledby="assembly">
+      <article class="bed garden" aria-labelledby="garden" data-bed>
         <div class="piece-text">
-          <h2 id="assembly"><span>Assembly</span></h2>
-          <p>A page made in front of you by a crew of hands that move the way people do: guides pulled down, frames dragged out, words typed key by key, and crayon laid stroke by stroke.</p>
-          <div class="take"><a class="link" href="assembly/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/assembly">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/assembly">Skill</a></div>
+          <h2 id="garden"><span>Garden</span></h2>
+          <p>Twelve gardens from around the world, drawn plant by plant, that grow in round whatever they frame. These came from six of them.</p>
+          <div class="take"><a class="link" href="garden/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/garden">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/climate-garden">Skill</a></div>
         </div>
-        <a class="assembly-host" href="assembly/" aria-label="Open Assembly"><div data-assembly aria-hidden="true"></div></a>
       </article>
     </div>
   </main>
 
-  <footer class="foot" id="foot">
-    <div class="foot-grid">
-      <div>
-        <div class="foot-name">delineate</div>
-        <p>Drawings that move when you do, with the source and the skills to make your own.</p>
-      </div>
-      <nav aria-label="Footer">
-        <div><h3>Work</h3><ul><li><a href="#garden">Garden</a></li><li><a href="#footers">Footers</a></li><li><a href="#characters">Characters</a></li><li><a href="#collage">Collage</a></li><li><a href="#portraits">Portraits</a></li><li><a href="#assembly">Assembly</a></li></ul></div>
-        <div><h3>Studies</h3><ul><li><a href="rain/">Rain</a></li><li><a href="glass/">Glass</a></li><li><a href="sideshow/">Sideshow</a></li></ul></div>
-        <div><h3>Take</h3><ul><li><a href="https://github.com/appautomaton/delineate">Source</a></li><li><a href="https://github.com/appautomaton/delineate/tree/main/.agents/skills">Agent skills</a></li></ul></div>
-      </nav>
-      <p class="foot-row">© 2026 delineate</p>
-    </div>
-    <div class="foot-scene" data-src="assets/foot.html" data-time="{{FOOT_TIME}}" aria-hidden="true"></div>
-  </footer>
+{{FOOTER_BODY}}
 
-  <button class="fab tipped draw" data-time="1" type="button" aria-label="Switch to night">{{ICON_SUN}}{{ICON_MOON}}<span class="tip tip--up" aria-hidden="true">Night</span></button>
+  <button class="fab tipped draw" type="button" aria-label="Switch to night">{{ICON_SUN}}{{ICON_MOON}}<span class="tip tip--up" aria-hidden="true">Night</span></button>
 
 <template id="lines">{{MARK_LINES}}</template>
 <script type="module">
@@ -540,10 +718,16 @@
   // A drawing is drawn at 24 frames a second, as film is. Its strands' animations are held, then moved together on
   // the screen's own frames, each to the time of the film frame it falls in, measured from the start, so the
   // cadence never drifts and no frame is skipped; at the end they are finished, as they would have been.
-  const FPS = 24;
-  function film(el) {
+  const FPS = 24, SLACK = 3.5;
+  // What answers the reader is drawn at 60 a second, or on every refresh in high performance (site/live/pace.ts).
+  const step = () => (document.documentElement.dataset.pace === "full" ? 0 : 1000 / 60);
+  let stirred = 0;
+  addEventListener("scroll", () => { stirred = performance.now(); window.__delineateScrollUntil = stirred + 140; }, { passive: true });
+  for (const type of ["pointerdown", "keydown", "wheel"]) addEventListener(type, () => { stirred = performance.now(); }, { passive: true });
+  // Resolves when the last strand is down.
+  const film = (el) => new Promise((resolve) => {
     const strands = el.getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline);
-    if (!strands.length) return;
+    if (!strands.length) return resolve();
     for (const a of strands) a.pause();
     const start = performance.now();
     const end = Math.max(...strands.map((a) => a.effect.getComputedTiming().endTime));
@@ -555,34 +739,82 @@
         const t = Math.min(end, (k * 1000) / FPS);
         for (const a of strands) a.currentTime = t;
       }
-      if ((k * 1000) / FPS < end) requestAnimationFrame(frame);
-      else for (const a of strands) a.finish();
+      if ((k * 1000) / FPS < end) return requestAnimationFrame(frame);
+      for (const a of strands) a.finish();
+      resolve();
     };
     requestAnimationFrame(frame);
-  }
+  });
   // Every link to a work, its source or its skill is underlined in crayon, one of four lines in turn, drawn as it
   // comes into view and again when the pointer comes to it.
   const lines = document.querySelector("#lines").content.children;
-  document.querySelectorAll(".call, .take a, .show-take a").forEach((a, k) => {
+  document.querySelectorAll(".call, .take a").forEach((a, k) => {
     a.append(lines[k % lines.length].cloneNode(true));
     a.classList.add("draw", "marked");
-    a.dataset.time = ".5";
   });
 
-  // The headline leans with the pointer: where it is across the screen, as -1 to 1, eased by the stylesheet.
+  // Viewport-priority helpers: stylesheets and heavy modules for offscreen sections wait until the reader scrolls
+  // within `margin` of them, so the first screen downloads and parses only what it shows.
+  const NERD_FONT = "https://cdn.jsdelivr.net/gh/mshaugh/nerdfont-webfonts@3.3.0/build/victormono-nf-obl.css";
+  const stylesLoaded = new Map();
+  const loadStyle = (href) => stylesLoaded.get(href) ?? stylesLoaded.set(href, new Promise((resolve) => {
+    const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href });
+    link.onload = link.onerror = resolve;
+    document.head.append(link);
+  })).get(href);
+
+  // Each is made once: when the reader comes near, or before that by `warm`, so that coming to it costs no frames.
+  const waiting = [];
+  const whenNear = (el, make, rootMargin = "45% 0px") => {
+    if (!el) return;
+    let made = null;
+    const go = () => { io.disconnect(); return (made ??= Promise.resolve(make()).catch(reportError)); };
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) go(); }, { rootMargin });
+    io.observe(el);
+    waiting.push(go);
+  };
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const idle = (timeout) => ("requestIdleCallback" in window ? new Promise((resolve) => requestIdleCallback(resolve, { timeout })) : pause(50));
+  // Lets a frame go by between two heavy pieces of work.
+  const turn = async () => { await idle(250); await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))); };
+  // Once the opening is drawn, makes the sections below one at a time, each in a moment when the reader is still.
+  const warm = async () => {
+    if (navigator.connection?.saveData) return;
+    for (const go of waiting) {
+      while (performance.now() - stirred < 450) await pause(120);
+      await idle(1500);
+      await go();
+    }
+  };
+
+  // Both the headline and the bouquet lean with a fine pointer, coalesced into one animation frame and active only
+  // while the opening screen is in view so moving the pointer further down the page never restyles the bouquet.
+  const opening = document.querySelector(".opening");
   const headline = document.querySelector(".headline");
+  const bouquet = document.querySelector(".bouquet");
   if (!calm && matchMedia("(pointer: fine)").matches) {
-    let queued = false, px = 0, py = 0;
-    addEventListener("pointermove", (e) => {
-      [px, py] = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1];
+    let queued = false, dueOpen = 0, cx = innerWidth / 2, cy = innerHeight / 2;
+    const applyOpen = (now) => {
+      if (now + SLACK < dueOpen) { requestAnimationFrame(applyOpen); return; }
+      dueOpen = Math.max(now, dueOpen) + step();
+      queued = false;
+      const nx = cx / innerWidth, ny = cy / innerHeight;
+      headline.style.setProperty("--px", (nx * 2 - 1).toFixed(3));
+      headline.style.setProperty("--py", (ny * 2 - 1).toFixed(3));
+      bouquet.style.setProperty("--px", (nx - .5).toFixed(3));
+      bouquet.style.setProperty("--py", (ny - .5).toFixed(3));
+    };
+    const onMove = (e) => {
+      cx = e.clientX;
+      cy = e.clientY;
       if (queued) return;
       queued = true;
-      requestAnimationFrame(() => {
-        queued = false;
-        headline.style.setProperty("--px", px.toFixed(3));
-        headline.style.setProperty("--py", py.toFixed(3));
-      });
-    }, { passive: true });
+      requestAnimationFrame(applyOpen);
+    };
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) addEventListener("pointermove", onMove, { passive: true });
+      else removeEventListener("pointermove", onMove);
+    }).observe(opening);
   }
 
   const draw = new IntersectionObserver((entries) => {
@@ -592,230 +824,369 @@
       draw.unobserve(el);
       if (calm) { settle(el); continue; }
       el.classList.add("is-drawing");
-      film(el);
-      setTimeout(() => settle(el), (Number(el.dataset.time) + .2) * 1000);
+      film(el).then(() => settle(el));
     }
   }, { threshold: .2 });
   document.querySelectorAll(".draw").forEach((el) => draw.observe(el));
 
-  // The foot's landscape is the page's heaviest drawing and its last; it is fetched as the page comes within a
-  // screen of it, and drawn on when it comes into view, as any drawing is.
-  const scene = document.querySelector(".foot-scene[data-src]");
-  const near = new IntersectionObserver(async ([e]) => {
-    if (!e.isIntersecting) return;
-    near.disconnect();
-    try {
-      scene.innerHTML = await (await fetch(scene.dataset.src)).text();
-      scene.classList.add("draw");
-      draw.observe(scene);
-    } catch {}
-  }, { rootMargin: "100% 0px" });
-  near.observe(scene);
-
-  // The bouquet leans away from a fine pointer, nearer planes further.
-  const bouquet = document.querySelector(".bouquet");
-  if (!calm && matchMedia("(pointer: fine)").matches) {
-    addEventListener("pointermove", (e) => {
-      bouquet.style.setProperty("--px", (e.clientX / innerWidth - .5).toFixed(3));
-      bouquet.style.setProperty("--py", (e.clientY / innerHeight - .5).toFixed(3));
-    }, { passive: true });
-  }
-
-  // Portraits: one plane per layer of the portrait, back to front.
-  const stack = document.querySelector("[data-layers]");
-  const layers = await (await fetch("assets/portrait/layers.json")).json();
-  stack.append(...layers.map((layer, i) => {
-    const plane = document.createElement("div");
-    plane.className = "plane";
-    plane.style.setProperty("--i", i);
-    plane.style.setProperty("--n", layers.length);
-    const img = new Image();
-    img.src = `assets/portrait/${layer.name}.svg`;
-    img.alt = "";
-    img.decoding = "async";
-    img.loading = "lazy";
-    plane.append(img);
-    return plane;
-  }));
-  const stage = document.querySelector(".stage"), tilt = stage.querySelector(".tilt");
-  if (!calm && matchMedia("(pointer: fine)").matches) {
-    stage.addEventListener("pointermove", (e) => {
-      const r = stage.getBoundingClientRect();
-      tilt.style.transform = `rotateY(${((e.clientX - r.left) / r.width - .5) * 16}deg) rotateX(${-((e.clientY - r.top) / r.height - .5) * 12}deg)`;
-    });
-    stage.addEventListener("pointerleave", () => { tilt.style.transform = ""; });
-  }
-
-  // Garden: plants from six gardens round the words, each clear of the others so it reads by its own silhouette.
-  // An olive and a thorn branch reach in at the upper corners; a monstera and a bird of paradise, turned to face
-  // in, hold the lower ones; a king protea and a silver lady's mantle stand between them under the words. Only
-  // feet meet: a rabbit-ear iris stands in front of the monstera's stalks, under its leaves. The row fits a bed
-  // 1.4 times as wide as it is high and spreads on a wider one; a narrower bed takes the `upright` places. Each
-  // is anchored at its base, back to front: positions are fractions of the bed, heights percentages of its
-  // height, and a base below the bed's foot is rooted in the ground the bed fades into.
-  const PLANTS = [
-    { name: "olive", x: 0, y: .2, h: 24, upright: { y: .13, h: 22 } },
-    { name: "thorn", x: 1, y: .46, h: 36, flip: true, upright: { y: .27, h: 22 } },
-    { name: "monstera", x: .045, y: 1.04, h: 56, upright: { x: .07, y: .98, h: 40 } },
-    { name: "iris", x: .05, y: 1, h: 16, until: .42, upright: { x: .06, y: .97, h: 16 } },
-    { name: "kingprotea", x: .415, y: 1.06, h: 36, upright: { x: .45, y: .98, h: 26 } },
-    { name: "alchemilla", x: .655, y: .99, h: 19, upright: { x: .69, y: .94, h: 14 } },
-    { name: "strelitzia", x: .885, y: 1.04, h: 44, flip: true, upright: { x: .925, y: .98, h: 34 } },
-  ];
-
-  // Each grows as it does in the Garden (garden/src/main.ts, pared down to a single moment): one progress value
-  // extends each limb inside a clip shaped like a shoot, and opens each leaf, flower and fruit from where it
-  // attaches. A plant from a garden that shows a year grows only `until` late spring, its fullest.
-  const NS = "http://www.w3.org/2000/svg", ROOM = 8, UNFOLD = .08;
-  const clamp = (n) => (n < 0 ? 0 : n > 1 ? 1 : n);
-  const unfold = (t) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
-  const bed = document.querySelector("[data-bed]");
-  const plants = await Promise.all(PLANTS.map(async (p, n) => {
-    const el = document.createElement("div");
-    el.className = `grow g-${p.name}`;
-    const u = { ...p, ...p.upright };
-    el.style.cssText = `--wx:${p.x * 100}%;--wy:${p.y * 100}%;--wh:${p.h};--ux:${u.x * 100}%;--uy:${u.y * 100}%;--uh:${u.h}${p.flip ? ";--flip:-1" : ""}`;
-    el.innerHTML = await (await fetch(`assets/garden/${p.name}.svg`)).text();
-    const limbs = [...el.querySelectorAll(".gl")].map((g, i) => {
-      const v = g.dataset.sp.split(" ").map(Number), x = [], y = [], w = [], nx = [], ny = [], s = [0];
-      for (let k = 0; k < v.length; k += 3) x.push(v[k]), y.push(v[k + 1]), w.push(v[k + 2]);
-      for (let k = 0; k < x.length; k++) {
-        const a = Math.max(0, k - 1), b = Math.min(x.length - 1, k + 1), d = Math.hypot(x[b] - x[a], y[b] - y[a]) || 1;
-        nx.push(-(y[b] - y[a]) / d);
-        ny.push((x[b] - x[a]) / d);
-        if (k) s.push(s[k - 1] + Math.hypot(x[k] - x[k - 1], y[k] - y[k - 1]));
+  // Cut: zero GPU / zero audio until the visitor clicks Play; synchronously unlocks AudioContext on that
+  // gesture, lazily imports cut/embed.js, pauses automatically when scrolled away, and restores the poster on close.
+  {
+    const stage = document.querySelector("[data-cut-stage]");
+    const btn = stage?.querySelector("[data-cut-play]");
+    let loading = false;
+    btn?.addEventListener("click", async () => {
+      if (loading || stage.classList.contains("is-live")) return;
+      loading = true;
+      let ac = null;
+      try {
+        const AC = window.AudioContext ?? window.webkitAudioContext;
+        if (AC && !calm) { ac = new AC(); ac.resume().catch(() => {}); }
+      } catch {}
+      try {
+        const { mountCutEmbed } = await import("./cut/cut/embed.js");
+        stage.classList.add("is-live");
+        mountCutEmbed(stage, {
+          assetRoot: "cut/cut/assets/",
+          fullUrl: "cut/",
+          audioCtx: ac,
+          onClose: () => stage.classList.remove("is-live"),
+        });
+      } catch {
+        ac?.close?.();
+        location.href = "cut/";
+      } finally {
+        loading = false;
       }
-      const clip = document.createElementNS(NS, "clipPath"), tip = document.createElementNS(NS, "path");
-      clip.id = `bed-${p.name}-${i}`;
-      tip.setAttribute("class", "ink mid");
-      g.before(clip);
-      g.after(tip);
-      return { g, clip: clip.appendChild(document.createElementNS(NS, "path")), tip, x, y, w, nx, ny, s, g0: +g.dataset.g0, g1: +g.dataset.g1, last: -1 };
     });
-    const parts = [...el.querySelectorAll(".gp")].map((g, i) => {
-      const [x, y] = g.dataset.o.split(" ");
-      return { g, at: +g.dataset.g, o: `${x} ${y}`, back: `${-x} ${-y}`, turn: (i % 2 ? 1 : -1) * 22, last: -1 };
-    });
-    return { el, limbs, parts, k: 0, lag: n * .03, until: p.until ?? 1 };
-  }));
-  bed.prepend(...plants.map((p) => p.el));
-
-  // Clips a growing limb to its spine up to the share t of its length, widened by ROOM on both sides, and
-  // rounds the end into a shoot whose ink arc rides on the tip.
-  function shoot(l, t, k) {
-    const { x, y, w, nx, ny, s } = l, n = x.length, at = t * s[n - 1];
-    let j = 1;
-    while (j < n - 1 && s[j] < at) j++;
-    const u = (at - s[j - 1]) / (s[j] - s[j - 1] || 1);
-    const gx = x[j - 1] + (x[j] - x[j - 1]) * u, gy = y[j - 1] + (y[j] - y[j - 1]) * u, gw = w[j - 1] + (w[j] - w[j - 1]) * u;
-    const len = Math.hypot(x[j] - x[j - 1], y[j] - y[j - 1]) || 1, tx = (x[j] - x[j - 1]) / len, ty = (y[j] - y[j - 1]) / len;
-    const r = gw + .6 * k, pt = (px, py) => `${px.toFixed(1)} ${py.toFixed(1)}`;
-    const side = (i, e, back = 0) => pt(x[i] + nx[i] * e * (w[i] + ROOM) - ny[i] * back, y[i] + ny[i] * e * (w[i] + ROOM) + nx[i] * back);
-    const a = (e, rr) => pt(gx - ty * e * rr, gy + tx * e * rr);
-    let left = side(0, 1, ROOM), right = side(0, -1, ROOM);
-    for (let i = 0; i < j; i++) {
-      left += `L${side(i, 1)}`;
-      right = `${side(i, -1)}L${right}`;
-    }
-    l.clip.setAttribute("d", `M${left}L${a(1, gw + ROOM)}L${a(1, r)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 0 ${a(-1, r)}L${a(-1, gw + ROOM)}L${right}Z`);
-    l.tip.setAttribute("d", `M${a(1, gw)}A${gw.toFixed(1)} ${gw.toFixed(1)} 0 0 0 ${a(-1, gw)}`);
   }
 
-  // Writes only what has moved since the last frame.
-  function grow(progress) {
-    for (const p of plants) {
-      const q = clamp((progress - p.lag) / (1 - p.lag)) * p.until;
-      for (const l of p.limbs) {
-        const t = clamp((q - l.g0) / (l.g1 - l.g0));
-        if (t === l.last) continue;
-        l.last = t;
-        l.g.style.visibility = t ? "" : "hidden";
-        if (t > 0 && t < 1) {
-          l.g.setAttribute("clip-path", `url(#${l.clip.parentNode.id})`);
-          shoot(l, t, p.k);
-        } else {
-          l.g.removeAttribute("clip-path");
-          l.tip.removeAttribute("d");
+  // Moments: loads its stylesheets and 20-control strip as the reader approaches section 2.
+  {
+    const host = document.querySelector("[data-moments-card]");
+    whenNear(host, async () => {
+      const [, , { mountCard }] = await Promise.all([
+        loadStyle("moments/moments/stage.css"),
+        loadStyle("moments/moments/card.css"),
+        import("./moments/moments/card.js"),
+      ]);
+      mountCard(host);
+    });
+  }
+
+  // Mesh Gradient: defers WebGL2 context creation, shader compilation, and Cabinet Grotesk until approached.
+  {
+    const host = document.querySelector("[data-mesh-card]");
+    whenNear(host, async () => {
+      const [, , { mountCard }] = await Promise.all([
+        loadStyle("mesh/mesh/card.css"),
+        loadStyle("https://api.fontshare.com/v2/css?f%5B%5D=cabinet-grotesk@1&display=swap"),
+        import("./mesh/mesh/card.js"),
+      ]);
+      mountCard(host);
+    });
+  }
+
+  // Assembly: defers its simulated-hand engine, CSS, and miniature page markup until approached.
+  {
+    const host = document.querySelector("[data-assembly]");
+    whenNear(host, async () => {
+      const { mount } = await import("./assembly/show.js");
+      mount(host);
+    });
+  }
+
+  // The horizontal row of works (Patch, Zoom, Characters, Collage, Portraits, Monoline): all six wait until .lineup approaches.
+  {
+    const lineup = document.querySelector(".lineup");
+    whenNear(lineup, async () => {
+      // Patch: loads card styles and bakes one dealt embroidered badge into a 1x1 WebGL2 tile when near.
+      Promise.all([
+        loadStyle("patch/patch/card.css"),
+        import("./patch/patch/card.js"),
+      ]).then(([, { mountCard }]) => {
+        mountCard(document.querySelector("[data-patch-card]"));
+      });
+
+      await turn();
+      // Zoom: loads card styles and mounts the 18-stage off-center SVG zoom card when near.
+      Promise.all([
+        loadStyle("zoom/zoom/card.css"),
+        import("./zoom/zoom/card.js"),
+      ]).then(([, { mountCard }]) => {
+        mountCard(document.querySelector("[data-zoom-card]"));
+      });
+
+      await turn();
+      // Characters: loads NerdFont glyphs only when the row is near, then paints its glyph atlas once ready.
+      Promise.all([
+        loadStyle(NERD_FONT),
+        import("./characters/field.js"),
+      ]).then(async ([, { mount }]) => {
+        try { await document.fonts.load('400 16px "VictorMono NF Obl"'); } catch {}
+        mount(document.querySelector("[data-field] canvas"), { cell: 11, gather: 0.6 });
+      });
+
+      await turn();
+      // Collage: loads card styles and sculpture drawings only when near.
+      Promise.all([
+        loadStyle("collage/card.css"),
+        import("./collage/card.js"),
+        import("./collage/motifs.js"),
+      ]).then(([, { mountCard }, { GROUNDS, MOTIFS }]) => {
+        const pick = (list) => list[Math.floor(Math.random() * list.length)];
+        mountCard(document.querySelector("[data-collage]"), pick(Object.keys(MOTIFS)), { art: "collage/art", ground: pick(Object.keys(GROUNDS)) });
+      });
+
+      await turn();
+      // Portraits: one plane per layer of the portrait, back to front.
+      fetch("assets/portrait/layers.json").then((r) => r.json()).then((layers) => {
+        const stack = document.querySelector("[data-layers]");
+        stack.append(...layers.map((layer, i) => {
+          const plane = document.createElement("div");
+          plane.className = "plane";
+          plane.style.setProperty("--i", i);
+          plane.style.setProperty("--n", layers.length);
+          const img = new Image();
+          img.src = `assets/portrait/${layer.name}.webp`;
+          img.alt = "";
+          img.decoding = "async";
+          plane.append(img);
+          return plane;
+        }));
+      });
+      const stage = document.querySelector(".stage"), tilt = stage.querySelector(".tilt");
+      if (!calm && matchMedia("(pointer: fine)").matches) {
+        let tiltRaf = 0, dueTilt = 0, tx = 0, ty = 0;
+        const applyTilt = (now) => {
+          if (now + SLACK < dueTilt) { tiltRaf = requestAnimationFrame(applyTilt); return; }
+          dueTilt = Math.max(now, dueTilt) + step();
+          tiltRaf = 0;
+          tilt.style.transform = `rotateY(${tx.toFixed(2)}deg) rotateX(${ty.toFixed(2)}deg)`;
+        };
+        stage.addEventListener("pointermove", (e) => {
+          const r = stage.getBoundingClientRect();
+          tx = ((e.clientX - r.left) / r.width - .5) * 16;
+          ty = -((e.clientY - r.top) / r.height - .5) * 12;
+          if (!tiltRaf) tiltRaf = requestAnimationFrame(applyTilt);
+        });
+        stage.addEventListener("pointerleave", () => { if (tiltRaf) { cancelAnimationFrame(tiltRaf); tiltRaf = 0; } tilt.style.transform = ""; });
+      }
+
+      await turn();
+      // Monoline: loads card styles and procedural flower-in-glass engine when near.
+      Promise.all([loadStyle("monoline/card.css"), import("./monoline/show.js")]).then(([, { mount }]) => {
+        const card = document.querySelector("[data-monoline]");
+        mount(card);
+        card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); } });
+      });
+    }, "50% 0px");
+  }
+
+  // The opening: the bouquet draws itself while the headline is lettered in. Once it is done, the pen is ready to set out
+  // from under the words, and the rest of the page is made ready while the reader looks. Where there is no WebGL2 there
+  // is a still of the bouquet, and no line; where the works are stacked, with no margin for a line to run in, it is not
+  // even fetched.
+  {
+    const live = "./assets/live/site/live/";
+    const still = () => bouquet.classList.add("is-still");
+    const typewriter = () => loadStyle(NERD_FONT).then(() => document.fonts.load('400 86px "VictorMono NF Obl"', "d3")).then(() => '"VictorMono NF Obl", "IBM Plex Mono", monospace');
+    const line = async () => {
+      const room = matchMedia("(min-width: 64rem)");
+      if (!room.matches) { room.addEventListener("change", () => line().catch(reportError), { once: true }); return; }
+      const { mountLine } = await import(`${live}line/show.js`);
+      mountLine(typewriter());
+      document.documentElement.classList.add("has-line");
+    };
+    const open = async () => {
+      if (!bouquet.querySelector("canvas").getContext("webgl2", { antialias: true })) return still();
+      try {
+        const { mountBouquet } = await import(`${live}bouquet/show.js`);
+        const { prepare } = await mountBouquet(bouquet, still);
+        await idle(500);
+        prepare();
+        await line();
+      } catch (error) {
+        if (!bouquet.classList.contains("is-drawn")) still();
+        reportError(error);
+      }
+    };
+    open().then(warm);
+  }
+
+  // Garden: deferred until the reader approaches the bottom of #work, with pre-baked O(1) limb prefix strings,
+  // cached DOM attribute/visibility state, and layout-free scroll tracking.
+  {
+    const PLANTS = [
+      { name: "olive", x: 0, y: .2, h: 24, upright: { y: .13, h: 22 } },
+      { name: "thorn", x: 1, y: .46, h: 36, flip: true, upright: { y: .27, h: 22 } },
+      { name: "monstera", x: .045, y: 1.04, h: 56, upright: { x: .07, y: .98, h: 40 } },
+      { name: "iris", x: .05, y: 1, h: 16, until: .42, upright: { x: .06, y: .97, h: 16 } },
+      { name: "kingprotea", x: .415, y: 1.06, h: 36, upright: { x: .45, y: .98, h: 26 } },
+      { name: "alchemilla", x: .655, y: .99, h: 19, upright: { x: .69, y: .94, h: 14 } },
+      { name: "strelitzia", x: .885, y: 1.04, h: 44, flip: true, upright: { x: .925, y: .98, h: 34 } },
+    ];
+    const NS = "http://www.w3.org/2000/svg", ROOM = 8, UNFOLD = .08;
+    const clamp = (n) => (n < 0 ? 0 : n > 1 ? 1 : n);
+    const unfold = (t) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
+    const pt = (px, py) => `${px.toFixed(1)} ${py.toFixed(1)}`;
+    const bed = document.querySelector("[data-bed]");
+
+    whenNear(bed, async () => {
+      await Promise.all([
+        loadStyle("assets/garden/tokens.css"),
+        loadStyle("assets/garden/paint.css"),
+        loadStyle("assets/garden/anchors.css"),
+      ]);
+      const plants = await Promise.all(PLANTS.map(async (p, n) => {
+        const el = document.createElement("div");
+        el.className = `grow g-${p.name}`;
+        const u = { ...p, ...p.upright };
+        el.style.cssText = `--wx:${p.x * 100}%;--wy:${p.y * 100}%;--wh:${p.h};--ux:${u.x * 100}%;--uy:${u.y * 100}%;--uh:${u.h}${p.flip ? ";--flip:-1" : ""}`;
+        el.innerHTML = await (await fetch(`assets/garden/${p.name}.svg`)).text();
+        const limbs = [...el.querySelectorAll(".gl")].map((g, i) => {
+          const v = g.dataset.sp.split(" ").map(Number), x = [], y = [], w = [], nx = [], ny = [], s = [0];
+          for (let k = 0; k < v.length; k += 3) x.push(v[k]), y.push(v[k + 1]), w.push(v[k + 2]);
+          for (let k = 0; k < x.length; k++) {
+            const a = Math.max(0, k - 1), b = Math.min(x.length - 1, k + 1), d = Math.hypot(x[b] - x[a], y[b] - y[a]) || 1;
+            nx.push(-(y[b] - y[a]) / d);
+            ny.push((x[b] - x[a]) / d);
+            if (k) s.push(s[k - 1] + Math.hypot(x[k] - x[k - 1], y[k] - y[k - 1]));
+          }
+          // Pre-bake cumulative left/right outline prefixes once so shoot() is O(1) per frame during scroll.
+          const side = (idx, e, back = 0) => pt(x[idx] + nx[idx] * e * (w[idx] + ROOM) - ny[idx] * back, y[idx] + ny[idx] * e * (w[idx] + ROOM) + nx[idx] * back);
+          const leftPre = [side(0, 1, ROOM)], rightSuf = [side(0, -1, ROOM)];
+          for (let k = 0; k < x.length; k++) {
+            leftPre.push(`${leftPre[k]}L${side(k, 1)}`);
+            rightSuf.push(`${side(k, -1)}L${rightSuf[k]}`);
+          }
+          const clip = document.createElementNS(NS, "clipPath"), tip = document.createElementNS(NS, "path");
+          const clipUrl = `url(#bed-${p.name}-${i})`;
+          clip.id = `bed-${p.name}-${i}`;
+          tip.setAttribute("class", "ink mid");
+          g.before(clip);
+          g.after(tip);
+          return { g, clip: clip.appendChild(document.createElementNS(NS, "path")), clipUrl, tip, x, y, w, s, leftPre, rightSuf, g0: +g.dataset.g0, g1: +g.dataset.g1, last: -1, vis: true, clipped: false };
+        });
+        const parts = [...el.querySelectorAll(".gp")].map((g, i) => {
+          const [x, y] = g.dataset.o.split(" ");
+          return { g, at: +g.dataset.g, pre: `translate(${x} ${y}) rotate(`, suf: `) translate(${-x} ${-y})`, turn: (i % 2 ? 1 : -1) * 22, last: -1, vis: true, faded: false, settled: true };
+        });
+        return { el, svg: el.querySelector("svg"), limbs, parts, k: 0, lag: n * .03, until: p.until ?? 1 };
+      }));
+      bed.prepend(...plants.map((p) => p.el));
+
+      function shoot(l, t, k) {
+        const { x, y, w, s, leftPre, rightSuf } = l, n = x.length, at = t * s[n - 1];
+        let j = 1;
+        while (j < n - 1 && s[j] < at) j++;
+        const u = (at - s[j - 1]) / (s[j] - s[j - 1] || 1);
+        const gx = x[j - 1] + (x[j] - x[j - 1]) * u, gy = y[j - 1] + (y[j] - y[j - 1]) * u, gw = w[j - 1] + (w[j] - w[j - 1]) * u;
+        const len = Math.hypot(x[j] - x[j - 1], y[j] - y[j - 1]) || 1, tx = (x[j] - x[j - 1]) / len, ty = (y[j] - y[j - 1]) / len;
+        const r = gw + .6 * k, a = (e, rr) => pt(gx - ty * e * rr, gy + tx * e * rr);
+        l.clip.setAttribute("d", `M${leftPre[j]}L${a(1, gw + ROOM)}L${a(1, r)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 0 ${a(-1, r)}L${a(-1, gw + ROOM)}L${rightSuf[j]}Z`);
+        l.tip.setAttribute("d", `M${a(1, gw)}A${gw.toFixed(1)} ${gw.toFixed(1)} 0 0 0 ${a(-1, gw)}`);
+      }
+
+      function grow(progress) {
+        for (const p of plants) {
+          const q = clamp((progress - p.lag) / (1 - p.lag)) * p.until;
+          for (const l of p.limbs) {
+            const t = clamp((q - l.g0) / (l.g1 - l.g0));
+            if (t === l.last) continue;
+            l.last = t;
+            const show = t > 0;
+            if (show !== l.vis) { l.vis = show; l.g.style.visibility = show ? "" : "hidden"; }
+            if (t > 0 && t < 1) {
+              if (!l.clipped) { l.clipped = true; l.g.setAttribute("clip-path", l.clipUrl); }
+              shoot(l, t, p.k);
+            } else if (l.clipped) {
+              l.clipped = false;
+              l.g.removeAttribute("clip-path");
+              l.tip.removeAttribute("d");
+            }
+          }
+          for (const part of p.parts) {
+            const t = clamp((q - part.at) / UNFOLD);
+            if (t === part.last) continue;
+            part.last = t;
+            const show = t > 0;
+            if (show !== part.vis) { part.vis = show; part.g.style.visibility = show ? "" : "hidden"; }
+            if (!show) continue;
+            if (t < .3) {
+              part.faded = true;
+              part.g.style.opacity = (t / .3).toFixed(3);
+            } else if (part.faded) {
+              part.faded = false;
+              part.g.style.opacity = "";
+            }
+            if (t === 1) {
+              if (!part.settled) { part.settled = true; part.g.removeAttribute("transform"); }
+            } else {
+              part.settled = false;
+              part.g.setAttribute("transform", `${part.pre}${((1 - t) * part.turn).toFixed(2)}) scale(${unfold(t).toFixed(3)}${part.suf}`);
+            }
+          }
         }
       }
-      for (const part of p.parts) {
-        const t = clamp((q - part.at) / UNFOLD);
-        if (t === part.last) continue;
-        part.last = t;
-        part.g.style.visibility = t ? "" : "hidden";
-        part.g.style.opacity = t < .3 ? String(t / .3) : "";
-        if (t === 1) part.g.removeAttribute("transform");
-        else part.g.setAttribute("transform", `translate(${part.o}) rotate(${(1 - t) * part.turn}) scale(${unfold(t)}) translate(${part.back})`);
+
+      let bedTop = 0, bedHeight = 1;
+      const measureBed = () => {
+        const r = bed.getBoundingClientRect();
+        bedTop = r.top + scrollY;
+        bedHeight = r.height || 1;
+        for (const p of plants) {
+          const ch = p.el.clientHeight || 1;
+          const k = +(p.svg.viewBox.baseVal.height / ch).toFixed(3);
+          if (k === p.k) continue;
+          p.k = k;
+          p.el.style.setProperty("--k", k);
+          p.limbs.forEach((l) => (l.last = -1));
+        }
+      };
+      const place = () => {
+        const top = bedTop - scrollY, from = innerHeight - bedHeight * .1, to = innerHeight - .45 * (innerHeight + bedHeight);
+        return clamp((from - top) / (from - to));
+      };
+
+      let aim = 1, shown = 1, then = 0, dueGarden = 0, easing = false;
+      const ease = (now) => {
+        if (now + SLACK < dueGarden) { requestAnimationFrame(ease); return; }
+        dueGarden = Math.max(now, dueGarden) + step();
+        shown += (aim - shown) * (1 - Math.exp(-(now - then) / 75));
+        then = now;
+        if (Math.abs(aim - shown) < 5e-4) shown = aim;
+        grow(Math.round(shown * 300) / 300);
+        easing = shown !== aim;
+        if (easing) requestAnimationFrame(ease);
+      };
+      const follow = () => {
+        aim = place();
+        if (easing) return;
+        easing = true;
+        then = performance.now();
+        requestAnimationFrame(ease);
+      };
+
+      measureBed();
+      if (calm) {
+        grow(1);
+      } else {
+        shown = aim = place();
+        grow(Math.round(shown * 300) / 300);
+        new IntersectionObserver(([e]) => {
+          measureBed();
+          if (e.isIntersecting) addEventListener("scroll", follow, { passive: true });
+          else removeEventListener("scroll", follow);
+          follow();
+        }, { rootMargin: "50% 0px" }).observe(bed);
       }
-    }
+      new ResizeObserver(() => {
+        measureBed();
+        grow(Math.round(shown * 300) / 300);
+      }).observe(bed);
+    }, "65% 0px");
   }
-
-  // The ink keeps one weight at any size: --k is the drawing units per pixel, and a limb's tip is drawn in them.
-  function pen() {
-    for (const p of plants) {
-      const k = +(p.el.querySelector("svg").viewBox.baseVal.height / p.el.clientHeight).toFixed(3);
-      if (k === p.k) continue;
-      p.k = k;
-      p.el.style.setProperty("--k", k);
-      p.limbs.forEach((l) => (l.last = -1));
-    }
-  }
-
-  // The bed grows from when a tenth of it has come into view until its middle sits a little below the screen's,
-  // and the growth eases after the scroll, closing about two thirds of the gap in 75 ms.
-  let aim = 1, shown = 1, then = 0, easing = false;
-  const ease = (now) => {
-    shown += (aim - shown) * (1 - Math.exp(-(now - then) / 75));
-    then = now;
-    if (Math.abs(aim - shown) < 5e-4) shown = aim;
-    grow(Math.round(shown * 400) / 400);
-    easing = shown !== aim;
-    if (easing) requestAnimationFrame(ease);
-  };
-  const place = () => {
-    const r = bed.getBoundingClientRect(), from = innerHeight - r.height * .1, to = innerHeight - .45 * (innerHeight + r.height);
-    return clamp((from - r.top) / (from - to));
-  };
-  const follow = () => {
-    aim = place();
-    if (easing) return;
-    easing = true;
-    then = performance.now();
-    requestAnimationFrame(ease);
-  };
-  new ResizeObserver(() => {
-    pen();
-    grow(Math.round(shown * 400) / 400);
-  }).observe(bed);
-  // The bed follows the scroll only while it is near the screen: elsewhere it rests as it was left, and the page's
-  // scrolling never stops to measure it.
-  if (!calm) {
-    shown = aim = place();
-    new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) addEventListener("scroll", follow, { passive: true });
-      else removeEventListener("scroll", follow);
-      follow();
-    }, { rootMargin: "50% 0px" }).observe(bed);
-  }
-
-  // Characters: the piece's own field of letters (characters/field.js), in the page's ink and light.
-  import("./characters/field.js").then(({ mount }) => mount(document.querySelector("[data-field] canvas"), { cell: 11, gather: 0.6 }));
-
-  // Collage: one card from collage/card.js, a motif and an ink dealt at random, as the Collage page deals them.
-  Promise.all([import("./collage/card.js"), import("./collage/motifs.js")]).then(([{ mountCard }, { GROUNDS, MOTIFS }]) => {
-    const pick = (list) => list[Math.floor(Math.random() * list.length)];
-    mountCard(document.querySelector("[data-collage]"), pick(Object.keys(MOTIFS)), { art: "collage/art", ground: pick(Object.keys(GROUNDS)) });
-  });
-
-  // Assembly: a few hands building a miniature of Assembly's page on a sheet, again and again, while it is in view.
-  import("./assembly/show.js").then(({ mount }) => mount(document.querySelector("[data-assembly]")));
-
-  // Monoline: a vase that keeps itself, one arrangement giving way to the next while it is in view (monoline/show.js).
-  import("./monoline/show.js").then(({ mount }) => {
-    const card = document.querySelector("[data-monoline]");
-    mount(card);
-    card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); } });
-  });
 
   // The row of works (see .lineup in the styles): how many there are; whether they fit the width side by side, each
   // at least --fit wide, or must run sideways through a pinned screen (.is-run); and, running, how much of its
@@ -838,20 +1209,37 @@
     new MutationObserver(measure).observe(track, { childList: true });
   }
 
-  // A drawn icon draws itself again when a pointer comes to it.
+  // An underline draws itself again when a pointer comes to its link, and an icon when it changes. An icon only pointed
+  // at does not: so small a drawing, wiped and drawn again, is a flicker.
   const redraw = (el) => {
     if (calm || el.classList.contains("is-drawing")) return;
     el.classList.remove("is-drawn");
     void el.offsetWidth;
     el.classList.add("is-drawing");
-    film(el);
-    setTimeout(() => settle(el), (Number(el.dataset.time) + .2) * 1000);
+    film(el).then(() => settle(el));
   };
-  document.querySelectorAll(".tipped, .marked").forEach((el) => el.addEventListener("pointerenter", () => redraw(el)));
+  document.querySelectorAll(".marked").forEach((el) => el.addEventListener("pointerenter", () => redraw(el)));
+
+  // High performance is the reader's to switch on, and is remembered.
+  const pace = document.querySelector("#pace"), paceTip = pace.querySelector(".tip");
+  const showPace = () => {
+    const full = document.documentElement.dataset.pace === "full";
+    pace.setAttribute("aria-pressed", String(full));
+    paceTip.textContent = `High performance: ${full ? "on" : "off"}`;
+  };
+  showPace();
+  pace.addEventListener("click", () => {
+    const { dataset } = document.documentElement;
+    if (dataset.pace) delete dataset.pace;
+    else dataset.pace = "full";
+    try { localStorage.setItem("delineate-pace", dataset.pace ?? ""); } catch {}
+    showPace();
+  });
 
   // The light is the page's: the footer keeps it (its switch, its storage, its sun and moon), so the corner
-  // presses the footer's switch, and the page follows the root, cross-fading through a view transition.
+  // presses the footer's switch, and docks away while the footer's own switch is in view.
   const light = document.querySelector("button.fab"), lightTip = light.querySelector(".tip");
+  const siteFooter = document.querySelector(".site-footer");
   const showLight = () => {
     const night = document.documentElement.dataset.theme === "night";
     light.setAttribute("aria-label", night ? "Switch to day" : "Switch to night");
@@ -859,9 +1247,15 @@
   };
   new MutationObserver(showLight).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   showLight();
+  new IntersectionObserver(([e]) => {
+    light.classList.toggle("is-docked", e.isIntersecting);
+  }, { threshold: .15 }).observe(siteFooter);
   light.addEventListener("click", () => {
-    const press = () => document.querySelector(".site-footer .theme-toggle").click();
-    if (document.startViewTransition && !calm) document.startViewTransition(press); else press();
+    const press = () => siteFooter.querySelector(".theme-toggle").click();
+    if (document.startViewTransition && !calm) {
+      document.documentElement.dataset.vt = "theme";
+      document.startViewTransition(press).finished.finally(() => delete document.documentElement.dataset.vt);
+    } else press();
     redraw(light);
   });
 </script>

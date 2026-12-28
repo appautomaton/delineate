@@ -1,7 +1,7 @@
 // Sideshow while it is being made: built into the system's temporary folder, served, and rebuilt whenever
 // a source changes, every open page reloading itself once the new build is in.
 //
-//   npm run sideshow [-- <port>]        (default 5380)
+//   npm run sideshow [-- <port>]        (default 5440)
 
 import { execFileSync } from "node:child_process";
 import { watch } from "node:fs";
@@ -16,7 +16,7 @@ const IGNORED = /^dist(\/|$)/;
 const build = () => execFileSync(process.execPath, [join(HERE, "build.ts"), OUT], { stdio: "inherit" });
 
 build();
-const { url, notify } = await serve(OUT, { port: Number(process.argv[2] ?? 5380), reload: true });
+const { url, notify } = await serve(OUT, { port: Number(process.argv[2] ?? 5440), reload: true });
 console.log(`Sideshow at ${url}, built in ${OUT}`);
 
 let pending: ReturnType<typeof setTimeout> | undefined;

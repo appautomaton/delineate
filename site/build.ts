@@ -2,38 +2,45 @@
 //
 //   node site/build.ts        (npm run site, which draws the garden first)
 //
-// page.html is the page, with {{NAME}} holes for what is drawn: the opening bouquet (hero.ts), the icons and the
-// tab's mark (icons.ts), the foot of the page, drawn by the Footers' crayon world, and the Footers piece itself,
-// the real component built as a kit for this site. Beside it go what it borrows: Garden's stylesheets and the
-// plants its bed grows, and Paprika Girl split into planes (portrait.ts). Beside that goes the work each section
-// opens: the Garden at garden/, the Footers' demo at footers/, Characters at characters/, Collage at collage/ (its
-// card, which this page also shows, and the drawings npm run collage:draw makes), Paprika Girl's separation page at
-// portraits/paprika-girl/, and Assembly at assembly/ (its sheet, show.js, is what this page shows of it). Monoline
-// has no page of its own here: its card (monoline/show.js and card.css) lives in the row of works. The studies,
-// small pieces the page does not show and the footer lists, each go at their own path with their own page: Rain at
-// rain/, Glass at glass/, Sideshow at sideshow/. Flotsam is the page for every address that leads nowhere: 404.html,
-// which GitHub Pages serves for those,
-// with its scripts under flotsam/.
+// page.html is the page, with {{NAME}} holes for what is drawn: the icons and the tab's mark
+// (icons.ts), the lettered headline (headline.ts), and the page's own footer — the real Footers component built for delineate, opening on the
+// Crayon world as its first pill and carrying the other six worlds in assets/footers/. Beside it go what it borrows:
+// Garden's stylesheets and the plants its bed grows, and Paprika Girl split into planes (portrait.ts) and painted as images
+// (raster.ts). What runs on it, the opening's bouquet and the line that joins the works, is site/live/, compiled into
+// assets/live/; a still of the bouquet goes in assets/bouquet/ for where it cannot be drawn. Beside that
+// goes the work each section opens: Cut at cut/, the Garden at garden/, the Footers' demo at footers/, Characters at
+// characters/, Collage at collage/ (its card, which this page also shows, and the drawings npm run collage:draw makes),
+// Paprika Girl's separation page at portraits/paprika-girl/, Assembly at assembly/ (its sheet, show.js, is what this
+// page shows of it), Moments at moments/ (its card, moments/card.js, is a single-row rotating preview of all twenty
+// controls on this page), Mesh Gradient at mesh/, Patch at patch/, and Zoom at zoom/ (their cards, patch/card.js and
+// zoom/card.js, lead the horizontal row of works). Monoline has no page of its own here: its card (monoline/show.js and
+// card.css) lives in the row of works. The studies, small pieces the page does not show and the footer lists, each go at their own path with
+// their own page: Rain at rain/ and Glass at glass/. Flotsam is the page for every address that leads nowhere:
+// 404.html, which GitHub Pages serves for those, with its scripts under flotsam/.
 
 import { execFileSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build as buildAssembly } from "../assembly/build.ts";
+import { build as buildCut } from "../cut/build.ts";
 import { build as buildFlotsam } from "../flotsam/build.ts";
 import { build as buildGlass } from "../glass/build.ts";
+import { build as buildMesh } from "../mesh/build.ts";
+import { build as buildMoments } from "../moments/build.ts";
 import { build as buildMonoline } from "../monoline/build.ts";
-import { build as buildRain } from "../rain/build.ts";
+import { build as buildPatch } from "../patch/build.ts";
 import { build as buildSideshow } from "../sideshow/build.ts";
+import { build as buildRain } from "../rain/build.ts";
+import { build as buildZoom } from "../zoom/build.ts";
 import { DIST as GARDEN, build as buildGarden } from "../garden/build.ts";
-import { WORLDS, componentApart, kit } from "../footers/component.ts";
+import { componentApart } from "../footers/component.ts";
 import { TOOTH } from "../footers/crayon/hand.ts";
-import { fixed } from "../footers/lib/number.ts";
 import { fill } from "../footers/lib/template.ts";
-import { markup } from "./hero.ts";
 import { CARDS, SIZE, cardFile, renderCards, type Card } from "./card.ts";
 import { headline } from "./headline.ts";
 import { favicon, icons, marks } from "./icons.ts";
 import { planes } from "./portrait.ts";
+import { paintBouquet, paintPlanes } from "./raster.ts";
 
 const ROOT = new URL("../", import.meta.url);
 // Where the site is served: links shared elsewhere, and the card they show, name it in full.
@@ -58,39 +65,28 @@ function write(path: string, text: string): void {
   writeFileSync(url, text);
 }
 
-// Seconds until a crayon drawing is done: when its last strand ends.
-const drawingTime = (...parts: string[]) =>
-  Math.max(...parts.flatMap((p) => [...p.matchAll(/--d:([\d.]+)s;--t:([\d.]+)s/g)].map(([, d, t]) => Number(d) + Number(t))));
-
 const template = read("site/page.html");
 rmSync(DIST, { recursive: true, force: true });
 
-// The foot of the page is drawn by the crayon world's generator, under ids of its own: the Footers section may be
-// showing the same world, and ids are shared by the whole page.
-const foot = Object.fromEntries(
-  Object.entries(WORLDS.crayon.gen.placeholders()).map(([k, v]) => [k, v.replaceAll('id="cr-', 'id="lf-').replaceAll("url(#cr-", "url(#lf-")]),
-);
-// The Footers piece carries the world it opens on; the others wait in assets/footers/ until they are chosen.
-const footer = componentApart("delineate", "assets/footers/");
-const bouquet = markup();
-const heroTime = fixed(drawingTime(bouquet), 2);
+// All seven footer worlds wait in assets/footers/ until the reader approaches the foot of the page, keeping the
+// first-screen HTML and DOM light while Crayon still opens first on arrival.
+const footer = componentApart("delineate", "assets/footers/", { all: true });
 const page = fill(
   template,
   {
-    HERO: bouquet,
-    HERO_TIME: heroTime,
-    FOOTER_KIT: kit(footer.parts),
-    FOOT_TIME: fixed(drawingTime(...Object.values(foot)), 2),
+    FOOTER_EARLY: footer.parts.EARLY,
+    FOOTER_CSS: footer.parts.FOOTER_CSS,
+    WORLD_CSS: footer.parts.WORLD_CSS,
+    FOOTER_BODY: `${footer.parts.FOOTER}\n${footer.parts.WORLD_TEMPLATES}\n<script>\n${footer.parts.FOOTER_JS}</script>`,
     TOOTH,
     ...Object.fromEntries(Object.entries(icons()).map(([k, v]) => [`ICON_${k.toUpperCase()}`, v])),
     ...marks(),
-    ...(({ lines, time }) => ({ HEADLINE_TIME: String(time), ...Object.fromEntries(lines.map((svg, k) => [`HEADLINE_${k}`, svg])) }))(headline()),
+    ...Object.fromEntries(headline().lines.map((svg, k) => [`HEADLINE_${k}`, svg])),
   },
   "site/page.html",
 );
 write("index.html", page);
 for (const [name, html] of Object.entries(footer.files)) write(`assets/footers/${name}`, html);
-write("assets/foot.html", fill(read("site/foot.html"), Object.fromEntries(Object.entries(foot).map(([k, v]) => [`FOOT_${k}`, v])), "site/foot.html"));
 write("favicon.svg", favicon());
 
 // From Garden: its tokens, their dark light keyed to this page's night so the plants change with the page; its
@@ -102,9 +98,13 @@ for (const [, name] of template.matchAll(/\{ name: "([\w-]+)"/g)) {
   copyFileSync(made(`garden/public/garden/${name}.svg`, "npm run draw"), new URL(`assets/garden/${name}.svg`, DIST));
 }
 
+// What runs on the page itself, compiled from TypeScript with what it takes from Footers.
+execFileSync(process.execPath, [fileURLToPath(new URL("bin/tsc", import.meta.resolve("typescript/package.json"))), "-p", fileURLToPath(new URL("site/live", ROOT)), "--noEmit", "false", "--outDir", fileURLToPath(new URL("assets/live/", DIST))], { stdio: "inherit" });
+
 // From Portraits: Paprika Girl, one plane per layer, for the page to stack and part.
 const layers = planes(readFileSync(made("portraits/pieces/paprika-girl/paprika-girl.svg", "npm run paprika-girl"), "utf8"));
-for (const { name, svg } of layers) write(`assets/portrait/${name}.svg`, svg);
+mkdirSync(new URL("assets/portrait/", DIST), { recursive: true });
+await paintPlanes(layers, DIST);
 write("assets/portrait/layers.json", JSON.stringify(layers.map(({ name, title }) => ({ name, title })), null, 1));
 
 // The work each section opens, each as it stands on its own, but wearing this site's tab mark: a page with no
@@ -123,9 +123,23 @@ buildMonoline(fileURLToPath(DIST), { page: false });
 buildRain(fileURLToPath(new URL("rain/", DIST)));
 buildGlass(fileURLToPath(new URL("glass/", DIST)));
 buildSideshow(fileURLToPath(new URL("sideshow/", DIST)));
-for (const path of ["garden/index.html", "garden/gallery/index.html", "footers/index.html", "portraits/paprika-girl/index.html", "rain/index.html", "glass/index.html", "sideshow/index.html"]) {
+buildMoments(fileURLToPath(new URL("moments/", DIST)));
+buildCut(fileURLToPath(new URL("cut/", DIST)));
+buildMesh(fileURLToPath(new URL("mesh/", DIST)));
+buildPatch(fileURLToPath(new URL("patch/", DIST)));
+buildZoom(fileURLToPath(new URL("zoom/", DIST)));
+for (const path of ["garden/index.html", "garden/gallery/index.html", "footers/index.html", "portraits/paprika-girl/index.html", "rain/index.html", "glass/index.html", "sideshow/index.html", "moments/index.html", "mesh/index.html"]) {
   const html = readFileSync(new URL(path, DIST), "utf8"), up = "../".repeat(path.split("/").length - 1);
   write(path, html.replace("</head>", `<link rel="icon" href="${up}favicon.svg" type="image/svg+xml">\n</head>`));
+}
+for (const path of ["patch/index.html", "zoom/index.html"]) {
+  write(
+    path,
+    readFileSync(new URL(path, DIST), "utf8").replace(
+      /<link\s+rel="icon"[\s\S]*?\/>/,
+      '<link rel="icon" href="../favicon.svg" type="image/svg+xml">',
+    ),
+  );
 }
 
 // Each page names the card a shared link to it shows, with its title, description and address in full; the
@@ -152,6 +166,7 @@ function share(card: Card): void {
   write(path, html.replace("</head>", `${tags.join("\n")}\n</head>`));
 }
 CARDS.forEach(share);
+await paintBouquet(DIST);
 await renderCards(DIST);
 
-console.log(`wrote site/dist: index.html ${Math.floor(Buffer.byteLength(page) / 1024)} KB, the bouquet draws in ${heroTime}s, ${layers.length} portrait planes, and ${CARDS.length} cards`);
+console.log(`wrote site/dist: index.html ${Math.floor(Buffer.byteLength(page) / 1024)} KB, ${layers.length} portrait planes, and ${CARDS.length} cards`);
