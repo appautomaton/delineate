@@ -267,10 +267,12 @@ export function flatS(m: Metrics, p: FlatSParams): Stroke {
   const nx = -dySp / spLen;
   const ny = dxSp / spLen;
   const halfSp = p.spW * 0.5;
-  const aUpOut = 104 - 4 * m.heavy;
-  const aUpIn = 116 - 5 * m.heavy;
-  const aLoOut = 100 - 3 * m.heavy;
-  const aLoIn = 114 - 4 * m.heavy;
+  // Each end has come round nearly plumb before it is cut. Cut on the slant, the two ends of an S lean the same way, and the
+  // letter leans with them, the more so the bolder it is.
+  const aUpOut = 94 - m.heavy;
+  const aUpIn = 97 - 2 * m.heavy;
+  const aLoOut = 94 - m.heavy;
+  const aLoIn = 97 - 2 * m.heavy;
   const tOut = m.t + 0.01;
   const tIn = m.ti + 0.01;
   const spLTop = { x: p.xSpL + nx * halfSp, y: p.ySpL + ny * halfSp };
@@ -284,8 +286,9 @@ export function flatS(m: Metrics, p: FlatSParams): Stroke {
       { l: S(xUpOut - p.cutUpW, yUp, aUpIn, 0.56), r: S(xUpOut, yUp, aUpOut, 0.58), joint: 'free', terminal: 'curve' },
       { l: S(p.cxTop, p.y1 - p.thTop, 180, tIn, tIn), r: S(p.cxTop, p.y1, 180, tOut + 0.02, tOut) },
       { l: S(p.xUL + p.sideU, p.yUL, 270, 0.58, 0.58), r: S(p.xUL, p.yUL, 270, 0.58, 0.60) },
-      { l: S(spLTop.x, spLTop.y, aSp, 0.56, 0.5), r: S(spLBot.x, spLBot.y, aSp, 0.56, 0.5), line: true },
-      { l: S(spRTop.x, spRTop.y, aSp, 0.5, 0.56), r: S(spRBot.x, spRBot.y, aSp, 0.5, 0.56) },
+      // Long handles into the straight of the spine, so the bowls come to it without a seam.
+      { l: S(spLTop.x, spLTop.y, aSp, 0.56, 0.74), r: S(spLBot.x, spLBot.y, aSp, 0.56, 0.74), line: true },
+      { l: S(spRTop.x, spRTop.y, aSp, 0.74, 0.56), r: S(spRBot.x, spRBot.y, aSp, 0.74, 0.56) },
       { l: S(p.x1, p.yLR, 270, 0.60, 0.58), r: S(p.x1 - p.sideL, p.yLR, 270, 0.58, 0.58) },
       { l: S(p.cxBot, p.y0, 180, tOut, tOut + 0.02), r: S(p.cxBot, p.y0 + p.thBot, 180, tIn, tIn) },
       { l: S(xLoOut, yLo, aLoOut, 0.58), r: S(xLoOut + p.cutLoW, yLo, aLoIn, 0.56), joint: 'free', terminal: 'curve' },

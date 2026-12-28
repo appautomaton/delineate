@@ -141,7 +141,6 @@ export const BRACES: Record<string, Location[]> = {
     { GRAD: -100, CNTR: 100 },
     { wght: 300, opsz: 72, APRT: 0 },
     { wght: 300, opsz: 72, CNTR: 100 },
-    { wght: 300, opsz: 72, APRT: 100 },
     { wght: 700, opsz: 72, APRT: 0 },
   ],
   ucircumflex: [
