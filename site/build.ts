@@ -12,16 +12,18 @@
 // characters/, Collage at collage/ (its card, which this page also shows, and the drawings npm run collage:draw makes),
 // Paprika Girl's separation page at portraits/paprika-girl/, Assembly at assembly/ (its sheet, show.js, is what this
 // page shows of it), Moments at moments/ (its card, moments/card.js, is a single-row rotating preview of all twenty
-// controls on this page), Mesh Gradient at mesh/, Patch at patch/, and Zoom at zoom/ (their cards, patch/card.js and
+// controls on this page), Mesh Gradient at mesh/, Cabinet at cabinet/ (its card, cabinet/card.js, is four of its openings,
+// and a still of each is kept in cabinet/still/), Patch at patch/, and Zoom at zoom/ (their cards, patch/card.js and
 // zoom/card.js, lead the horizontal row of works). Monoline has no page of its own here: its card (monoline/show.js and
 // card.css) lives in the row of works. The studies, small pieces the page does not show and the footer lists, each go at their own path with
-// their own page: Rain at rain/ and Glass at glass/. Flotsam is the page for every address that leads nowhere:
+// their own page: Rain at rain/, Glass at glass/ and Sideshow at sideshow/. Flotsam is the page for every address that leads nowhere:
 // 404.html, which GitHub Pages serves for those, with its scripts under flotsam/.
 
 import { execFileSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build as buildAssembly } from "../assembly/build.ts";
+import { build as buildCabinet } from "../cabinet/build.ts";
 import { build as buildCut } from "../cut/build.ts";
 import { build as buildFlotsam } from "../flotsam/build.ts";
 import { build as buildGlass } from "../glass/build.ts";
@@ -29,6 +31,8 @@ import { build as buildMesh } from "../mesh/build.ts";
 import { build as buildMoments } from "../moments/build.ts";
 import { build as buildMonoline } from "../monoline/build.ts";
 import { build as buildPatch } from "../patch/build.ts";
+import { build as buildSideshow } from "../sideshow/build.ts";
+import { paintStills } from "../sideshow/stills.ts";
 import { build as buildRain } from "../rain/build.ts";
 import { build as buildZoom } from "../zoom/build.ts";
 import { DIST as GARDEN, build as buildGarden } from "../garden/build.ts";
@@ -39,7 +43,7 @@ import { CARDS, SIZE, cardFile, renderCards, type Card } from "./card.ts";
 import { headline } from "./headline.ts";
 import { favicon, icons, marks } from "./icons.ts";
 import { planes } from "./portrait.ts";
-import { paintBouquet, paintPlanes } from "./raster.ts";
+import { paintBouquet, paintCabinet, paintPlanes } from "./raster.ts";
 
 const ROOT = new URL("../", import.meta.url);
 // Where the site is served: links shared elsewhere, and the card they show, name it in full.
@@ -121,16 +125,18 @@ buildFlotsam(fileURLToPath(DIST));
 buildMonoline(fileURLToPath(DIST), { page: false });
 buildRain(fileURLToPath(new URL("rain/", DIST)));
 buildGlass(fileURLToPath(new URL("glass/", DIST)));
+buildSideshow(fileURLToPath(new URL("sideshow/", DIST)));
 buildMoments(fileURLToPath(new URL("moments/", DIST)));
 buildCut(fileURLToPath(new URL("cut/", DIST)));
 buildMesh(fileURLToPath(new URL("mesh/", DIST)));
 buildPatch(fileURLToPath(new URL("patch/", DIST)));
 buildZoom(fileURLToPath(new URL("zoom/", DIST)));
-for (const path of ["garden/index.html", "garden/gallery/index.html", "footers/index.html", "portraits/paprika-girl/index.html", "rain/index.html", "glass/index.html", "moments/index.html", "mesh/index.html"]) {
+buildCabinet(fileURLToPath(new URL("cabinet/", DIST)));
+for (const path of ["garden/index.html", "garden/gallery/index.html", "footers/index.html", "portraits/paprika-girl/index.html", "rain/index.html", "glass/index.html", "sideshow/index.html", "moments/index.html", "mesh/index.html"]) {
   const html = readFileSync(new URL(path, DIST), "utf8"), up = "../".repeat(path.split("/").length - 1);
   write(path, html.replace("</head>", `<link rel="icon" href="${up}favicon.svg" type="image/svg+xml">\n</head>`));
 }
-for (const path of ["patch/index.html", "zoom/index.html"]) {
+for (const path of ["patch/index.html", "zoom/index.html", "cabinet/index.html"]) {
   write(
     path,
     readFileSync(new URL(path, DIST), "utf8").replace(
@@ -165,6 +171,8 @@ function share(card: Card): void {
 }
 CARDS.forEach(share);
 await paintBouquet(DIST);
+await paintCabinet(DIST);
+await paintStills(fileURLToPath(new URL("sideshow/", DIST)));
 await renderCards(DIST);
 
 console.log(`wrote site/dist: index.html ${Math.floor(Buffer.byteLength(page) / 1024)} KB, ${layers.length} portrait planes, and ${CARDS.length} cards`);

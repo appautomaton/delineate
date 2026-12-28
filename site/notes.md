@@ -10,7 +10,7 @@ region maps, which are media and stay local.
 
 - **`page.html`**: the page, with `{{NAME}}` holes for what is drawn. In order: the opening, a headline beside a
   crayon bouquet that draws itself, comes off the paper under the pointer, and parts as the page scrolls; Cut, an eighteen-second 24 fps WebGL2 film resting as a keyframe
-  poster until played; Moments, Mesh Gradient, and Assembly, alternating left and right across the sheet; the
+  poster until played; Moments, Mesh Gradient, Assembly and Cabinet, alternating left and right across the sheet; the
   horizontal row of works (Patch, Zoom, Characters, Collage, Portraits, Monoline); Garden, plants from six gardens round its
   words, growing as the bed crosses the screen directly above the horizon; and at the foot of the page, the real
   Footers component itself as `delineate`'s own footer — opening on
@@ -26,7 +26,7 @@ region maps, which are media and stay local.
   its own: Cut at `cut/`, the Garden at `garden/` (built by `garden/build.ts`, its paths relative to the page),
   the Footers demo at `footers/`, Patch at `patch/`, Zoom at `zoom/`, Characters at `characters/`, Collage at `collage/`, Paprika Girl's separation
   page at `portraits/paprika-girl/`, Assembly at `assembly/`, Moments at `moments/`, Mesh Gradient at `mesh/`, and
-  the studies the footer lists under Studies: Rain at `rain/` and Glass at `glass/`. Each wears the site's tab mark,
+  the studies the footer lists under Studies: Rain at `rain/`, Glass at `glass/` and Sideshow at `sideshow/`. Each wears the site's tab mark,
   since a page with no icon of its own has the browser ask for a `/favicon.ico` the site does not have.
 - **`live/`**: what runs on the page itself, in WebGL2, compiled into `assets/live/`.
   - `live/bouquet/`: the opening's flowers. `flowers.ts` says how each kind is made and `grow.ts` where each stands;
@@ -34,7 +34,7 @@ region maps, which are media and stay local.
     triangles, `plane.ts` draws one of the three planes, and `show.ts` times the drawing and answers the pointer.
   - `live/line/`: the one line that leaves the opening's call, passes every work in that work's own medium, and ends as
     the rule under Garden, unbroken at every width. `route.ts` says where it goes, measured from the works, and keeps to
-    the margins where they are stacked; `hands.ts` is its seven media in one shader; `show.ts` follows the scroll.
+    the margins where they are stacked; `hands.ts` is its eight media in one shader; `show.ts` follows the scroll.
   - `live/pace.ts`: how often anything may draw (see below).
 - **`icons.ts`**: the icons, drawn with the Footers' crayon (`footers/crayon/`), and the tab's mark, flat, since at
   sixteen pixels the grain is only noise.

@@ -414,6 +414,15 @@
   .assembly-host { display: block; min-width: 0; }
   .assembly-host > div { aspect-ratio: 16 / 9; }
 
+  /* Cabinet: four of its openings cut into this page's own paper, words left and openings right after Assembly
+     (cabinet/cabinet/card.js). */
+  .cabinet-show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(1.75rem, 4vw, 3rem); padding: clamp(3rem, 6vw, 4.5rem) var(--margin); }
+  @media (min-width: 64rem) { .cabinet-show { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); } }
+  .cabinet-host { display: block; min-width: 0; text-decoration: none; }
+  .cabinet-host:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
+  .cabinet-host > [data-cabinet-card]:empty { aspect-ratio: 16 / 9.4; }
+  @media (max-width: 40rem) { .cabinet-host > [data-cabinet-card]:empty { aspect-ratio: 1 / 1.62; } }
+
   /* Moments: a compact single-row rotating preview card alternating card-left / text-right after Cut, wearing this
      page's own paper and ink while cycling slot-by-slot through all twenty controls by day and by night (moments/moments/card.js). */
   .moments-show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(1.75rem, 4vw, 3rem); padding: clamp(3rem, 6vw, 4.5rem) var(--margin); }
@@ -627,6 +636,15 @@
           <div class="take"><a class="link" href="assembly/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/assembly">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/assembly">Skill</a></div>
         </div>
         <a class="assembly-host" href="assembly/" aria-label="Open Assembly"><div data-assembly aria-hidden="true"></div></a>
+      </article>
+
+      <article class="work cabinet-show" aria-labelledby="cabinet">
+        <div class="piece-text">
+          <h2 id="cabinet"><span>Cabinet</span></h2>
+          <p>Openings cut into one sheet of paper, and something in each to take hold of: a jewel beetle that lets out its wings, beads that fall and knock, a map that opens in one pull, a match to strike, a screen of pins, a painted top.</p>
+          <div class="take"><a class="link" href="cabinet/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/cabinet">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/living-cabinet">Skill</a></div>
+        </div>
+        <a class="cabinet-host" href="cabinet/" aria-label="Open Cabinet"><div data-cabinet-card aria-hidden="true"></div></a>
       </article>
 
       <div class="lineup">
@@ -894,6 +912,15 @@
     whenNear(host, async () => {
       const { mount } = await import("./assembly/show.js");
       mount(host);
+    });
+  }
+
+  // Cabinet: makes its openings, in one WebGL2 context of their own, only as the reader approaches them.
+  {
+    const host = document.querySelector("[data-cabinet-card]");
+    whenNear(host, async () => {
+      const [, { mountCard }] = await Promise.all([loadStyle("cabinet/cabinet/card.css"), import("./cabinet/cabinet/card.js")]);
+      mountCard(host);
     });
   }
 

@@ -23,8 +23,9 @@ dist/
 *.mkv
 *.onnx
 
-# Visual references for new work, kept local
+# Visual references and extraction scratch for new work, kept local
 .references/
+tmp/
 
 # Secrets
 .env
