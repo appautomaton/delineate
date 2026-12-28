@@ -1,78 +1,96 @@
-// Where the line goes. It leaves the opening's call, passes every work in that work's own medium, crosses the row, and
-// ends as a rule under the last title, in one piece. Everything is measured from the works themselves, so it follows
-// whatever size and shape they are laid out in: beside their words, or stacked, when it keeps to the margins.
+// Where the line goes. It leaves the opening's call, passes every work in that work's own medium, and ends as a rule under
+// the last title, in one piece. Everything is measured from the works themselves, so it follows whatever size and shape
+// they are laid out in: beside their words, or stacked, when it keeps to the margins.
 //
-// The row slides under a page that scrolls, so the line is laid in three legs: down the page, along the row, and home.
-// They meet at the row's top and bottom edges. Those lie at the window's own edges for as long as the row slides, so
-// nobody sees two legs part.
+// The large works come first, each with a way round it of its own. The small ones stand in rows, and the line reads them
+// as a page is read: across the top of each work from left to right, down the right-hand margin, and back over the bare
+// paper to the start of the next row.
 
+import type { Box } from "../place.ts";
 import { Path, type Walk } from "./path.ts";
 import type { Stretch } from "./ribbon.ts";
 
-export type Box = { x: number; y: number; r: number; b: number; w: number; h: number };
+/** A row of small works, from the top of what is in it to the bottom, words and all. */
+export type Row = { top: number; bottom: number; works: readonly { name: string; box: Box }[] };
 
 export type Places = {
   width: number;
   margin: number; // the page's own, at each side
   stacked: boolean; // whether the works lie under their words, as wide as the page
-  row: Box;
-  // The row's strip as the line meets it: how far down it the works start, how tall it is, how far left it has slid by the
-  // time the row lets go, and the spans its works take. Null where the strip is swiped, which would clip the line.
-  strip: { top: number; h: number; slid: number; works: readonly { x: number; r: number }[] } | null;
   call: Box;
   cut: Box;
   moments: Box;
   mesh: Box;
   assembly: Box;
   cabinet: Box;
+  rows: readonly Row[];
   garden: Box; // the words of its title
 };
 
-export type Leg = { walk: Walk; stretches: Stretch[] };
-export type Route = { down: Leg; along: Leg | null; home: Leg };
+/** Where the line first comes up to a work, and how far along it that is. */
+export type Touch = { name: string; s: number; x: number; y: number };
+export type Route = { walk: Walk; stretches: Stretch[]; touches: Touch[] };
 
 const grown = (o: Box, d: number): Box => ({ x: o.x - d, y: o.y - d, r: o.r + d, b: o.b + d, w: o.w + 2 * d, h: o.h + 2 * d });
-// A stretch that carries on over the end of its leg runs on by this much, so that it does not die away there.
-const ON = 200;
-// How far the line keeps from the top of the window along the row, clear of the bar.
-const BAR = 80;
+// How near the line comes to a work before it has reached it, in px.
+const NEAR = 40;
+
+// Each small work has its stretch of the line in its own medium: Patch is sewn, Zoom engraved, Characters set in letters,
+// Collage cut from stamp paper, Portraits drawn, and Monoline in leaf.
+const HANDS: Record<string, Stretch["hand"]> = { patch: "thread", zoom: "burin", characters: "letters", collage: "paper", portraits: "crayon", monoline: "stem" };
+// Letters would hang upside down on the way back, and folded paper lies flat on its work: these end where the work does.
+const STOPS = new Set<Stretch["hand"]>(["letters", "paper"]);
+// How many times the paper folds across its work.
+const FOLDS = 5;
 
 export function route(places: Places): Route {
-  const { width, margin, stacked, row, strip, garden } = places;
+  const { width, margin, stacked, rows, garden } = places;
   const v = width / 100;
   const inset = margin * 0.45;
   const sheet = grown(places.assembly, stacked ? inset : 18);
-  const lane = { left: stacked ? margin - inset : sheet.x, right: Math.min(32, inset) };
-  const rule = garden.b + 3;
-  // Along the row it runs midway between the bar and the works where there is not room to clear both.
-  const y = strip ? Math.max(Math.min(BAR, strip.top - 20), strip.top - 46) : 0;
-  const meet = {
-    top: Math.max(row.y, Math.min(places.cabinet.b - 24, strip ? row.y + y - 44 : row.y)),
-    bottom: Math.min(row.b, rule - 90),
-  };
-  const start = down(places, sheet, meet.top);
+  const lane = { left: stacked ? margin - inset : sheet.x, right: width - margin + Math.min(32, inset) };
+  const rise = stacked ? 13 : 24; // how far over a small work the line passes
 
-  if (!strip) {
-    return { down: start, along: null, home: home(new Path(lane.left, meet.top).line(lane.left, meet.bottom), garden, v, 160) };
+  const path = new Path(places.call.r + 5, places.call.b + 2);
+  // Beads are as wide as a narrow margin: where the first small work lies under its words, they end above those.
+  const first = rows[0].works[0].box.y - rise - 70;
+  down(path, places, sheet, stacked ? Math.min(first, rows[0].top - 44) : first);
+  const strung = along(path, rows, lane, rise, garden.b - 60);
+  home(path, garden, v);
+
+  const walk = path.walk();
+  const { burin, thread, glass, crayon, beads } = walk.marks;
+  const hands: Stretch[] = [
+    { hand: "crayon", from: 0, to: burin },
+    { hand: "burin", from: burin, to: thread },
+    { hand: "thread", from: thread, to: glass },
+    { hand: "glass", from: glass, to: crayon },
+    { hand: "crayon", from: crayon, to: beads },
+    { hand: "beads", from: beads, to: walk.length },
+  ];
+  for (const { hand, mark, folds } of strung) {
+    const from = walk.marks[mark];
+    hands.at(-1)!.to = from;
+    hands.push({ hand, from, to: walk.length, stitched: hand === "thread", ...(folds && { folds: folds.map((f) => walk.marks[f]) }) });
   }
-  const { works } = strip;
-  const last = works.at(-1)!.r;
-  return {
-    down: start,
-    along: along(works, { x: lane.left, y: meet.top - row.y }, { x: last + lane.right, y: strip.h - (row.b - meet.bottom) }, y),
-    // It sets out a little early: the row's edge falls between pixels, and would show as a gap.
-    home: home(new Path(row.x + last + lane.right - strip.slid, meet.bottom - 3), garden, v),
-  };
+
+  const { cut, moments, mesh, assembly, cabinet } = places;
+  const works = [...Object.entries({ cut, moments, mesh, assembly, cabinet }).map(([name, box]) => ({ name, box })), ...rows.flatMap((row) => row.works)];
+  const touches = works.map(({ name, box }): Touch => {
+    const o = grown(box, NEAR);
+    const { s, x, y } = walk.steps.find((p) => p.x > o.x && p.x < o.r && p.y > o.y && p.y < o.b) ?? walk.steps.at(-1)!;
+    return { name, s, x, y };
+  });
+  return { walk, stretches: hands, touches: touches.sort((a, b) => a.s - b.s) };
 }
 
-// Down the page: crayon, a graver round the film, a thread the tiles hang from, blown glass, crayon again round the sheet,
-// and beads along the openings of the cabinet, let down at the left to the row.
-function down({ width, stacked, margin, ...works }: Places, sheet: Box, end: number): Leg {
+// Down the large works: crayon, a graver round the film, a thread the tiles hang from, blown glass, crayon again round the
+// sheet, and beads along the openings of the cabinet, let down at the left as far as `end`.
+function down(path: Path, { width, stacked, margin, ...works }: Places, sheet: Box, end: number): void {
   const { call, moments } = works;
   const v = width / 100;
   const inset = margin * 0.45;
   const [cut, mesh] = [grown(works.cut, stacked ? inset : 14), grown(works.mesh, stacked ? inset : 16)];
-  const path = new Path(call.r + 5, call.b + 2);
 
   // The way to the film's corner, and round it.
   if (stacked) {
@@ -135,69 +153,64 @@ function down({ width, stacked, margin, ...works }: Places, sheet: Box, end: num
       .corners([[cabinet.x, cabinet.y], [cabinet.x, cabinet.y + cabinet.h * 0.7]], 34)
       .curve(cabinet.x, cabinet.y + cabinet.h * 0.98, sheet.x, cabinet.y + cabinet.h * 0.72, sheet.x, end);
   }
-
-  const walk = path.walk();
-  const { burin, thread, glass, crayon, beads } = walk.marks;
-  return {
-    walk,
-    stretches: [
-      { hand: "crayon", from: 0, to: burin },
-      { hand: "burin", from: burin, to: thread },
-      { hand: "thread", from: thread, to: glass },
-      { hand: "glass", from: glass, to: crayon },
-      { hand: "crayon", from: crayon, to: beads },
-      { hand: "beads", from: beads, to: walk.length + ON },
-    ],
-  };
 }
 
-// From wherever `path` has come to, to end as a rule under the last title. The beads may run on into it, by `strung` px.
-function home(path: Path, garden: Box, v: number, strung = 0): Leg {
+// Along the rows. Each hand takes over in the bare paper before its work, and where the last work of a row has a hand that
+// goes no further, the crayon takes the line back. Returns who draws from which mark on.
+function along(path: Path, rows: readonly Row[], lane: { left: number; right: number }, rise: number, end: number): { hand: Stretch["hand"]; mark: string; folds?: string[] }[] {
+  const strung: { hand: Stretch["hand"]; mark: string; folds?: string[] }[] = [];
+  const turn = 36; // of a row's first work, given to the corner
+  rows.forEach(({ bottom, works }, r) => {
+    works.forEach(({ name, box }, i) => {
+      const y = box.y - rise;
+      const hand = HANDS[name];
+      const x = i ? box.x : box.x + turn;
+      if (i) {
+        // Down between the two, to where the next one stands.
+        const before = works[i - 1].box;
+        const [middle, high] = [(before.r + box.x) / 2, before.y - rise];
+        path.corners([[middle, high], [middle, (high + y) / 2]], Math.min(26, (box.x - before.r) / 2)).mark(name).corners([[middle, y], [x, y]], Math.min(26, (box.x - before.r) / 2));
+      } else if (!r && path.at[1] < y - 100) path.mark(name).corners([[lane.left, y], [x, y]], 26);
+      else path.corners([[lane.left, y], [x, y]], 26).mark(name);
+      const w = box.r - x;
+      const folds: string[] = [];
+      if (hand === "paper") {
+        for (let k = 1; k <= FOLDS; k++) {
+          path.line(x + (w * k) / FOLDS, y);
+          if (k < FOLDS) {
+            folds.push(`${name} fold ${k}`);
+            path.mark(folds.at(-1)!);
+          }
+        }
+      } else path.curve(x + w * 0.33, y - 4, x + w * 0.66, y + 4, box.r, y);
+      strung.push({ hand, mark: name, ...(folds.length && { folds }) });
+      if (i === works.length - 1 && STOPS.has(hand)) {
+        path.mark(`${name} done`);
+        strung.push({ hand: "crayon", mark: `${name} done` });
+      }
+    });
+
+    // Down the right-hand margin; and back over the bare paper in one long stroke, as a pen is brought back to begin a line.
+    const next = rows[r + 1];
+    const y = path.at[1];
+    if (next) {
+      const { left, right } = lane;
+      const gap = next.top - bottom;
+      const from = Math.max(works.at(-1)!.box.b + 8, bottom - 40);
+      const to = bottom + gap * (next.works[0].box.y > next.top + 40 ? 0.85 : 0.62);
+      path.corners([[right, y], [right, from]], 26).curve(right, from + gap * 0.6, left, bottom + gap * 0.22, left, to);
+    } else {
+      path.corners([[lane.right, y], [lane.right, Math.min(end, bottom)]], 26).mark("home");
+      strung.push({ hand: "crayon", mark: "home" });
+    }
+  });
+  return strung;
+}
+
+// From wherever `path` has come to, to end as a rule under the last title.
+function home(path: Path, garden: Box, v: number): void {
   const [middle, half, y] = [garden.x + garden.w / 2, garden.w / 2 + 20, garden.b + 3];
   const [x, from] = path.at;
-  const side = x > middle ? half : -half;
-  const near = middle + side;
-  const walk = path
-    .curve(x, from + (y - from) * 0.8, near + (x - near) * 0.5, y - 0.6 * v, near, y)
-    .curve(middle + side * 0.3, y - 3, middle - side * 0.4, y + 3, middle - side, y)
-    .walk();
-  const drawn: Stretch = { hand: "crayon", from: strung || -ON, to: walk.length };
-  return { walk, stretches: strung ? [{ hand: "beads", from: -ON, to: strung }, drawn] : [drawn] };
-}
-
-// Each work in the row has its stretch of the line in its own medium: Patch is sewn, Zoom engraved, Characters set in
-// letters, Collage cut from stamp paper, Portraits drawn, and Monoline in leaf.
-const ALONG: Stretch["hand"][] = ["thread", "burin", "letters", "paper", "crayon", "stem"];
-// How many times the paper folds across its work.
-const FOLDS = 5;
-
-// Along the row, `y` px below its top: in down the left-hand side, over the `works`, and out down the right.
-function along(works: readonly { x: number; r: number }[], from: { x: number; y: number }, to: { x: number; y: number }, y: number): Leg {
-  const turn = 36; // of the first and last work, given to the corners
-  const path = new Path(from.x, from.y).corners([[from.x, y], [works[0].x + turn, y]], 26);
-  const hands = works.map((_, i) => ALONG[i % ALONG.length]);
-  works.forEach((work, i) => {
-    const x = i ? work.x : work.x + turn;
-    const r = i < works.length - 1 ? work.r : work.r - turn;
-    const w = r - x;
-    if (i) path.line((works[i - 1].r + x) / 2, y).mark(`${i}`).line(x, y);
-    else path.mark("0");
-    if (hands[i] === "paper") {
-      for (let k = 1; k <= FOLDS; k++) {
-        path.line(x + (w * k) / FOLDS, y);
-        if (k < FOLDS) path.mark(`fold ${k}`);
-      }
-    } else path.curve(x + w * 0.33, y - 4, x + w * 0.66, y + 4, r, y);
-  });
-  const walk = path.mark("out").corners([[to.x, y], [to.x, to.y]], 26).walk();
-  const { marks, length } = walk;
-  const folds = Object.entries(marks).flatMap(([name, s]) => (name.startsWith("fold") ? [s] : []));
-  return {
-    walk,
-    stretches: [
-      { hand: "beads", from: -ON, to: marks["0"] },
-      ...hands.map((hand, i) => ({ hand, from: marks[i], to: marks[i + 1] ?? marks.out, stitched: hand === "thread", ...(hand === "paper" && { folds }) })),
-      { hand: "crayon", from: marks.out, to: length + ON },
-    ],
-  };
+  const near = middle + half;
+  path.curve(x, from + (y - from) * 0.8, near + (x - near) * 0.5, y - 0.6 * v, near, y).curve(middle + half * 0.3, y - 3, middle - half * 0.4, y + 3, middle - half, y);
 }

@@ -126,5 +126,5 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
   - `04 Backlit Vessels` spans full height on the right in `#070A10` obsidian with a clean empty top-right
     corner, auto-scrolls vertically every `2.6 s`, pauses on hover, and snaps
     labels sharp (`wght 560`, `filter: none`) at center lock.
-  - Off-screen tiles burn `0` `gl.drawArrays` calls; `.mesh-show` on `site/dist/index.html` and
+  - Off-screen tiles burn `0` `gl.drawArrays` calls; `.mesh-host` on `site/dist/index.html` and
     `site/dist/mesh/card.jpg` render cleanly.

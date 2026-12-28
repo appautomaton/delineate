@@ -43,7 +43,7 @@ own, gliding on by one when left alone), grounded by one frameless bare-ground c
   picture: a disc of blur away from the middle, an open shutter while they glide, and the spread light over it all as
   with a mist filter.
 - `renderer.ts`: `MeshRenderer(canvas, options?)` (aliased as `LumenRenderer`) supporting selective per-plate
-  program & FBO compilation (1 shader per bento tile on `mesh/`; all 4 plates in 1 context on `.mesh-show`),
+  program & FBO compilation (1 shader per bento tile on `mesh/`; all 4 plates in 1 context on `.mesh-host`),
   top-left CSS `Viewport` scissoring, rounded-corner masking, and clean disposal.
 - `physics.ts`: closed-form analytical damped harmonic oscillator (`Spring`, clamped to `dt <= 50 ms`) and
   `VelocityTracker` driving nonlinear scroll-velocity surge (`ω = 14, ζ = 0.34`), shape morph overshoot,
@@ -56,7 +56,8 @@ own, gliding on by one when left alone), grounded by one frameless bare-ground c
   `IntersectionObserver` GPU culling (`0%` off-screen draws), vessel names that thin out of focus,
   drawn `.plume-rule` rules, bare-ground colophon controls synced to `delineate-theme`, and deep-link query params (`?plate=`,
   `?light=`, `?palette=`, `?shape=`, `?still`).
-- `card.ts` & `card.css`: the four-window landing-page preview card (`.mesh-show`), sharing ONE WebGL2 canvas
+- `card.ts` & `card.css`: the four-window landing-page preview card (`.mesh-host`), filling the height the page gives it, slowing to a stop while another
+  work has the reader (`rest()`), and giving its context back in `destroy()`, sharing ONE WebGL2 canvas
   across a `4 × 1` desktop (`2 × 2` narrow) grid on delineate's `--paper`/`--ink` tokens (`01`–`04` tabular
   numerals and names), syncing hovered slots to `mesh/?plate=<plate>`, caching
   rects strictly inside `ResizeObserver`, drawing at 60 fps (24 while the page scrolls), and sleeping completely

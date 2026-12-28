@@ -1,12 +1,12 @@
-// Moments as a compact single-row rotating preview card for delineate's landing page:
-// three live slots in one horizontal row cycle one slot at a time through all twenty nonlinear
-// controls on the host page's own paper and ink; clicking the card opens the full playable sheet.
+// Moments as a preview card for delineate's landing page: six live slots, three to a row, go one slot at a
+// time through all twenty nonlinear controls on the host page's own paper and ink; clicking the card opens
+// the full playable sheet.
 
 import type { TileInstance, TileSpec } from "./tile.ts";
 import { TILES } from "./tiles/index.ts";
 
-const SLOTS = 3;
-const SWAP_INTERVAL_MS = 2700;
+const SLOTS = 6;
+const SWAP_INTERVAL_MS = 2200;
 const EXIT_MS = 230;
 // What answers the reader is drawn at 60 a second, or on every refresh where the page asks for it (site/live/pace.ts).
 const interactiveMs = (): number => (document.documentElement.dataset.pace === "full" ? 0 : 1000 / 60);
@@ -30,7 +30,7 @@ type Slot = {
   awake: boolean;
 };
 
-export function mountCard(host: HTMLElement): { destroy(): void } {
+export function mountCard(host: HTMLElement): { touch(): void; rest(on: boolean): void; destroy(): void } {
   const calm = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const readTheme = (): "night" | "day" => (document.documentElement.dataset.theme === "night" ? "night" : "day");
 
@@ -65,6 +65,9 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
   let elapsed = 0;
   let visible = false;
   let swapTimer = 0;
+  // How fast the showing runs: down to nothing while the page has it rest, and up again after.
+  let resting = false;
+  let run = 1;
   let nextTileCursor = SLOTS;
   let nextSlotCursor = 0;
   const slots: Slot[] = [];
@@ -183,11 +186,15 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
     elapsed += dt;
+    run += ((resting ? 0 : 1) - run) * (1 - Math.exp(-dt * 2.6));
+    const shown = dt * run;
 
     let stillAwake = false;
     for (const s of slots) {
-      s.demoTime += dt;
-      s.instance.demo(s.demoTime, dt);
+      if (!resting || run > 0.01) {
+        s.demoTime += shown;
+        s.instance.demo(s.demoTime, shown);
+      }
       if (s.awake) {
         s.awake = false;
         if (s.instance.step(dt, elapsed)) s.awake = true;
@@ -196,7 +203,7 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
     }
     anyAwake = stillAwake;
 
-    rafId = requestAnimationFrame(frame);
+    if (!resting || run > 0.01 || anyAwake) rafId = requestAnimationFrame(frame);
   };
 
   const startLoop = () => {
@@ -206,7 +213,7 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
       nextDue = 0;
       rafId = requestAnimationFrame(frame);
     }
-    if (!swapTimer && isRunning()) {
+    if (!swapTimer && !resting && isRunning()) {
       swapTimer = window.setInterval(rotateOne, SWAP_INTERVAL_MS);
     }
   };
@@ -248,6 +255,18 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
   });
 
   return {
+    // It hangs from the line, and swings a little as that is let down on it.
+    touch() {
+      if (!calm) for (const s of slots) s.el.classList.add("is-hung");
+    },
+    rest(on) {
+      resting = on;
+      if (on && swapTimer) {
+        clearInterval(swapTimer);
+        swapTimer = 0;
+      }
+      startLoop();
+    },
     destroy() {
       stopLoop();
       for (const id of pendingTimeouts) clearTimeout(id);

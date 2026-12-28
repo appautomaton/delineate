@@ -26,7 +26,7 @@ export type Options = {
   shown?: (layer: string) => boolean;
 };
 
-export function mount(host: HTMLElement, { caption, seed = 1 + Math.floor(Math.random() * 1e6), shown }: Options = {}): { redraw(): void } {
+export function mount(host: HTMLElement, { caption, seed = 1 + Math.floor(Math.random() * 1e6), shown }: Options = {}): { redraw(): void; rest(on: boolean): void } {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   host.classList.add("ml");
   const canvas = document.createElement("canvas"), c = canvas.getContext("2d")!;
@@ -87,7 +87,7 @@ export function mount(host: HTMLElement, { caption, seed = 1 + Math.floor(Math.r
       if (still) show(() => draw(c, s, Infinity, options));
     }
   })();
-  return { redraw: () => paint() };
+  return { redraw: () => paint(), rest: clock.rest };
 }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -98,10 +98,10 @@ const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
  */
 function pacer(host: HTMLElement) {
   const SLACK = 3.5;
-  let seen = false, raf = 0, last = 0, due = 0;
+  let seen = false, resting = false, raf = 0, last = 0, due = 0;
   let playing: { t: number; ms: number; frame: (t: number) => void; done: () => void } | null = null;
   let waiting: { left: number; since: number; timer: number; done: () => void } | null = null;
-  const on = () => seen && !document.hidden;
+  const on = () => seen && !resting && !document.hidden;
 
   const tick = (now: number) => {
     raf = 0;
@@ -141,6 +141,8 @@ function pacer(host: HTMLElement) {
   document.addEventListener("visibilitychange", change);
 
   return {
+    /** Stops its time where it is, or lets it run on. */
+    rest: (on: boolean) => { resting = on; change(); },
     /** Plays `frame` from 0 to ms; `cut` ends it where it is. */
     play: (ms: number, frame: (t: number) => void, cut?: Promise<void>) => new Promise<void>((done) => {
       playing = { t: 0, ms, frame, done };

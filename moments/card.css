@@ -1,5 +1,5 @@
-/* Moments compact single-row preview card: wears delineate's own --paper and --ink tokens,
-   keeps one sleek 3×1 horizontal strip across desktop and mobile, and rotates controls slot-by-slot. */
+/* Moments' preview card: wears delineate's own --paper and --ink tokens, lays six controls out three to a row at
+   every width, and changes them slot by slot. */
 
 .moments-host {
   display: block;
@@ -102,7 +102,7 @@
   --m-sheen: color-mix(in srgb, var(--mc-ink) 10%, transparent);
 }
 
-/* Always one sleek horizontal row of 3 live tiles */
+/* Two rows of three live tiles, at every width */
 .mc-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -140,6 +140,34 @@
 .mc-stage {
   cursor: inherit;
 }
+
+/* On delineate's page the line lies along the tray's upper edge and the tiles hang from it: as it is let down on them
+   they swing, one after another, and hang still. */
+.mc-slot.is-hung {
+  transform-origin: 50% -14px;
+  animation: mc-hang 1.7s cubic-bezier(0.3, 0.1, 0.4, 1) both;
+}
+.mc-slot.is-hung:nth-child(2) { animation-delay: 160ms; }
+.mc-slot.is-hung:nth-child(3) { animation-delay: 320ms; }
+/* The lower row hangs from the upper, and follows it. */
+.mc-slot.is-hung:nth-child(4) { animation-delay: 220ms; }
+.mc-slot.is-hung:nth-child(5) { animation-delay: 380ms; }
+.mc-slot.is-hung:nth-child(6) { animation-delay: 540ms; }
+
+@keyframes mc-hang {
+  0%, 12% { transform: none; }
+  28% { transform: translateY(3px) rotate(1.7deg); }
+  46% { transform: rotate(-1.15deg); }
+  64% { transform: rotate(0.6deg); }
+  82% { transform: rotate(-0.22deg); }
+  100% { transform: none; }
+}
+
+/* There the tray takes the height the page gives it, and the tiles fill it. */
+.moments-host .mc-tray { height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
+.moments-host :is(.mc-strip, .mc-row, .mc-slot) { height: 100%; }
+.moments-host .mc-row { grid-auto-rows: minmax(0, 1fr); }
+.moments-host .mc-tile { height: 100%; aspect-ratio: auto; }
 
 @media (max-width: 520px) {
   .mc-tile .moment-mat { display: none; }

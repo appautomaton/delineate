@@ -235,11 +235,10 @@
   /* Portraits: the planes of one portrait, stacked in register. Crossing the screen, one number, --apart, opens
      them as an exploded view: the stack tips back and turns, each plane lifts off the one behind it on its own
      depth, and a sheet of paper shows behind each, so the planes read as leaves of tracing paper; past the
-     middle they close into the picture again. It runs on the row's timeline, which holds however the row is laid,
-     opening once the portrait has developed. --apart is declared on the stage, as low as it can be. */
+     middle they close into the picture again. --apart is declared on the stage, as low as it can be. */
   @property --apart { syntax: "<number>"; inherits: true; initial-value: 0; }
   .stage { --h: clamp(20rem, 60svh, 36rem); --gap: calc(var(--h) * .055); position: relative; height: var(--h); display: grid; place-items: center; perspective: 90rem; perspective-origin: 50% 35%; }
-  .tilt { position: relative; width: min(100%, calc(var(--h) * .82)); aspect-ratio: 1; transform-style: preserve-3d; transition: transform .6s var(--settle); }
+  .tilt { position: relative; width: min(100%, var(--h)); aspect-ratio: 1; transform-style: preserve-3d; transition: transform .6s var(--settle); }
   .stage .stack, .stage .plane { position: absolute; inset: 0; transform-style: preserve-3d; }
   .stage .stack { transform: rotateX(calc(var(--apart) * 52deg)) rotateZ(calc(var(--apart) * -26deg)) scale(calc(1 - var(--apart) * .18)); }
   .stage .plane { transform: translateZ(calc((var(--i) - (var(--n) - 1) / 2) * var(--apart) * var(--gap))); }
@@ -252,18 +251,16 @@
     mask-composite: intersect; }
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
-      .stage { animation: explode linear both; animation-timeline: --row; animation-range: cover 0% cover 100%; }
-      @keyframes explode { 0%, 30% { --apart: 0; } 47%, 54% { --apart: 1; } 70%, 100% { --apart: 0; } }
+      .stage { animation: explode linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+      @keyframes explode { 0%, 36% { --apart: 0; } 50%, 58% { --apart: 1; } 74%, 100% { --apart: 0; } }
     }
   }
 
   /* Cut: a film of twenty seconds, drawn as it plays, in the place its still holds; the page's line cuts the edge of the
      plate round it. Until Play is pressed there is only the still, with the controls' own strip along its foot; then
      cut/embed.js is fetched and lays the film and its controls (cut/bar.css) over it. */
-  .cut-show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(1.75rem, 4vw, 3.25rem); padding: clamp(3.5rem, 7vw, 5.5rem) var(--margin) clamp(3rem, 6vw, 4.5rem); }
-  @media (min-width: 64rem) { .cut-show { grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr); } }
-  .cut-stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #060606; color: #EFE9DF; }
-  .cut-stage img { display: block; width: 100%; height: 100%; }
+  .cut-stage { position: relative; overflow: hidden; background: #060606; color: #EFE9DF; }
+  .cut-stage img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .cut-play { position: absolute; inset: 0; width: 100%; padding: 2.5rem clamp(1rem, 2.2vw, 1.9rem) clamp(.7rem, 1.5vw, 1.2rem); border: 0; cursor: pointer; color: inherit;
     display: flex; align-items: flex-end; gap: 1.25rem; font: 500 .875rem/1 var(--sans); background: linear-gradient(to top, rgb(6 6 6 / .7), rgb(6 6 6 / 0) 30%); }
   .cut-play span { padding: .55rem 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; text-decoration-color: transparent; transition: text-decoration-color .2s ease; }
@@ -279,7 +276,7 @@
   /* Garden: what the garden is for, a frame of plants growing in round the words. The bed's edges fade into the
      paper, so the plants rise out of the ground instead of standing on a line. */
   .bed {
-    position: relative; height: clamp(30rem, 78svh, 44rem); margin: clamp(2rem, 5vw, 4rem) 0 clamp(1rem, 3vw, 2rem);
+    position: relative; height: clamp(30rem, 78svh, 44rem);
     container-type: size; contain: layout paint; display: grid; place-items: center; text-align: center;
     mask-image: linear-gradient(transparent, #000 2rem, #000 calc(100% - 5rem), transparent);
   }
@@ -299,137 +296,82 @@
   }
 
   /* Characters, soon: a picture made of letters, shown working. */
-  .field { position: relative; height: clamp(18rem, 46svh, 28rem); --leaf: #4E6B3B; }
+  .field { position: relative; height: 100%; --leaf: #4E6B3B; }
   :root[data-theme="night"] .field { --leaf: #A9C48E; }
   .field canvas { position: absolute; inset: 0; width: 100%; height: 100%; mask-image: radial-gradient(closest-side, #000 62%, transparent); }
 
-  /* The row of works: one row, never wrapped, each piece above its words, presented by the scroll. Where the
-     whole row fits the width, the works stand side by side and develop in turn as the row comes up the screen,
-     left to right, a beat apart: a veil of the page's paper lifts as each settles from a little larger and lower.
-     Where it does not (the page decides, from how many works there are and how wide each must be: .is-run), the
-     section pins for a screen and scrolling down carries the row sideways through it: each work develops as it
-     slides in, a hairline grows with the way travelled, and the portrait opens once the row has arrived. The words
-     rise into place once, as the row arrives. For a visitor who asks for less motion, or where scroll timelines
-     are unknown, the fitted row stands still and the run is a strip to swipe, snapping from work to work. */
-  .lineup { --fit: 24rem; --art: clamp(16rem, 25vw, 24rem); --gutter: clamp(2rem, 3.5vw, 3.5rem); --card: min(78vw, 24rem); padding: clamp(3rem, 6vw, 4.5rem) 0; view-timeline: --row block; }
-  .lineup-track { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gutter); padding-inline: var(--margin); }
-  .lineup-along { display: none; }
+  /* The works. They keep one measure down the whole sheet: a large work is sixteen by nine beside its words, left and
+     right in turn; the small ones stand in pairs, exactly as high (--art), over theirs, the second of each a step
+     lower; and between any two lies the same breath of bare paper (--beat). On a screen too narrow for words beside
+     a work, the works stack, each under its words, at heights within a third of one another. */
+  #work { --beat: clamp(6rem, 16svh, 11rem); --beside: clamp(1.75rem, 4vw, 3rem); --art: 78vw; --step: 0rem;
+    display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--beat); padding: var(--beat) var(--margin) clamp(1rem, 3vw, 2rem); }
+  .show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--beside); }
+  .show > [data-work] { display: block; min-width: 0; aspect-ratio: 16 / 9; }
+  .show > a { text-decoration: none; color: inherit; }
+  .show > a > div { height: 100%; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--beat); }
+  .pair > .work { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: clamp(1.25rem, 2.5vw, 2rem); }
+  .work-art { position: relative; height: var(--art); }
+  /* A link to a work brings the work into view, not only its name. */
+  .work h2 { scroll-margin-top: 6rem; }
+  .bed h2 { scroll-margin-top: 36svh; }
+  .work-art .stage { --h: var(--art); }
+  .bed { margin-inline: calc(-1 * var(--margin)); }
+  @media (max-width: 39.99rem) {
+    .show > :is(.moments-host, .assembly-host) { aspect-ratio: 4 / 3; }
+    .show > .mesh-host { aspect-ratio: 1; }
+    .show > .cabinet-host { aspect-ratio: 1 / 1.12; }
+  }
+  @media (min-width: 40rem) {
+    #work { --art: calc((100vw - 2 * var(--margin) - 4.4vw) * 5 / 12); --step: clamp(3rem, 11svh, 7rem); }
+    .pair { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(2rem, 4.4vw, 4rem); }
+    .pair--turned { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+    .pair > .work:last-child { padding-top: var(--step); }
+    .pair .piece-text { order: 2; }
+    .pair h2 { scroll-margin-top: calc(var(--art) + 9rem); }
+  }
+  @media (min-width: 64rem) {
+    #work { --art: calc((100vw - 2 * var(--margin) - var(--beside)) * 1.8 / 2.8 * 9 / 16); }
+    .show { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); }
+    .show--turned { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+    .show--turned .piece-text { order: 2; }
+    .show h2 { scroll-margin-top: calc(var(--art) / 2 + 3rem); }
+  }
+
+  /* Until the line comes up to a work it is a faint print on the paper (.awaits); there it soaks in, outward from the
+     place the line touched (--at), once (.met). site/live/works.ts says when; without the line every work is simply
+     there. The mask is a hand's breadth larger than the work, for its shadow, and hangs over its edge. */
+  @property --soak { syntax: "<number>"; inherits: false; initial-value: 1; }
+  :is(.awaits, .met) {
+    --over: 5rem;
+    -webkit-mask: radial-gradient(circle farthest-corner at calc(var(--ax, 50%) + var(--over)) calc(var(--ay, 0px) + var(--over)), #000 calc(var(--soak) * 145% - 45%), rgb(0 0 0 / .1) calc(var(--soak) * 145%)) calc(-1 * var(--over)) calc(-1 * var(--over)) / calc(100% + 2 * var(--over)) calc(100% + 2 * var(--over)) no-repeat no-clip;
+    mask: radial-gradient(circle farthest-corner at calc(var(--ax, 50%) + var(--over)) calc(var(--ay, 0px) + var(--over)), #000 calc(var(--soak) * 145% - 45%), rgb(0 0 0 / .1) calc(var(--soak) * 145%)) calc(-1 * var(--over)) calc(-1 * var(--over)) / calc(100% + 2 * var(--over)) calc(100% + 2 * var(--over)) no-repeat no-clip;
+  }
+  .awaits { --soak: 0; }
+  .awaits:focus-within { --soak: 1; }
+  .met { animation: soak 1.7s cubic-bezier(.3, .1, .25, 1) both; }
+  @keyframes soak { from { --soak: 0; } }
+
   /* The line (site/live/line) lies over the page. Its canvas follows the reader and is taller than the window, so it is
-     kept inside a sheet the size of the page, or it would make the page longer. Along the row it runs above the works,
-     where it shows the way travelled better than the hairline does. The pen is seen over everything but the bar. */
+     kept inside a sheet the size of the page, or it would make the page longer. The pen is seen over everything but the
+     bar. */
   body { position: relative; }
   #line-sheet { position: absolute; inset: 0; z-index: 3; overflow: clip; pointer-events: none; }
   #line { position: absolute; left: 0; top: 0; }
-  #rail, #tail { position: absolute; left: 0; z-index: 2; pointer-events: none; }
-  :is(#rail, #tail)[hidden] { display: none; }
   #pen { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .3s ease; --wax: var(--ink); }
   #pen.on { opacity: 1; }
   #pen svg { position: absolute; left: 0; bottom: 0; width: 84px; height: 84px; overflow: visible; filter: drop-shadow(5px 8px 5px rgb(20 18 14 / .22));
     opacity: 0; scale: .7; transform-origin: 0 100%; transition: opacity .2s ease, scale .35s var(--settle); }
   #pen svg.on { opacity: 1; scale: 1; }
   @media (max-width: 40rem) { #pen svg { width: 56px; height: 56px; } }
-  .has-line .lineup-along { visibility: hidden; }
-  .lineup.is-run { --art: clamp(11rem, min(60vw, 100svh - 26rem), 21rem); }
-  .lineup.is-run .lineup-track {
-    grid-auto-columns: var(--card);
-    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--margin);
-    scrollbar-width: none; scroll-marker-group: after;
-  }
-  .lineup.is-run .work { scroll-snap-align: start; }
-  .lineup.is-run .lineup-track::scroll-marker-group { display: flex; justify-content: center; gap: .75rem; padding-top: 1.75rem; }
-  .lineup.is-run .work::scroll-marker { content: "" / attr(data-name); width: .5rem; height: .5rem; border-radius: 50%; background: color-mix(in srgb, var(--ink) 22%, transparent); }
-  .lineup.is-run .work::scroll-marker:target-current { background: var(--ink); }
-  .work { display: grid; align-content: start; gap: clamp(1.25rem, 2.5vw, 2rem); }
-  .work-art { position: relative; height: var(--art); }
-  .work-art .field { height: 100%; }
-  .work-art .stage { --h: var(--art); }
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      .work-art { animation: develop linear both; animation-timeline: --row; animation-range: entry calc(var(--i) * 10%) cover calc(38% + var(--i) * 7%); }
-      .work-art::after { content: ""; position: absolute; inset: -2px; background: var(--paper); pointer-events: none;
-        animation: veil linear both; animation-timeline: --row; animation-range: entry calc(var(--i) * 10%) cover calc(38% + var(--i) * 7%); }
-      @keyframes develop { from { scale: 1.08; translate: 0 2.5rem; } }
-      @keyframes veil { from { opacity: .96; } to { opacity: 0; } }
-    }
-  }
-  /* The pinned run: the section is as tall as a screen, the row's overflow and a hold. Over the first, scrolling
-     moves the row exactly its own width less the screen's, so the last work lands a margin from the right edge;
-     over the hold the row rests and the portrait opens and closes, before the section lets go. Nothing here counts
-     the works: the page sets --n to however many there are, and each develops in its own share of the travel.
-     The row sits centred in a screen-tall frame, which leaves the screen empty above and below it as the section
-     comes and goes; the page measures that emptiness (--blank) and the section's neighbours close over it, seen
-     through the frame, which only the row itself answers a touch in. In a low window the row sits lower than the
-     middle (--lower), so that the line above it clears the bar. */
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      .lineup.is-run { --travel: calc(var(--n) * var(--card) + (var(--n) - 1) * var(--gutter) + 2 * var(--margin) - 100vw); --hold: 80svh; height: calc(100svh + var(--travel) + var(--hold)); padding: 0;
-        margin-block: calc(-1 * var(--blank, 0px)); position: relative; pointer-events: none; }
-      .lineup.is-run :is(.lineup-track, .lineup-along) { pointer-events: auto; }
-      .lineup.is-run .lineup-frame { position: sticky; top: 0; height: 100svh; padding-top: calc(2 * var(--lower, 0px)); overflow: clip; container-type: inline-size; display: grid; align-content: center; }
-      .lineup.is-run .lineup-track { overflow: visible; scroll-snap-type: none; scroll-marker-group: none; width: max-content;
-        animation: pan linear both; animation-timeline: --row; animation-range: contain 0px contain var(--travel); }
-      @keyframes pan { to { translate: calc(100cqw - 100%) 0; } }
-      .lineup.is-run .lineup-along { display: block; position: relative; height: 1px; margin: 2.25rem var(--margin) 0; background: color-mix(in srgb, var(--ink) 16%, transparent); }
-      .lineup.is-run .lineup-along::after { content: ""; position: absolute; inset: 0; background: var(--ink); transform-origin: 0 50%;
-        animation: along linear both; animation-timeline: --row; animation-range: contain 0% contain 100%; }
-      @keyframes along { from { scale: 0 1; } }
-      /* The first is on screen as the row arrives; each after it develops over its own share of the travel. */
-      .lineup.is-run .work { --k: calc(sibling-index() - 2); }
-      .lineup.is-run .work .work-art, .lineup.is-run .work .work-art::after {
-        animation-range: contain calc(var(--travel) * (var(--k) / (var(--n) - 1) + .05)) contain calc(var(--travel) * ((var(--k) + 1) / (var(--n) - 1) - .05)); }
-      .lineup.is-run .work:first-child .work-art, .lineup.is-run .work:first-child .work-art::after { animation-range: entry 40% contain 0%; }
-      .lineup.is-run .stage { animation-name: explode-run; animation-range: contain var(--travel) contain 100%; }
-      @keyframes explode-run { 0%, 6% { --apart: 0; } 40%, 62% { --apart: 1; } 96%, 100% { --apart: 0; } }
-    }
-  }
-  /* Assembly: the work beside a sheet on which a few hands build a miniature of its page, again and again
-     (assembly/show.js), alternating to sheet-left / text-right after Mesh Gradient. The sheet keeps this page's
-     paper, ink and crayons, so it keeps the light. */
-  .assembly-show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(1.75rem, 4vw, 3rem); padding: clamp(3rem, 6vw, 4.5rem) var(--margin); }
-  @media (min-width: 64rem) {
-    .assembly-show { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
-    .assembly-show .piece-text { order: 2; }
-    .assembly-show .assembly-host { order: 1; }
-  }
-  .assembly-host { display: block; min-width: 0; }
-  .assembly-host > div { aspect-ratio: 16 / 9; }
 
-  /* Cabinet: four of its openings cut into this page's own paper, words left and openings right after Assembly
-     (cabinet/cabinet/card.js). */
-  .cabinet-show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(1.75rem, 4vw, 3rem); padding: clamp(3rem, 6vw, 4.5rem) var(--margin); }
-  @media (min-width: 64rem) { .cabinet-show { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); } }
-  .cabinet-host { display: block; min-width: 0; text-decoration: none; }
   .cabinet-host:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
-  .cabinet-host > [data-cabinet-card]:empty { aspect-ratio: 16 / 9.4; }
-  @media (max-width: 40rem) { .cabinet-host > [data-cabinet-card]:empty { aspect-ratio: 1 / 1.62; } }
-
-  /* Moments: a compact single-row rotating preview card alternating card-left / text-right after Cut, wearing this
-     page's own paper and ink while cycling slot-by-slot through all twenty controls by day and by night (moments/moments/card.js). */
-  .moments-show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(1.75rem, 4vw, 3rem); padding: clamp(3rem, 6vw, 4.5rem) var(--margin); }
-  @media (min-width: 64rem) {
-    .moments-show { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
-    .moments-show .piece-text { order: 2; }
-    .moments-show .moments-host { order: 1; }
-  }
-  .moments-host { display: block; min-width: 0; text-decoration: none; border-radius: 20px; }
-  .moments-host > [data-moments-card]:empty {
-    aspect-ratio: 3 / 1.1; border-radius: 20px;
-    background: color-mix(in srgb, var(--ink) 3.2%, var(--paper));
+  /* The trays of Moments and Mesh Gradient, until their cards are in them (moments/card.css, mesh/card.css). */
+  :is(.moments-host, .mesh-host) { border-radius: 20px; }
+  :is([data-moments-card], [data-mesh-card]):empty {
+    border-radius: 20px; background: color-mix(in srgb, var(--ink) 3.2%, var(--paper));
     border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
-  }
-
-  /* Mesh Gradient: four live optical mesh studies sharing one WebGL2 canvas on this page's warm paper or
-     night slate, alternating back to text-left / card-right after Moments (mesh/mesh/card.js). */
-  .mesh-show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(1.75rem, 4vw, 3rem); padding: clamp(3rem, 6vw, 4.5rem) var(--margin); }
-  @media (min-width: 64rem) { .mesh-show { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); } }
-  .mesh-host { display: block; min-width: 0; text-decoration: none; border-radius: 20px; }
-  .mesh-host > [data-mesh-card]:empty {
-    aspect-ratio: 16 / 5.75; border-radius: 20px;
-    background: color-mix(in srgb, var(--ink) 3.2%, var(--paper));
-    border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
-  }
-  @media (max-width: 35rem) {
-    .mesh-host > [data-mesh-card]:empty { aspect-ratio: 1 / 1.18; }
   }
 
   /* Patch: one dealt embroidered badge resting at a slight angle on this page's paper, peeling to <svg> under the pointer. */
@@ -527,6 +469,10 @@
   @media (max-width: 639px) {
     .site-footer .sitemap { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.25rem; }
     .site-footer .footer-body { padding-bottom: calc(var(--land) * .58 + 84px); }
+    /* The world's switch belongs to Footers, and stands under its words, over the world it changes. */
+    .site-footer .footer-top { grid-template-areas: "brand" "nav" "sign" "view"; row-gap: 4.5rem; }
+    .site-footer .footer-view { margin-top: -2.5rem; }
+    .site-footer { --orb-y: calc(var(--pad-top) + 27rem); } /* clear of the links, beside the longest list */
   }
 
   /* The light, page-wide, from a crayon sun or moon floating at the corner; it docks away when the footer's own
@@ -575,114 +521,110 @@
     </section>
 
     <div id="work">
-      <article class="work cut-show" aria-labelledby="cut">
+      <article class="work show" aria-labelledby="cut">
         <div class="piece-text">
           <h2 id="cut"><span>Cut</span></h2>
           <p>Now that everyone can build a SaaS, what is worth making? A film of twenty seconds, drawn live in WebGL2 and cut to its own techno: a million windows go to noise, one light is left, and it moves when you do.</p>
           <div class="take"><a class="link" href="cut/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/cut">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/kinetic-cut">Skill</a></div>
         </div>
-        <div class="cut-stage" data-cut-stage>
+        <div class="cut-stage" data-work="cut" data-cut-stage>
           <img src="cut/cut/still/street-1080.webp" srcset="cut/cut/still/street-720.webp 720w, cut/cut/still/street-1080.webp 1080w, cut/cut/still/street-1440.webp 1440w, cut/cut/still/street-2160.webp 2160w" sizes="(min-width: 64rem) 60vw, 94vw" width="1080" height="608" loading="lazy" decoding="async" alt="A street of windows at night, hundreds of them, each a different product in its own colours, mirrored in black water.">
           <button class="cut-play" type="button" data-cut-play aria-label="Play Cut, with sound: twenty seconds"><span>Play with sound</span><i></i><span>0:20</span></button>
         </div>
       </article>
 
-      <article class="work moments-show" aria-labelledby="moments">
+      <article class="work show show--turned" aria-labelledby="moments">
         <div class="piece-text">
           <h2 id="moments"><span>Moments</span></h2>
           <p>Twenty monochrome controls driven by nonlinear spring, surface tension, gravity, and fluid slosh rather than flat easing. Open the sheet to touch, drag, pluck, or hear them all.</p>
           <div class="take"><a class="link" href="moments/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/moments">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/ui-moments">Skill</a></div>
         </div>
-        <a class="moments-host" href="moments/" aria-label="Open Moments"><div data-moments-card aria-hidden="true"></div></a>
+        <a class="moments-host" data-work="moments" href="moments/" aria-label="Open Moments"><div data-moments-card aria-hidden="true"></div></a>
       </article>
 
-      <article class="work mesh-show" aria-labelledby="mesh">
+      <article class="work show" aria-labelledby="mesh">
         <div class="piece-text">
           <h2 id="mesh"><span>Mesh Gradient</span></h2>
           <p>Four studies in how colour moves through a medium: a frosted ring with one sharp rim, warm plumes rising into clean paper, cut glass standing in the light it throws, and backlit glass vessels smearing as they slide.</p>
           <div class="take"><a class="link" href="mesh/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/mesh">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/optical-mesh">Skill</a></div>
         </div>
-        <a class="mesh-host" href="mesh/" aria-label="Open Mesh Gradient"><div data-mesh-card aria-hidden="true"></div></a>
+        <a class="mesh-host" data-work="mesh" href="mesh/" aria-label="Open Mesh Gradient"><div data-mesh-card aria-hidden="true"></div></a>
       </article>
 
-      <article class="work assembly-show" aria-labelledby="assembly">
+      <article class="work show show--turned" aria-labelledby="assembly">
         <div class="piece-text">
           <h2 id="assembly"><span>Assembly</span></h2>
           <p>A page made in front of you by a crew of hands that move the way people do: guides pulled down, frames dragged out, words typed key by key, and crayon laid stroke by stroke.</p>
           <div class="take"><a class="link" href="assembly/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/assembly">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/assembly">Skill</a></div>
         </div>
-        <a class="assembly-host" href="assembly/" aria-label="Open Assembly"><div data-assembly aria-hidden="true"></div></a>
+        <a class="assembly-host" data-work="assembly" href="assembly/" aria-label="Open Assembly"><div data-assembly aria-hidden="true"></div></a>
       </article>
 
-      <article class="work cabinet-show" aria-labelledby="cabinet">
+      <article class="work show" aria-labelledby="cabinet">
         <div class="piece-text">
           <h2 id="cabinet"><span>Cabinet</span></h2>
           <p>Openings cut into one sheet of paper, and something in each to take hold of: a jewel beetle that lets out its wings, beads that fall and knock, a map that opens in one pull, a match to strike, a screen of pins, a painted top.</p>
           <div class="take"><a class="link" href="cabinet/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/cabinet">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/living-cabinet">Skill</a></div>
         </div>
-        <a class="cabinet-host" href="cabinet/" aria-label="Open Cabinet"><div data-cabinet-card aria-hidden="true"></div></a>
+        <a class="cabinet-host" data-work="cabinet" href="cabinet/" aria-label="Open Cabinet"><div data-cabinet-card aria-hidden="true"></div></a>
       </article>
 
-      <div class="lineup">
-        <div class="lineup-frame">
-          <div class="lineup-track">
-            <article class="work" style="--i: 0" data-name="Patch" aria-labelledby="patch">
-              <div class="work-art"><a class="patch-host" href="patch/" aria-label="Open Patch"><div data-patch-card aria-hidden="true"></div></a></div>
-              <div class="piece-text">
-                <h2 id="patch"><span>Patch</span></h2>
-                <p>Six embroidered patches stitched in WebGL2 from standalone vector blueprints—twill, wool felt, cotton duck, and ripstop, bound in Merrow thread. Sweep across one to peel the stitches back to the drawing.</p>
-                <div class="take"><a class="link" href="patch/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/patch">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/embroidered-micrographic">Skill</a></div>
-              </div>
-            </article>
-
-            <article class="work" style="--i: 1" data-name="Zoom" aria-labelledby="zoom">
-              <div class="work-art"><a class="zoom-host" href="zoom/" aria-label="Open Zoom"><div data-zoom-card aria-hidden="true"></div></a></div>
-              <div class="piece-text">
-                <h2 id="zoom"><span>Zoom</span></h2>
-                <p>A picture that never stops opening. Across a lake one window is lit; in the room a cup of tea is still warm; in the cup there is a sea. Six worlds, painted by code, each inside the last.</p>
-                <div class="take"><a class="link" href="zoom/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/zoom">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/infinite-zoom">Skill</a></div>
-              </div>
-            </article>
-
-            <article class="work" style="--i: 2" data-name="Characters" aria-labelledby="characters">
-              <div class="work-art"><div class="field" data-field aria-hidden="true"><canvas></canvas></div></div>
-              <div class="piece-text">
-                <h2 id="characters"><span>Characters</span></h2>
-                <p>A picture made of letters, gathering into shapes and letting go of them. From each edge inward they spell the name; at the heart, something grows.</p>
-                <div class="take"><a class="link" href="characters/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/characters">Source</a></div>
-              </div>
-            </article>
-
-            <article class="work" style="--i: 3" data-name="Collage" aria-labelledby="collage">
-              <div class="work-art"><a class="collage-card" href="collage/" aria-label="Open Collage"><div data-collage></div></a></div>
-              <div class="piece-text">
-                <h2 id="collage"><span>Collage</span></h2>
-                <p>One picture, drawn by many hands, laid down again and again among scraps of paper. Five sculptures from their museums’ scans, each a card that cuts from hand to hand on its own beat.</p>
-                <div class="take"><a class="link" href="collage/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/collage">Source</a></div>
-              </div>
-            </article>
-
-            <article class="work" style="--i: 4" data-name="Portraits" aria-labelledby="portraits">
-              <div class="work-art"><a class="stage" href="portraits/paprika-girl/" aria-label="Open Portraits">
-                <div class="tilt"><div class="stack" data-layers></div></div></a></div>
-              <div class="piece-text">
-                <h2 id="portraits"><span>Portraits</span></h2>
-                <p>Illustrated portraits redrawn in vector as planes, each at its own depth. Pull them apart and they keep moving.</p>
-                <div class="take"><a class="link" href="portraits/paprika-girl/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/portraits">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/layered-svg">Skill</a></div>
-              </div>
-            </article>
-
-            <article class="work" style="--i: 5" data-name="Monoline" aria-labelledby="monoline">
-              <div class="work-art"><div data-monoline role="button" tabindex="0" aria-label="Another vase"></div></div>
-              <div class="piece-text">
-                <h2 id="monoline"><span>Monoline</span></h2>
-                <p>Flowers from the Garden’s climates, cut and put in glass, drawn with one pen on three angles. Each vase grows in, stands a while, and gives way to the next, in another bottle, under another palette.</p>
-                <div class="take"><a class="link" href="https://github.com/appautomaton/delineate/tree/main/monoline">Source</a></div>
-              </div>
-            </article>
+      <div class="pair">
+        <article class="work" aria-labelledby="patch">
+          <div class="piece-text">
+            <h2 id="patch"><span>Patch</span></h2>
+            <p>Six embroidered patches stitched in WebGL2 from standalone vector blueprints—twill, wool felt, cotton duck, and ripstop, bound in Merrow thread. Sweep across one to peel the stitches back to the drawing.</p>
+            <div class="take"><a class="link" href="patch/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/patch">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/embroidered-micrographic">Skill</a></div>
           </div>
-          <div class="lineup-along" aria-hidden="true"></div>
-        </div>
+          <div class="work-art" data-work="patch"><a class="patch-host" href="patch/" aria-label="Open Patch"><div data-patch-card aria-hidden="true"></div></a></div>
+        </article>
+        <article class="work" aria-labelledby="zoom">
+          <div class="piece-text">
+            <h2 id="zoom"><span>Zoom</span></h2>
+            <p>A picture that never stops opening. Across a lake one window is lit; in the room a cup of tea is still warm; in the cup there is a sea. Six worlds, painted by code, each inside the last.</p>
+            <div class="take"><a class="link" href="zoom/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/zoom">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/infinite-zoom">Skill</a></div>
+          </div>
+          <div class="work-art" data-work="zoom"><a class="zoom-host" href="zoom/" aria-label="Open Zoom"><div data-zoom-card aria-hidden="true"></div></a></div>
+        </article>
+      </div>
+
+      <div class="pair pair--turned">
+        <article class="work" aria-labelledby="characters">
+          <div class="piece-text">
+            <h2 id="characters"><span>Characters</span></h2>
+            <p>A picture made of letters, gathering into shapes and letting go of them. From each edge inward they spell the name; at the heart, something grows.</p>
+            <div class="take"><a class="link" href="characters/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/characters">Source</a></div>
+          </div>
+          <div class="work-art" data-work="characters"><div class="field" data-field aria-hidden="true"><canvas></canvas></div></div>
+        </article>
+        <article class="work" aria-labelledby="collage">
+          <div class="piece-text">
+            <h2 id="collage"><span>Collage</span></h2>
+            <p>One picture, drawn by many hands, laid down again and again among scraps of paper. Five sculptures from their museums’ scans, each a card that cuts from hand to hand on its own beat.</p>
+            <div class="take"><a class="link" href="collage/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/collage">Source</a></div>
+          </div>
+          <div class="work-art" data-work="collage"><a class="collage-card" href="collage/" aria-label="Open Collage"><div data-collage></div></a></div>
+        </article>
+      </div>
+
+      <div class="pair pair--turned">
+        <article class="work" aria-labelledby="portraits">
+          <div class="piece-text">
+            <h2 id="portraits"><span>Portraits</span></h2>
+            <p>Illustrated portraits redrawn in vector as planes, each at its own depth. Pull them apart and they keep moving.</p>
+            <div class="take"><a class="link" href="portraits/paprika-girl/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/portraits">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/layered-svg">Skill</a></div>
+          </div>
+          <div class="work-art" data-work="portraits"><a class="stage" href="portraits/paprika-girl/" aria-label="Open Portraits">
+            <div class="tilt"><div class="stack" data-layers></div></div></a></div>
+        </article>
+        <article class="work" aria-labelledby="monoline">
+          <div class="piece-text">
+            <h2 id="monoline"><span>Monoline</span></h2>
+            <p>Flowers from the Garden’s climates, cut and put in glass, drawn with one pen on three angles. Each vase grows in, stands a while, and gives way to the next, in another bottle, under another palette.</p>
+            <div class="take"><a class="link" href="https://github.com/appautomaton/delineate/tree/main/monoline">Source</a></div>
+          </div>
+          <div class="work-art" data-work="monoline"><div data-monoline role="button" tabindex="0" aria-label="Another vase"></div></div>
+        </article>
       </div>
 
       <article class="bed garden" aria-labelledby="garden" data-bed>
@@ -701,6 +643,8 @@
 
 <template id="lines">{{MARK_LINES}}</template>
 <script type="module">
+  import { Works } from "./assets/live/site/live/works.js";
+
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Crayon drawings draw on when they come into view; once drawn, the stylesheet brings the grain up.
@@ -758,29 +702,17 @@
     document.head.append(link);
   })).get(href);
 
-  // Each is made once: when the reader comes near, or before that by `warm`, so that coming to it costs no frames.
-  const waiting = [];
-  const whenNear = (el, make, rootMargin = "45% 0px") => {
-    if (!el) return;
-    let made = null;
-    const go = () => { io.disconnect(); return (made ??= Promise.resolve(make()).catch(reportError)); };
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) go(); }, { rootMargin });
-    io.observe(el);
-    waiting.push(go);
-  };
   const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const idle = (timeout) => ("requestIdleCallback" in window ? new Promise((resolve) => requestIdleCallback(resolve, { timeout })) : pause(50));
   // Lets a frame go by between two heavy pieces of work.
   const turn = async () => { await idle(250); await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))); };
-  // Once the opening is drawn, makes the sections below one at a time, each in a moment when the reader is still.
-  const warm = async () => {
-    if (navigator.connection?.saveData) return;
-    for (const go of waiting) {
-      while (performance.now() - stirred < 450) await pause(120);
-      await idle(1500);
-      await go();
-    }
+  // Resolves once the reader has been still a while.
+  const still = async () => {
+    while (performance.now() - stirred < 450) await pause(120);
+    await idle(1500);
   };
+  // Who is awake, who rests, and who is made and let go as the reader comes and goes (site/live/works.ts).
+  const works = new Works(turn);
 
   // Both the headline and the bouquet lean with a fine pointer, coalesced into one animation frame and active only
   // while the opening screen is in view so moving the pointer further down the page never restyles the bouquet.
@@ -849,161 +781,124 @@
     });
   }
 
-  // Moments: loads its stylesheets and 20-control strip as the reader approaches section 2.
-  {
-    const host = document.querySelector("[data-moments-card]");
-    whenNear(host, async () => {
-      const [, , { mountCard }] = await Promise.all([
-        loadStyle("moments/moments/stage.css"),
-        loadStyle("moments/moments/card.css"),
-        import("./moments/moments/card.js"),
-      ]);
-      mountCard(host);
-    });
-  }
-
-  // Mesh Gradient: defers WebGL2 context creation, and shader compilation until approached.
-  {
-    const host = document.querySelector("[data-mesh-card]");
-    whenNear(host, async () => {
-      const [, { mountCard }] = await Promise.all([
-        loadStyle("mesh/mesh/card.css"),
-        import("./mesh/mesh/card.js"),
-      ]);
-      mountCard(host);
-    });
-  }
-
-  // Assembly: defers its simulated-hand engine, CSS, and miniature page markup until approached.
-  {
-    const host = document.querySelector("[data-assembly]");
-    whenNear(host, async () => {
-      const { mount } = await import("./assembly/show.js");
-      mount(host);
-    });
-  }
-
-  // Cabinet: makes its openings, in one WebGL2 context of their own, only as the reader approaches them.
-  {
-    const host = document.querySelector("[data-cabinet-card]");
-    whenNear(host, async () => {
-      const [, { mountCard }] = await Promise.all([loadStyle("cabinet/cabinet/card.css"), import("./cabinet/cabinet/card.js")]);
-      mountCard(host);
-    });
-  }
-
-  // The horizontal row of works (Patch, Zoom, Characters, Collage, Portraits, Monoline): all six wait until .lineup approaches.
-  {
-    const lineup = document.querySelector(".lineup");
-    whenNear(lineup, async () => {
-      // Patch: loads card styles and bakes one dealt embroidered badge into a 1x1 WebGL2 tile when near.
-      Promise.all([
-        loadStyle("patch/patch/card.css"),
-        import("./patch/patch/card.js"),
-      ]).then(([, { mountCard }]) => {
-        mountCard(document.querySelector("[data-patch-card]"));
-      });
-
-      await turn();
-      // Zoom: loads card styles and mounts the fall, small, when near; its worlds are painted off this thread.
-      Promise.all([
-        loadStyle("zoom/zoom/card.css"),
-        import("./zoom/zoom/card.js"),
-      ]).then(([, { mountCard }]) => {
-        mountCard(document.querySelector("[data-zoom-card]"));
-      });
-
-      await turn();
-      // Characters: loads NerdFont glyphs only when the row is near, then paints its glyph atlas once ready.
-      Promise.all([
-        loadStyle(NERD_FONT),
-        import("./characters/field.js"),
-      ]).then(async ([, { mount }]) => {
-        try { await document.fonts.load('400 16px "VictorMono NF Obl"'); } catch {}
-        mount(document.querySelector("[data-field] canvas"), { cell: 11, gather: 0.6 });
-      });
-
-      await turn();
-      // Collage: loads card styles and sculpture drawings only when near.
-      Promise.all([
-        loadStyle("collage/card.css"),
-        import("./collage/card.js"),
-        import("./collage/motifs.js"),
-      ]).then(([, { mountCard }, { GROUNDS, MOTIFS }]) => {
-        const pick = (list) => list[Math.floor(Math.random() * list.length)];
-        mountCard(document.querySelector("[data-collage]"), pick(Object.keys(MOTIFS)), { art: "collage/art", ground: pick(Object.keys(GROUNDS)) });
-      });
-
-      await turn();
-      // Portraits: one plane per layer of the portrait, back to front.
-      fetch("assets/portrait/layers.json").then((r) => r.json()).then((layers) => {
-        const stack = document.querySelector("[data-layers]");
-        stack.append(...layers.map((layer, i) => {
-          const plane = document.createElement("div");
-          plane.className = "plane";
-          plane.style.setProperty("--i", i);
-          plane.style.setProperty("--n", layers.length);
-          const img = new Image();
-          img.src = `assets/portrait/${layer.name}.webp`;
-          img.alt = "";
-          img.decoding = "async";
-          plane.append(img);
-          return plane;
-        }));
-      });
+  // The works. Each fetches what it is made of in a moment when the reader is still, or on approach if that comes first.
+  works.add("cut", { load: async () => () => {} });
+  works.add("moments", { load: async () => {
+    const [{ mountCard }] = await Promise.all([import("./moments/moments/card.js"), loadStyle("moments/moments/stage.css"), loadStyle("moments/moments/card.css")]);
+    return () => mountCard(document.querySelector("[data-moments-card]"));
+  } });
+  works.add("mesh", { gpu: true, load: async () => {
+    const [{ mountCard }] = await Promise.all([import("./mesh/mesh/card.js"), loadStyle("mesh/mesh/card.css")]);
+    return () => mountCard(document.querySelector("[data-mesh-card]"));
+  } });
+  works.add("assembly", { load: async () => {
+    const { mount } = await import("./assembly/show.js");
+    return () => mount(document.querySelector("[data-assembly]"));
+  } });
+  works.add("cabinet", { gpu: true, load: async () => {
+    const [{ mountCard }] = await Promise.all([import("./cabinet/cabinet/card.js"), loadStyle("cabinet/cabinet/card.css")]);
+    return () => mountCard(document.querySelector("[data-cabinet-card]"));
+  } });
+  // Patch keeps the badge it was dealt, and Zoom its place in the fall, when they are let go and made again.
+  let year;
+  works.add("patch", { gpu: true, load: async () => {
+    const [{ mountCard }] = await Promise.all([import("./patch/patch/card.js"), loadStyle("patch/patch/card.css")]);
+    return () => {
+      const card = mountCard(document.querySelector("[data-patch-card]"), { year });
+      year = card.year;
+      return card;
+    };
+  } });
+  let fallen;
+  works.add("zoom", { gpu: true, load: async () => {
+    const [{ mountCard }] = await Promise.all([import("./zoom/zoom/card.js"), loadStyle("zoom/zoom/card.css")]);
+    return async () => {
+      const card = await mountCard(document.querySelector("[data-zoom-card]"), fallen);
+      return { rest: card.rest, destroy() { fallen = card.destroy(); } };
+    };
+  } });
+  works.add("characters", { load: async () => {
+    const [{ mount }] = await Promise.all([import("./characters/field.js"), loadStyle(NERD_FONT)]);
+    try { await document.fonts.load('400 16px "VictorMono NF Obl"'); } catch {}
+    return () => mount(document.querySelector("[data-field] canvas"), { cell: 11, gather: 0.6 });
+  } });
+  works.add("collage", { load: async () => {
+    const [{ mountCard }, { GROUNDS, MOTIFS }] = await Promise.all([import("./collage/card.js"), import("./collage/motifs.js"), loadStyle("collage/card.css")]);
+    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    return () => mountCard(document.querySelector("[data-collage]"), pick(Object.keys(MOTIFS)), { art: "collage/art", ground: pick(Object.keys(GROUNDS)) });
+  } });
+  works.add("portraits", { still: true, load: async () => {
+    // One plane per layer of the portrait, back to front.
+    const layers = await (await fetch("assets/portrait/layers.json")).json();
+    return () => {
+      document.querySelector("[data-layers]").append(...layers.map((layer, i) => {
+        const plane = document.createElement("div");
+        plane.className = "plane";
+        plane.style.setProperty("--i", i);
+        plane.style.setProperty("--n", layers.length);
+        plane.append(Object.assign(new Image(), { src: `assets/portrait/${layer.name}.webp`, alt: "", decoding: "async" }));
+        return plane;
+      }));
       const stage = document.querySelector(".stage"), tilt = stage.querySelector(".tilt");
-      if (!calm && matchMedia("(pointer: fine)").matches) {
-        let tiltRaf = 0, dueTilt = 0, tx = 0, ty = 0;
-        const applyTilt = (now) => {
-          if (now + SLACK < dueTilt) { tiltRaf = requestAnimationFrame(applyTilt); return; }
-          dueTilt = Math.max(now, dueTilt) + step();
-          tiltRaf = 0;
-          tilt.style.transform = `rotateY(${tx.toFixed(2)}deg) rotateX(${ty.toFixed(2)}deg)`;
-        };
-        stage.addEventListener("pointermove", (e) => {
-          const r = stage.getBoundingClientRect();
-          tx = ((e.clientX - r.left) / r.width - .5) * 16;
-          ty = -((e.clientY - r.top) / r.height - .5) * 12;
-          if (!tiltRaf) tiltRaf = requestAnimationFrame(applyTilt);
-        });
-        stage.addEventListener("pointerleave", () => { if (tiltRaf) { cancelAnimationFrame(tiltRaf); tiltRaf = 0; } tilt.style.transform = ""; });
-      }
-
-      await turn();
-      // Monoline: loads card styles and procedural flower-in-glass engine when near.
-      Promise.all([loadStyle("monoline/card.css"), import("./monoline/show.js")]).then(([, { mount }]) => {
-        const card = document.querySelector("[data-monoline]");
-        mount(card);
-        card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); } });
+      if (calm || !matchMedia("(pointer: fine)").matches) return;
+      let tiltRaf = 0, dueTilt = 0, tx = 0, ty = 0;
+      const applyTilt = (now) => {
+        if (now + SLACK < dueTilt) { tiltRaf = requestAnimationFrame(applyTilt); return; }
+        dueTilt = Math.max(now, dueTilt) + step();
+        tiltRaf = 0;
+        tilt.style.transform = `rotateY(${tx.toFixed(2)}deg) rotateX(${ty.toFixed(2)}deg)`;
+      };
+      stage.addEventListener("pointermove", (e) => {
+        const r = stage.getBoundingClientRect();
+        tx = ((e.clientX - r.left) / r.width - .5) * 16;
+        ty = -((e.clientY - r.top) / r.height - .5) * 12;
+        if (!tiltRaf) tiltRaf = requestAnimationFrame(applyTilt);
       });
-    }, "50% 0px");
-  }
+      stage.addEventListener("pointerleave", () => { if (tiltRaf) { cancelAnimationFrame(tiltRaf); tiltRaf = 0; } tilt.style.transform = ""; });
+    };
+  } });
+  works.add("monoline", { load: async () => {
+    const [{ mount }] = await Promise.all([import("./monoline/show.js"), loadStyle("monoline/card.css")]);
+    return () => {
+      const card = document.querySelector("[data-monoline]");
+      card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); } });
+      return mount(card);
+    };
+  } });
+
+  // The Garden is made once, on approach or before.
+  const garden = { grow: null, made: null, make() { return (this.made ??= this.grow().catch(reportError)); } };
 
   // The opening: the bouquet draws itself while the headline is lettered in. Once it is done, the pen is ready to set out
   // from under the words, and the rest of the page is made ready while the reader looks. Where there is no WebGL2 there
   // is a still of the bouquet, and no line.
   {
-    const still = () => bouquet.classList.add("is-still");
+    const print = () => bouquet.classList.add("is-still");
     const typewriter = () => loadStyle(NERD_FONT).then(() => document.fonts.load('400 86px "VictorMono NF Obl"', "d3")).then(() => '"VictorMono NF Obl", ui-monospace, monospace');
     const line = async () => {
       const { mountLine } = await import("./assets/live/site/live/line/show.js");
-      mountLine(typewriter());
-      document.documentElement.classList.add("has-line");
+      works.begin();
+      mountLine(typewriter(), works.meet);
     };
     const open = async () => {
-      if (!bouquet.querySelector("canvas").getContext("webgl2", { antialias: true })) return still();
+      if (!bouquet.querySelector("canvas").getContext("webgl2", { antialias: true })) return print();
       try {
         const { mountBouquet } = await import("./assets/live/site/live/bouquet/show.js");
-        const { prepare } = await mountBouquet(bouquet, still);
+        const { prepare } = await mountBouquet(bouquet, print);
         await idle(500);
         prepare();
         await line();
       } catch (error) {
-        if (!bouquet.classList.contains("is-drawn")) still();
+        if (!bouquet.classList.contains("is-drawn")) print();
         reportError(error);
       }
     };
-    open().then(warm);
+    open().then(async () => {
+      if (navigator.connection?.saveData) return;
+      await works.warm(still);
+      await still();
+      await garden.make();
+    });
   }
 
   // Garden: deferred until the reader approaches the bottom of #work, with pre-baked O(1) limb prefix strings,
@@ -1024,7 +919,7 @@
     const pt = (px, py) => `${px.toFixed(1)} ${py.toFixed(1)}`;
     const bed = document.querySelector("[data-bed]");
 
-    whenNear(bed, async () => {
+    garden.grow = async () => {
       await Promise.all([
         loadStyle("assets/garden/tokens.css"),
         loadStyle("assets/garden/paint.css"),
@@ -1177,30 +1072,9 @@
         measureBed();
         grow(Math.round(shown * 300) / 300);
       }).observe(bed);
-    }, "65% 0px");
-  }
-
-  // The row of works (see .lineup in the styles): how many there are; whether they fit the width side by side, each
-  // at least --fit wide, or must run sideways through a pinned screen (.is-run); and, running, how much of its
-  // screen-tall frame the row leaves empty above and below, which the neighbours close over. Nothing counts on
-  // how many works there are: add one and the row makes room for it.
-  {
-    const lineup = document.querySelector(".lineup"), frame = lineup.querySelector(".lineup-frame"), track = lineup.querySelector(".lineup-track");
-    const px = (length) => parseFloat(length) * (length.trim().endsWith("rem") ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1);
-    const measure = () => {
-      const n = track.querySelectorAll(":scope > .work").length;
-      lineup.style.setProperty("--n", n);
-      const style = getComputedStyle(track);
-      const needs = n * px(getComputedStyle(lineup).getPropertyValue("--fit")) + (n - 1) * parseFloat(style.columnGap) + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-      lineup.classList.toggle("is-run", lineup.clientWidth < needs);
-      const content = [...frame.children].reduce((h, el) => h + el.getBoundingClientRect().height + parseFloat(getComputedStyle(el).marginTop), 0);
-      const blank = Math.max(0, (frame.clientHeight - content) / 2);
-      lineup.style.setProperty("--blank", `${blank}px`);
-      lineup.style.setProperty("--lower", `${Math.max(0, Math.min(112 - blank, blank - 8))}px`);
     };
-    const watch = new ResizeObserver(measure);
-    for (const el of [lineup, frame, ...frame.children]) watch.observe(el);
-    new MutationObserver(measure).observe(track, { childList: true });
+    const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) garden.make(); }, { rootMargin: "65% 0px" });
+    near.observe(bed);
   }
 
   // An underline draws itself again when a pointer comes to its link, and an icon when it changes. An icon only pointed

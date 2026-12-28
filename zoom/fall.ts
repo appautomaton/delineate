@@ -169,6 +169,16 @@ export class Fall {
   quick = 1;
   #quick = 1;
 
+  // How much of its own time runs: all of it, or, at rest, none. It comes to a stop, and sets off again, gently.
+  #run = 1;
+  #resting = false;
+
+  /** Has it come to rest where it is, still playing, or go on from there. */
+  set resting(on: boolean) {
+    this.#resting = on;
+    this.wake();
+  }
+
   play(on = !this.playing): void {
     this.playing = on;
     this.#push = 0;
@@ -230,7 +240,7 @@ export class Fall {
   }
 
   get moving(): boolean {
-    return this.playing || this.#push !== 0 || this.#held !== 0 || this.#to !== null || this.#night !== this.#toNight || this.#lean[0] !== this.#toLean[0] || this.#lean[1] !== this.#toLean[1];
+    return (this.playing && (!this.#resting || this.#run > 0)) || this.#push !== 0 || this.#held !== 0 || this.#to !== null || this.#night !== this.#toNight || this.#lean[0] !== this.#toLean[0] || this.#lean[1] !== this.#toLean[1];
   }
 
   wake = (): void => {
@@ -270,9 +280,11 @@ export class Fall {
     // The eye waits at the edge of a world that is not painted yet.
     const from = this.at;
     if (this.playing) {
-      this.time += dt;
+      const run = this.#run + ((this.#resting ? 0 : 1) - this.#run) * (1 - Math.exp(-2.6 * dt));
+      this.#run = this.#resting && run < 0.01 ? 0 : run;
+      this.time += dt * this.#run;
       this.#quick += (this.quick - this.#quick) * (1 - Math.exp(-3 * dt));
-      this.at += (this.#o.pace ?? PACE) * this.#quick * this.#breath() * dt;
+      this.at += (this.#o.pace ?? PACE) * this.#quick * this.#run * this.#breath() * dt;
     }
     this.at += (this.#push + this.#held) * dt;
     if (this.#to !== null) {

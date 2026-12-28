@@ -6,6 +6,7 @@
   position: relative;
   display: block;
   aspect-ratio: 16 / 9;
+  max-width: 100%;
   overflow: clip;
   border-radius: 10px;
   background: color-mix(in srgb, var(--paper) 72%, #fff);
@@ -15,6 +16,9 @@
   color: var(--ink);
   container-type: inline-size;
 }
+
+/* Where the page gives it a height it takes that. */
+.assembly-host > .assembly-stage { aspect-ratio: auto; height: 100%; }
 
 :root[data-theme="night"] .assembly-stage {
   background: color-mix(in srgb, var(--paper) 93%, #fff);

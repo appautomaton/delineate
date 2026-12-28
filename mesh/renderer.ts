@@ -310,6 +310,8 @@ export class MeshRenderer {
       this.#dropPlanes(this.#lantern);
     }
     gl.deleteVertexArray(this.#vao);
+    // A browser keeps only so many contexts; one that is merely dropped is not given back for a long while.
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 
   #ensureProgram(plate: PlateId): void {

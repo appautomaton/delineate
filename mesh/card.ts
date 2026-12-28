@@ -71,7 +71,7 @@ type CardSlot = {
   hover: Spring;
 };
 
-export function mountCard(host: HTMLElement): { destroy(): void } {
+export function mountCard(host: HTMLElement): { rest(on: boolean): void; destroy(): void } {
   const reducedMotion =
     typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const readTheme = (): Light => (document.documentElement.dataset.theme === "night" ? "night" : "day");
@@ -154,6 +154,9 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
   let lastNow = 0;
   let nextDue = 0;
   let elapsed = 0;
+  // How fast its own time runs: down to nothing while the page has it rest, and up again after.
+  let resting = false;
+  let run = 1;
   let hoveredIndex = -1;
   let destroyed = false;
 
@@ -268,7 +271,8 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
 
     const dt = clamp((now - lastNow) / 1000, 0.001, 0.05);
     lastNow = now;
-    if (!reducedMotion) elapsed += dt;
+    run += ((resting ? 0 : 1) - run) * (1 - Math.exp(-dt * 2.6));
+    if (!reducedMotion) elapsed += dt * run;
 
     let moving = false;
     if (nightSpring.step(dt)) moving = true;
@@ -280,7 +284,7 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
 
     render();
 
-    if (!reducedMotion || moving) {
+    if ((!reducedMotion && (!resting || run > 0.01)) || moving) {
       rafId = requestAnimationFrame(tick);
     }
   };
@@ -384,6 +388,10 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
   measure();
 
   return {
+    rest(on) {
+      resting = on;
+      startLoop();
+    },
     destroy() {
       destroyed = true;
       stopLoop();

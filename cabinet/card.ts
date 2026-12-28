@@ -7,7 +7,11 @@ import { map } from "./things/map.ts";
 import { match } from "./things/match.ts";
 import { strand } from "./things/strand.ts";
 
-export function mountCard(host: HTMLElement): { destroy(): void } {
+// How long each thing answers the line, and how long after the one before it, in ms.
+const GREETING = 1500;
+const APART = 420;
+
+export function mountCard(host: HTMLElement): { touch(): void; destroy(): void } {
   const wall = document.createElement("div");
   wall.className = "cabinet-wall";
   const places = [beetle, strand, map, match].map((spec): Place => {
@@ -24,7 +28,9 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
     const { offsetWidth: w, offsetHeight: h } = wall;
     return { x: w / 2 - el.offsetLeft, y: el.offsetTop + el.offsetHeight - h * 0.42, far: Math.max(700, w * 1.35) };
   }, { hands: false });
-  cabinet.open().catch((error: unknown) => {
+  const opened = cabinet.open();
+  const greetings = new Set<number>();
+  opened.catch((error: unknown) => {
     console.warn(error);
     for (const { spec, el } of places) {
       const image = new Image();
@@ -34,7 +40,23 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
     }
   });
   return {
+    // Each notices, one after another, as if a hand had passed over it.
+    touch() {
+      void opened.then(() => places.forEach(({ el }, i) => {
+        const opening = cabinet.openings.get(el);
+        const greet = (here: boolean, after: number) => greetings.add(window.setTimeout(() => {
+          if (!opening) return;
+          const { thing } = opening;
+          if (thing.greet) thing.greet(here);
+          else if (here) thing.nudge?.(1, 0);
+          cabinet.keeper.wake(opening);
+        }, after));
+        greet(true, 500 + i * APART);
+        greet(false, 500 + i * APART + GREETING);
+      }), () => {});
+    },
     destroy() {
+      for (const id of greetings) clearTimeout(id);
       cabinet.close();
       host.replaceChildren();
     },

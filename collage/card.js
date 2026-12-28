@@ -238,7 +238,7 @@ export function mountCard(root, id, { shots = SHOTS, art = "art", ground = "navy
   root.append(frame(), el("div", "title", m.title), el("div", "motto", motto), ...layers);
   layers.forEach(part);
 
-  let at = -1, timer = 0, due = 0, left = 0, playing = false, seen = false, held = false;
+  let at = -1, timer = 0, due = 0, left = 0, playing = false, seen = false, held = false, resting = false;
   const hold = (k) => shots[k].hold * tempo;
   function show(k) {
     if (at >= 0) layers[at].hidden = true;
@@ -260,7 +260,7 @@ export function mountCard(root, id, { shots = SHOTS, art = "art", ground = "navy
   }
   // The card plays while it is on screen and not held, and holds still for anyone who asks for less motion.
   function update() {
-    const play = seen && !held && !document.hidden && !calm.matches;
+    const play = seen && !held && !resting && !document.hidden && !calm.matches;
     if (play && !playing) wait(left || hold(at));
     if (!play && playing) {
       clearTimeout(timer);
@@ -285,6 +285,10 @@ export function mountCard(root, id, { shots = SHOTS, art = "art", ground = "navy
     calm.addEventListener("change", update, { signal });
   });
   return {
+    // Lays down the shot it is on once more, piece by piece.
+    touch() { if (at >= 0) show(at); },
+    // Stays on the shot it is on, or goes on from there.
+    rest(on) { resting = on; update(); },
     destroy() {
       off.abort();
       sight.disconnect();
