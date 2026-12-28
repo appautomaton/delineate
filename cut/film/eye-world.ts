@@ -49,7 +49,7 @@ void main() { vec3 d = way(vUv); if (length(vUv * 2. - 1.) > 1.) { c = vec4(0); 
   vec2 q = d.xy * 1.6 + vec2(uTime * .05, 0.); vec2 w = vec2(many(q + 3.), many(q + 19.)) - .5; float veil = many(q * vec2(1.2, 2.6) + w * 2.6 + vec2(0., uTime * .08) + 40.);
   vec3 sky = wheel(.10 + d.x * .30 - d.y * .22 + w.x * .9 + .5 * veil) * (.04 + .9 * smoothstep(.42, .80, veil));
   // The bright place is the slit of light of a while ago, tall and narrow, far round to the left.
-  float turn = atan(d.x, d.z), tall = asin(clamp(d.y, -1., 1.)); float key = smoothstep(.10, .075, abs(turn + 1.30)) * smoothstep(.58, .53, abs(tall + .22)), side = smoothstep(.78, 1., dot(d, normalize(vec3(.93, .12, .10))));
+  float turn = atan(d.x, d.z), tall = asin(clamp(d.y, -1., 1.)); float key = smoothstep(.108, .062, abs(turn + 1.30)) * smoothstep(.60, .46, abs(tall + .22)), side = .14 * smoothstep(.86, 1., dot(d, normalize(vec3(.96, .16, -.06))));
   sky = sky * (.45 + .9 * smoothstep(-.6, .7, d.y)) + key * uSlit * vec3(1., .95, .88) * 130. + side * (.15 + .85 * uSlit) * vec3(.30, .70, 1.6) * 3.2;
   c = vec4(sky * uLight * smoothstep(2.55, 1.9, acos(clamp(d.z, -1., 1.))), 1.); }`;
 

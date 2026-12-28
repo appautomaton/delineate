@@ -19,6 +19,8 @@ Read `cut/notes.md` first: it has the story, the timing sheet, where everything 
 - **The story is there with the sound off and the words gone.** A word stands only where a picture cannot say it.
 - **Rich where it is loud, one thing where it is quiet.** Many clean, saturated colours, or black with one light in it.
   Nothing is dimmed or greyed to hide weak work; if a picture is weak, its form or its light is at fault.
+- **Show only what you can make as well as the best thing in the picture.** The iris holds up at any size and drawn skin does
+  not, so the light ends before the lids do.
 - **Dark, and colour in it.** Light one thing and let the rest go black. A face, a wall or a room that is lit all over looks
   like a model of itself.
 - **delineate's mark keeps its shape** (`cut/film/mark-shape.ts`); only what it is made of may change.

@@ -62,6 +62,8 @@ void main() {
   vec3 t = refract(-lv, bulge, ${BENT.toFixed(5)}); vec2 flat_ = (l + t * ((PLANE + .2 - l.z) / t.z)).xy, dx = dFdx(flat_), dy = dFdy(flat_);
   vec3 out_ = vec3(0);
   vec2 lid = rims(vAt.x); float above = lid.x - vAt.y, below = vAt.y - lid.y; float shade = (1. - .94 * exp(-max(above, 0.) / 1.7)) * (1. - .72 * exp(-max(below, 0.) / .8)) * mix(1., .38, smoothstep(5.5, 11.5, abs(vAt.x)));
+  // The lids are never seen, only what they keep from the light: toward their rims all of it goes softly to black.
+  float dusk = pow(smoothstep(0., 1., clamp(above / 4.4, 0., 1.)), 1.15) * smoothstep(0., 1., clamp(below / 2.4, 0., 1.)); dusk = mix(dusk, 1., smoothstep(0., .5, uAlone));
 
   vec3 threads = vec3(0.), inside = vec3(0.);
   if (white < .999) { vec3 i = iris(l, t, dx, dy, clear); threads = i;
@@ -82,20 +84,21 @@ void main() {
   if (white > .001) {
     vec4 vein = texture(uVeins, l.xy / 26. + .5); float far = smoothstep(EDGE, 12., rad), cloudy = many(l.xy * .55 + 9.);
     vec3 body = mix(vec3(.90, .84, .79), vec3(.86, .66, .57), far * .6 + .30 * (cloudy - .4)); body = mix(vec3(.05, .07, .11), body, smoothstep(EDGE - .75, EDGE + .45, edge) * .88 + .12 * smoothstep(EDGE, EDGE + 2.4, edge));
-    body *= exp(-vein.r * vec3(.06, .40, .36)) * exp(-vein.g * vec3(.9, .8, .45) * .22);
+    body *= exp(-vein.r * vec3(.35, 2.6, 2.4)) * exp(-vein.g * vec3(1.2, 1.5, .9));
     vec3 light = texture(uOnPale, spot(uTurn * ball)).rgb;
     // Nobody's is white. It is a grey with blood under it, bright only where the lamp stands, and it is a ball: toward the
     // corners and under the lids it is as dark as the face.
     vec3 in_ = light * 1.05; float much = dot(in_, vec3(.3, .5, .2)) * shade * uPale, one = much / (1. + much); vec3 tint = mix(vec3(1.), in_ / max(max(in_.r, max(in_.g, in_.b)), 1e-4), .30);
     vec3 lit = body * tint * mix(vec3(.020, .018, .024), vec3(.60, .555, .52), pow(smoothstep(0., .95, one), 1.5)) * mix(.17, .004, smoothstep(5.6, 9.6, rad));
     // The iris is the lamp here. Its light goes into the wet white beside it, in its own colours, and is gone a few millimetres on.
-    float far2 = max(edge - EDGE, 0.); lit += body * uHalo * (exp(-far2 / .75) + .22 * exp(-far2 / 2.2)) * (.85 + .15 * sin(ang * 2. + 1.)) * mix(shade, 1., .15); out_ = mix(out_, lit, white); }
+    float far2 = max(edge - EDGE, 0.); lit *= exp(-far2 / 1.3) * .42; lit += body * uHalo * (.60 * exp(-far2 / .42) + .09 * exp(-far2 / 1.3)) * (.85 + .15 * sin(ang * 2. + 1.)) * mix(shade, 1., .15); out_ = mix(out_, lit, white); }
 
   // The shine: the world itself, in a wet mirror.
   vec3 dn = uTurn * n, bn = uTurn * ball; if (white < .999) out_ += min(seen(from(vAt, reflect(-v, dn)), 3.4 * smoothstep(EDGE - 1.5, EDGE - .5, rad)), uMost) * mirror(max(dot(dn, v), 0.)) * (1. - smoothstep(0., .45, white)) * uMirror;
   // On the dome the world is sharp. On the white it lies on a thicker film, and of the slit there is one soft bent light.
   vec3 near = from(vAt, reflect(-v, bn)); float f = mirror(max(dot(bn, v), 0.)), turn = atan(near.x, near.z) + 1.30, tall = asin(clamp(near.y, -1., 1.)) + .22, slit = exp(-turn * turn * 190.) * smoothstep(.62, .34, abs(tall)) * uSlit;
-  out_ += (min(min(seen(near, uBroken), 2.) * f * uMild, vec3(uMild)) * smoothstep(9.5, 6.5, rad) + vec3(1., .97, .92) * slit * .20 * smoothstep(9., 6.8, rad)) * white * uMirror;
+  out_ += (min(min(seen(near, uBroken), 2.) * f * uMild, vec3(uMild)) * smoothstep(7.4, 6.1, rad) + vec3(1., .97, .92) * slit * .05 * smoothstep(8., 6.4, rad)) * white * uMirror;
+  out_ *= dusk;
   if (uAlone > 0.) { // The rest of the eye goes into the dark, from the outside in, and its threads stay: a ring as round as a letter's.
     vec2 at = vAt.xy - uTurn[2].xy * SET; float in2 = RING - length(at);
     // And of the ring the mark's bracket stays.
@@ -216,14 +219,13 @@ async function grow(gl: WebGL2RenderingContext): Promise<Eye> {
       const [a, b] = [(s.x * Math.PI) / 180, (s.y * Math.PI) / 180], [ca, sa, cb, sb] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)];
       const turn = [ca, 0, -sa, -sa * sb, cb, -ca * sb, sa * cb, sb, ca * cb], [ax, ay] = s.aside ?? [0, 0];
       const lens = 1 / 0.11, away = 11 + (s.tall / 2) * lens;
-      // When it goes dark, the lids are the first.
-      const left = Math.max(0, 1 - (s.alone ?? 0) * 1.7) ** 2;
-      const set = (inward: boolean, lit = 1) => (p: ReturnType<typeof program>) => {
+      const set = (inward: boolean) => (p: ReturnType<typeof program>) => {
         gl.uniform3f(p.at("uGaze"), sa * cb, sb, ca * cb);
-        // The upper lid goes with the eye nearly all the way; the lower one gives a little.
-        gl.uniform2f(p.at("uLid"), (s.wide ?? 3.5) + 6 * (s.alone ?? 0) + 13 * sb * (sb > 0 ? 0.62 : 0.60), 5.22 + 5 * (s.alone ?? 0) - 13 * sb * (sb > 0 ? 0.30 : 0.42));
+        // The upper lid goes with the eye nearly all the way; the lower one gives a little. What it mirrors are the lids as
+        // they stand; the dark on the screen begins higher and lower, so that all of the iris comes out of it.
+        gl.uniform2f(p.at("uLid"), (s.wide ?? 3.5) + (inward ? 0 : 2.3) + 6 * (s.alone ?? 0) + 13 * sb * (sb > 0 ? 0.62 : 0.60), 5.22 + (inward ? 0 : 2.2) + 5 * (s.alone ?? 0) - 13 * sb * (sb > 0 ? 0.30 : 0.42));
         gl.uniform3f(p.at("uCam"), ax, ay, away); gl.uniform2f(p.at("uLens"), (lens * h) / w, lens); gl.uniform2f(p.at("uShift"), (2 * shift[0]) / w, (2 * shift[1]) / h);
-        gl.uniform1i(p.at("uInward"), inward ? 1 : 0); gl.uniform1i(p.at("uWorld"), 0); gl.uniform1f(p.at("uAmbient"), s.light * lit); gl.uniform1f(p.at("uLeft"), lit); gl.uniform1f(p.at("uTall"), inward ? WORLD / 2 : h / 2); gl.uniform1f(p.at("uOpen"), 1.7); gl.uniform1f(p.at("uGives"), (s.before === "flood" ? 0.095 : 0.055) * lit);
+        gl.uniform1i(p.at("uInward"), inward ? 1 : 0); gl.uniform1i(p.at("uWorld"), 0); gl.uniform1f(p.at("uAmbient"), s.light); gl.uniform1f(p.at("uTall"), WORLD / 2); gl.uniform1f(p.at("uGives"), s.before === "flood" ? 0.095 : 0.055);
         gl.uniformMatrix3fv(p.at("uTurn"), false, turn);
       };
       // What is before the eye changes little while the shutter is open, and what moves in it is drawn as it moves: once.
@@ -250,17 +252,14 @@ async function grow(gl: WebGL2RenderingContext): Promise<Eye> {
       gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, w, h);
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
       bind(0, world.texture);
-      around.draw(gl, set(false, left));
       seen.use(); set(false)(seen);
       [parts.relief, parts.own, parts.all, caught.texture, way.texture, veins.texture, pale.texture, ...said.map((x) => x.texture)].forEach((x, k) => bind(k + 1, x));
       ["uRelief", "uOwn", "uEvery", "uCaught", "uFrom", "uVeins", "uOnPale", "uMoves", "uWhen", "uYouDo"].forEach((n, k) => gl.uniform1i(seen.at(n), k + 1));
       gl.uniform2i(seen.at("uNet"), 120, 72);
-      gl.uniform1f(seen.at("uPupil"), s.pupil); gl.uniform1f(seen.at("uTime"), t / 24); gl.uniform1f(seen.at("uAll"), s.all); gl.uniform1f(seen.at("uWell"), s.well ?? 0); gl.uniform1f(seen.at("uDeep"), s.deep ?? 1); gl.uniform1f(seen.at("uBroken"), s.before === "flood" ? 4.6 : 4.2); gl.uniform1f(seen.at("uMild"), s.before === "flood" ? 0.25 : 0.20); gl.uniform1f(seen.at("uEven"), s.even ?? 0); gl.uniform1f(seen.at("uPale"), s.before === "flood" ? 4.5 : 5.2); gl.uniform1f(seen.at("uSlit"), s.before === "flood" ? 0 : (s.slit ?? 1)); gl.uniform1f(seen.at("uAlone"), s.alone ?? 0); gl.uniform3fv(seen.at("uHalo"), s.before === "flood" ? [0.05, 0.15, 0.17] : [0.17, 0.20, 0.66]); gl.uniform1f(seen.at("uPieced"), s.pieced ?? 0); gl.uniform1f(seen.at("uMost"), s.line ? 5 : 1e4); gl.uniform1f(seen.at("uMirror"), s.mirror ?? 1); gl.uniform1f(seen.at("uGain"), (s.before === "flood" ? 0.27 : 0.16 * (s.bright ?? 1) * 71 / (1 + 70 * (s.slit ?? 1))) / (1 + 0.03 * Math.abs(s.x)));
+      gl.uniform1f(seen.at("uPupil"), s.pupil); gl.uniform1f(seen.at("uTime"), t / 24); gl.uniform1f(seen.at("uAll"), s.all); gl.uniform1f(seen.at("uWell"), s.well ?? 0); gl.uniform1f(seen.at("uDeep"), s.deep ?? 1); gl.uniform1f(seen.at("uBroken"), s.before === "flood" ? 4.6 : 4.2); gl.uniform1f(seen.at("uMild"), s.before === "flood" ? 0.25 : 0.20); gl.uniform1f(seen.at("uEven"), s.even ?? 0); gl.uniform1f(seen.at("uPale"), s.before === "flood" ? 4.5 : 5.2); gl.uniform1f(seen.at("uSlit"), s.before === "flood" ? 0 : (s.slit ?? 1)); gl.uniform1f(seen.at("uAlone"), s.alone ?? 0); gl.uniform3fv(seen.at("uHalo"), s.before === "flood" ? [0.05, 0.15, 0.17] : [0.11, 0.12, 0.36]); gl.uniform1f(seen.at("uPieced"), s.pieced ?? 0); gl.uniform1f(seen.at("uMost"), s.line ? 5 : 1e4); gl.uniform1f(seen.at("uMirror"), s.mirror ?? 1); gl.uniform1f(seen.at("uGain"), (s.before === "flood" ? 0.27 : 0.16 * (s.bright ?? 1) * 71 / (1 + 70 * (s.slit ?? 1))) / (1 + 0.03 * Math.abs(s.x)));
       gl.uniform4f(seen.at("uSaid"), ...(s.said ?? [0, 0, 0, 0])); gl.uniform1fv(seen.at("uWide"), said.map((x) => x.aspect * x.ems)); gl.uniform1f(seen.at("uBreak"), parted); gl.uniform1f(seen.at("uWordEm"), 0.74); gl.uniform1f(seen.at("uBelow"), 2.2); gl.uniform2f(seen.at("uSlide"), ...slide);
       gl.drawArrays(gl.TRIANGLES, 0, 120 * 72 * 6);
       gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      around.tears(gl, set(false, left));
-      around.lashes(gl, set(false, left));
       if (s.line) {
         const { along, half, light, goes } = s.line;
         gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
