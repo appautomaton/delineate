@@ -10,7 +10,6 @@ export const PLATES = ["veil", "plume", "prism", "lantern"] as const;
 export type PlateId = (typeof PLATES)[number];
 
 export const VEIL_SHAPES = ["squircle", "circle", "reuleaux", "pentagon"] as const;
-export const PLUME_SHEETS = ["wash", "bloom", "emission"] as const;
 export const PRISM_SHAPES = ["spool", "dome", "diamond", "tetra"] as const;
 
 /** Optional selective-compilation options for MeshRenderer (per-tile multi-canvas efficiency). */
@@ -77,6 +76,8 @@ export type PlateFrame = {
   cornerRadius?: number;
   /** Optional active palette index (0 | 1 | 2). */
   paletteIndex?: number;
+  /** Plume: this picture is the only one there will be, so it must be finished. */
+  still?: boolean;
   /** Prism: how near each solid is to being the one that stands there, 0..1. Without it, from fromIndex to toIndex. */
   standing?: readonly number[];
   /** Prism: how much of each palette's glass it is made of, summing to 1. Without it, the one of paletteIndex. */
@@ -91,18 +92,6 @@ export type OpticalPalette = {
   night: [V3, V3, V3, V3, V3];
 };
 
-export const PLUME_LAYOUT = {
-  padX: 0.036,
-  padY: 0.052,
-  gapX: 0.024,
-  narrowBreakpoint: 640,
-  narrowPadX: 0.028,
-  narrowPadY: 0.085,
-  narrowGapX: 0.018,
-  maxSheetAspect: 0.72,
-  minSheetAspect: 0.44,
-} as const;
-
 export const LANTERN_LAYOUT = {
   heightRatioH: 0.46,
   heightRatioW: 0.40,
@@ -116,48 +105,10 @@ export const LANTERN_LAYOUT = {
 } as const;
 
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
-const clamp01 = (v: number): number => clamp(v, 0, 1);
 
 /** Returns true when the Lantern container is tall enough to stack vessels vertically. */
 export function isVerticalLantern(w: number, h: number): boolean {
   return h > w * 1.05;
-}
-
-/**
- * Deterministic 3-sheet triptych layout for Plate II (Plume) in CSS pixels (top-left origin).
- * Tight margins keep all three Swiss posters ~255-270px wide on span-8 desktop tiles so the
- * 2-column Swiss poster grid stays uncollapsed across desktop and tablet viewports.
- */
-export function getPlumeSheetRects(w: number, h: number): [Rect, Rect, Rect] {
-  const safeW = Math.max(1, w);
-  const safeH = Math.max(1, h);
-  const narrow = clamp01((PLUME_LAYOUT.narrowBreakpoint - safeW) / 240);
-
-  const padX = (PLUME_LAYOUT.padX + (PLUME_LAYOUT.narrowPadX - PLUME_LAYOUT.padX) * narrow) * safeW;
-  const padY = (PLUME_LAYOUT.padY + (PLUME_LAYOUT.narrowPadY - PLUME_LAYOUT.padY) * narrow) * safeH;
-  const gap = (PLUME_LAYOUT.gapX + (PLUME_LAYOUT.narrowGapX - PLUME_LAYOUT.gapX) * narrow) * safeW;
-
-  const availW = Math.max(3, safeW - padX * 2 - gap * 2);
-  const availH = Math.max(1, safeH - padY * 2);
-
-  let sheetW = availW / 3;
-  let sheetH = availH;
-
-  if (sheetW > sheetH * PLUME_LAYOUT.maxSheetAspect) {
-    sheetW = sheetH * PLUME_LAYOUT.maxSheetAspect;
-  } else if (sheetH > sheetW / PLUME_LAYOUT.minSheetAspect) {
-    sheetH = sheetW / PLUME_LAYOUT.minSheetAspect;
-  }
-
-  const totalW = sheetW * 3 + gap * 2;
-  const startX = (safeW - totalW) * 0.5;
-  const startY = (safeH - sheetH) * 0.5;
-
-  return [
-    { x: startX, y: startY, w: sheetW, h: sheetH },
-    { x: startX + sheetW + gap, y: startY, w: sheetW, h: sheetH },
-    { x: startX + (sheetW + gap) * 2, y: startY, w: sheetW, h: sheetH },
-  ];
 }
 
 /**

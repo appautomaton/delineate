@@ -236,6 +236,7 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
         compact: 1,
         cornerRadius: 13,
         paletteIndex: 0,
+        still: reducedMotion,
       };
 
       renderer.drawPlate(s.plate, frame, s.viewport);
@@ -305,7 +306,8 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
     for (let i = 0; i < slots.length; i++) {
       slots[i].el.classList.toggle("is-hot", i === idx);
       slots[i].hover.target = i === idx ? 1 : 0;
-      if (i !== idx) {
+      // The plume's pointer is a hand in its air: it goes from where it is, not back to the middle.
+      if (i !== idx && slots[i].plate !== "plume") {
         slots[i].px.target = 0.5;
         slots[i].py.target = 0.5;
       }
@@ -330,6 +332,10 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
       const vp = slots[i].viewport;
       if (x >= vp.x && x <= vp.x + vp.w && y >= vp.y && y <= vp.y + vp.h) {
         hit = i;
+        if (slots[i].plate === "plume" && slots[i].hover.x < 0.02) {
+          slots[i].px.snap((x - vp.x) / Math.max(1, vp.w));
+          slots[i].py.snap((y - vp.y) / Math.max(1, vp.h));
+        }
         slots[i].px.target = clamp((x - vp.x) / Math.max(1, vp.w), 0, 1);
         slots[i].py.target = clamp((y - vp.y) / Math.max(1, vp.h), 0, 1);
         break;

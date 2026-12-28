@@ -85,11 +85,6 @@ export function lerpPalette(
   ];
 }
 
-/** Formats an sRGB [0..1] triple as a CSS rgb() string. */
-export function css(rgb: V3): string {
-  return `rgb(${Math.round(clamp01(rgb[0]) * 255)} ${Math.round(clamp01(rgb[1]) * 255)} ${Math.round(clamp01(rgb[2]) * 255)})`;
-}
-
 const stops = (
   a: string,
   b: string,
@@ -106,20 +101,18 @@ const stops = (
 
 export const STAGE_TONES: Record<
   Light,
-  { bg: string; ink: string; ground: V3; plumeMatte: V3; lanternBg: V3 }
+  { bg: string; ink: string; ground: V3; lanternBg: V3 }
 > = {
   day: {
     bg: "#fcfcfb",
     ink: "#161614",
     ground: hexToSrgb("#fcfcfb"),
-    plumeMatte: hexToSrgb("#eeeff5"),
     lanternBg: hexToSrgb("#f3f1ea"),
   },
   night: {
     bg: "#070913",
     ink: "#e4e2dc",
     ground: hexToSrgb("#070913"),
-    plumeMatte: hexToSrgb("#090b14"),
     lanternBg: hexToSrgb("#070a10"),
   },
 };
@@ -150,28 +143,29 @@ export const PALETTES: Record<PlateId, readonly OpticalPalette[]> = {
     },
   ],
 
-  // Plate II: [washPrimary, washSecondary, bloomWarm, emissionAmber, emissionTeal]
+  // Plate II: how each palette looks, on paper and in the dark: its three dyes, then where they lie thin and thick. What
+  // the dyes are made of is DYES in plume.ts.
   plume: [
     {
       id: "thermal",
       name: "Thermal",
-      swatch: "#f4858c",
-      day: stops("#F4858C", "#A4DCF6", "#FCE0A4", "#EAA838", "#2EA8C2"),
-      night: stops("#F47484", "#6ACBE8", "#F8C87A", "#F4B844", "#38CED2"),
+      swatch: "#fb4a3c",
+      day: stops("#F73C63", "#FF7263", "#FFB23E", "#FFD9CF", "#C2102F"),
+      night: stops("#FF5A86", "#FF7A4A", "#FFC25A", "#3A0F12", "#FFE3B8"),
     },
     {
       id: "mineral",
       name: "Mineral",
-      swatch: "#5da6b8",
-      day: stops("#5DA6B8", "#B6DBC4", "#EED0AC", "#E08046", "#3AA692"),
-      night: stops("#5EB8CA", "#84DBB8", "#EAC08E", "#F09454", "#40C8AE"),
+      swatch: "#1c9f9c",
+      day: stops("#2F7FD0", "#28B5B4", "#2FC98A", "#CDF1EC", "#0C5C74"),
+      night: stops("#3E9BFF", "#3ADCDC", "#62F0AE", "#06262E", "#C8FFF4"),
     },
     {
       id: "orchid",
       name: "Orchid",
-      swatch: "#ec7cb8",
-      day: stops("#EC7CB8", "#B2E4FE", "#FACCAA", "#E2BC2E", "#8462EE"),
-      night: stops("#F272B8", "#7CD0FE", "#F8BA8C", "#F0CE40", "#9874FF"),
+      swatch: "#7a3ce0",
+      day: stops("#EE3F9C", "#8A3BE4", "#3F7BFA", "#E6D6FB", "#4A12A8"),
+      night: stops("#FF6EC0", "#A574FF", "#6FB0FF", "#1C0F3A", "#EBDCFF"),
     },
   ],
 

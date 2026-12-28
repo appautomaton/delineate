@@ -4,11 +4,11 @@
 // multi-plate rendering (`new MeshRenderer(canvas)` for the 4-window landing-page card).
 // Drives dual-axis (vertical Y-axis or horizontal X-axis) 13-tap anamorphic blur for Lantern.
 
+import { Air } from "./air.ts";
 import { sceneOf, type Scene } from "./crystal.ts";
 import { lerpOklab, STAGE_TONES } from "./palette.ts";
 import { VERTEX_SHADER } from "./shaders/common.ts";
 import { LANTERN_COMPOSITE_FRAGMENT, LANTERN_SCENE_FRAGMENT } from "./shaders/lantern.ts";
-import { PLUME_FRAGMENT } from "./shaders/plume.ts";
 import {
   PRISM_GLASS_FRAGMENT,
   PRISM_GROUND_FRAGMENT,
@@ -21,7 +21,6 @@ import { VEIL_FRAGMENT } from "./shaders/veil.ts";
 import {
   PLATES,
   getLanternSlotRects,
-  getPlumeSheetRects,
   isVerticalLantern,
   type PlateFrame,
   type PlateId,
@@ -134,7 +133,7 @@ export class MeshRenderer {
   readonly #gl: WebGL2RenderingContext;
   readonly #vao: WebGLVertexArrayObject;
   #veil: ProgramEntry | null = null;
-  #plume: ProgramEntry | null = null;
+  #plume: Air | null = null;
   #prism: PrismEntry | null = null;
   #lanternScene: ProgramEntry | null = null;
   #lanternComp: ProgramEntry | null = null;
@@ -151,7 +150,6 @@ export class MeshRenderer {
 
   // Reusable typed arrays for zero-GC uniform uploads inside requestAnimationFrame
   readonly #colorsBuf = new Float32Array(15);
-  readonly #sheetsBuf = new Float32Array(12);
   readonly #lanternRectsBuf = new Float32Array(24);
   readonly #lanternDistsBuf = new Float32Array(6);
 
@@ -250,7 +248,12 @@ export class MeshRenderer {
       return;
     }
 
-    const entry = plate === "veil" ? this.#veil! : this.#plume!;
+    if (plate === "plume") {
+      this.#plume!.draw(frame, vp, [vx0, vy, vw, vh], dpr);
+      return;
+    }
+
+    const entry = this.#veil!;
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.enable(gl.SCISSOR_TEST);
@@ -259,28 +262,6 @@ export class MeshRenderer {
 
     gl.useProgram(entry.program);
     this.#uploadCommon(entry.u, frame, vp);
-
-    if (plate === "plume") {
-      const matte = lerpOklab(
-        STAGE_TONES.day.plumeMatte,
-        STAGE_TONES.night.plumeMatte,
-        frame.night,
-      );
-      gl.uniform3f(entry.u.uMatte, matte[0], matte[1], matte[2]);
-
-      const sheets = getPlumeSheetRects(vp.w, vp.h);
-      const sb = this.#sheetsBuf;
-      const invW = 1 / Math.max(1, vp.w);
-      const invH = 1 / Math.max(1, vp.h);
-      for (let i = 0; i < 3; i++) {
-        const s = sheets[i];
-        sb[i * 4] = s.x * invW;
-        sb[i * 4 + 1] = s.y * invH;
-        sb[i * 4 + 2] = s.w * invW;
-        sb[i * 4 + 3] = s.h * invH;
-      }
-      gl.uniform4fv(entry.u.uSheets, sb);
-    }
 
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.SCISSOR_TEST);
@@ -292,7 +273,7 @@ export class MeshRenderer {
     this.#destroyed = true;
     const gl = this.#gl;
     if (this.#veil) gl.deleteProgram(this.#veil.program);
-    if (this.#plume) gl.deleteProgram(this.#plume.program);
+    this.#plume?.destroy();
     if (this.#prism) {
       for (const e of [this.#prism.light, this.#prism.near, this.#prism.ground, this.#prism.glass]) gl.deleteProgram(e.program);
       gl.deleteTexture(this.#prism.map);
@@ -310,11 +291,7 @@ export class MeshRenderer {
     if (plate === "veil" && !this.#veil) {
       this.#veil = compileProgram(gl, VERTEX_SHADER, VEIL_FRAGMENT, COMMON_UNIFORMS);
     } else if (plate === "plume" && !this.#plume) {
-      this.#plume = compileProgram(gl, VERTEX_SHADER, PLUME_FRAGMENT, [
-        ...COMMON_UNIFORMS,
-        "uMatte",
-        "uSheets",
-      ]);
+      this.#plume = new Air(gl, compileProgram);
     } else if (plate === "prism" && !this.#prism) {
       this.#prism = this.#makePrism();
     } else if (plate === "lantern" && !this.#lanternScene) {

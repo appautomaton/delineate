@@ -6,11 +6,11 @@ description: >
   vertical backlit-vessel scrolling, nonlinear spring scroll & morph motion, and Day/Night optical physics —
   01 Frosted Halo (anisotropic frosted morphing halo on pure porcelain/obsidian), 02 Thin-Film Crystal (one
   piece of real glass, cut or cast, standing on a seamless studio floor with its shadow and caustic; four solids,
-  three kinds of glass, Day and Night), 03 Atmospheric Plumes (wide Swiss editorial triptych of analytical asymmetric
-  silk curtains), and 04 Backlit Vessels (full-height Turrell obsidian vertical totem of autonomous
+  three kinds of glass, Day and Night), 03 Atmospheric Plumes (one uncut stream of coloured smoke, thin sheets
+  carried by a small solved air, which a hand parts), and 04 Backlit Vessels (full-height Turrell obsidian vertical totem of autonomous
   auto-scrolling superellipse vessels with vertical/horizontal anamorphic blur). Use for adding or tuning an
   optical plate, adjusting OKLab palettes, bento grid responsiveness, vertical/horizontal anamorphic blur,
-  nonlinear scroll-spring motion, frosted anisotropy, silk advection, glass solids, refraction, thin-film
+  nonlinear scroll-spring motion, frosted anisotropy, smoke and moving air, glass solids, refraction, thin-film
   dispersion, shadows and caustics, superellipse
   Fresnel rims, variable-font optical mechanics, Day/Night transfer physics, or landing-card performance, even
   if the user never says "skill".
@@ -35,12 +35,9 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
   inline specimen strip (`04` keeps its top-right completely empty above `Reeded`'s flutes).
 - **One sans, delineate's own (`ductus/`).**
   - Link `../type/type.css`, as every work does, and set nothing in another face.
-  - Set tile titles (`13.5 px`, `font-weight: 540`), all 3 Plume poster headlines (`560` paper vs `450` obsidian
-    halation compensation), and all 6 Lantern vessel labels (`560 → 300` optical DOF on `contain: layout
+  - Set tile titles (`13.5 px`, `font-weight: 540`) and all 6 Lantern vessel labels (`560 → 300` optical DOF on `contain: layout
     style` spans, quantized to integer steps) by `font-weight`.
-  - Set `01`–`04` indices in tabular figures. Use real `1 px`
-    `.plume-rule` hairline bars instead of ASCII underscores and keep Plume's 2-column Swiss poster grid
-    uncollapsed above `145 px` sheet width.
+  - Set `01`–`04` indices in tabular figures.
 - **`01 Veil` lies on the ground; `02 Prism` stands on it.**
   - Both share `uGround` (`#FCFCFB` Day / `#070913` Night), and the tile meets the page's colour without a seam. NEVER
     paint a backdrop or a coloured box.
@@ -51,10 +48,12 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
     seams, where each facet shows the inside at another angle. Faces are large and quiet; a seam is one thin line.
   - The lamps are large and soft. A highlight is the picture of a lamp in the glass, with its shape and its soft edge,
     never a round white dot.
+- **`03 Plume` hangs in the same ground, uncut.** No frame, no second sheet of paper, no words on it. Each thread comes out
+  of the bare ground and goes back into it at a place of its own; never fade the picture along a straight line.
 - **Nonlinear spring scroll, staggered morphing & autonomous vertical Lantern glide.**
   - Feed passive scroll deltas via power-law impulse (`|dy|^1.3`) into an underdamped `scrollSurge` `Spring`
-    (`ω = 14, ζ = 0.34`) driving Veil defrost tilt + strong-flick morph, Prism turning on its foot, Plume
-    thermal updraft surge, and subtle Lantern shimmer.
+    (`ω = 14, ζ = 0.34`) driving Veil defrost tilt + strong-flick morph, Prism turning on its foot, a
+    breath through the Plume that swells and folds it but never tears it, and subtle Lantern shimmer.
   - Stagger autonomous changes (`Veil ~4.2 s`, `Prism 8 s` offset `2.3 s`). Prism's next solid is cut out of the one
     that stands there; it is not a blend of two shapes.
   - On `Lantern`, hold razor-sharp center lock for `2.6 s` in `Drift` mode before launching an elastic spring
@@ -70,19 +69,19 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
      sandblasted with a drop of coral inside; Helios, cast in two colours), and the lamp and camera. The shader meets
      them in closed form: light through the solid into a small map of the floor, then the floor, then the glass, four
      walls deep. Rounded edges come from `skin()`, which runs one cut's face into the next over a small width.
-  3. **03 — Plume (`shaders/plume.ts`)**: 4-tap curl-warped analytical asymmetric silk-curtain caustics
-     evolving across a 3-chord harmonic cycle on 3 Swiss posters (`wash` with Night top-left `typeCalm` guard,
-     `bloom` rising `32–38%` beneath `62%` clean paper, `emission` obsidian aurora curtains blooming to
-     `#FFFDF8`). Compact card mode (`compact > 0.5`) renders one full-bleed silk sheet.
+  3. **03 — Plume (`plume.ts` + `air.ts` + `shaders/plume.ts`)**: a small box of air is solved in three dimensions,
+     and carries three thin sheets of smoke, let go row by row from slits outside the picture. A sheet keeps its
+     smoke, so it is a veil where it is pulled wide and a line of silk where it is seen along its face. By Day it is
+     pigment before white paper; by Night it is light. `plume.ts` holds every number: slits, waves, dyes, camera.
   4. **04 — Lantern (`shaders/lantern.ts`)**: Six glowing superellipses (`n = 4.6`, `Tangent`, `Aperture`,
      `Cipher`, `Foci`, `Warp`, `Reeded`) with thick corner Fresnel rims, velvet cavities, jeweler-fine
      procedural motifs, and two-pass `RGBA8` FBO + 17-tap hash-jittered dual-axis anamorphic blur (Y-axis when
      `isVerticalLantern(w, h)`, X-axis when wide).
 - **Strict GPU & scroll efficiency, adaptive 24 / 60 fps pacing, silent off-screen.**
   - On `mesh/`, each of the 4 tiles compiles only its own shader via `new MeshRenderer(canvas, { plates })`,
-    uses per-tile optimal backing DPR (`plume: 1.0`, `lantern: 1.35`, `veil: 1.5`, `prism: 1.65`), paces calm
+    uses per-tile optimal backing DPR (`plume: 1.65`, `lantern: 1.35`, `veil: 1.5`, `prism: 1.65`), paces calm
     ambient drift at **24 fps** (`41 ms`) while ramping cleanly to **60 fps** (`15.5 ms`) during interaction,
-    morphs, or glides (in Drift, Prism turns at 60 fps for as long as it is in view), and sleeps completely
+    morphs, or glides (in Drift, Prism and Plume move at 60 fps for as long as they are in view), and sleeps completely
     off-screen via `IntersectionObserver` + `document.hidden` (`0`
     off-screen draws).
   - On `delineate`'s landing card (`card.ts`), all 4 live plates share ONE `MeshRenderer` WebGL2 context via
@@ -99,6 +98,10 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
   or more turns, half way from one solid to the next, and at the tile's real size. Count its cost again, as the lowest
   of several runs, each picture forced into its own render pass (`readPixels` into a buffer): on Apple's GPUs opaque
   pictures drawn over one another are thrown away unseen, and the reading is nothing.
+- **Changing the plume**: edit `mesh/plume.ts`. Its look depends on when you look: judge a strip of ten moments over
+  twenty seconds, never one picture, then three minutes at a glance, then a hand passing through and a breath followed for
+  ten seconds (what a push does to the stream shows late). Its dyes are `DYES`, not `PALETTES`: every dye of a palette must
+  let the same primary through, or the overlaps go grey.
 - **Adding or refining a curated palette**: edit `mesh/palette.ts` using OKLab-verified Day/Night 5-stop
   tuples; inspect every tile in both lights for zero clipped noise or muddy mid-tones.
 - **Adjusting bento grid layout, vertical Lantern auto-scroll, or variable typography**: edit `mesh/physics.ts`,
@@ -119,8 +122,9 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
     neither shows where its tile ends.
   - `02 Thin-Film Crystal` stands: shadow and caustic lie on the floor, no point of it flickers or stands alone, no
     corner pops when one solid is cut from another, and `?still` draws nothing after the first picture.
-  - `03 Atmospheric Plumes` preserves crisp 2-column Swiss poster grids with `1 px`
-    `.plume-rule` hairlines, and readable Night Sheet 01 ink contrast.
+  - `03 Atmospheric Plumes` keeps long folds and clean colour at any moment in all three palettes, Day and Night: no
+    grey, no loose crumbs, no steps along a thread, and no line where its tile ends. A pointer dents the stream, which
+    wraps round it and closes behind; `?still` draws nothing after the first picture.
   - `04 Backlit Vessels` spans full height on the right in `#070A10` obsidian with a clean empty top-right
     corner, auto-scrolls vertically every `2.6 s` with Y-axis anamorphic trails, pauses on hover, and snaps
     labels sharp (`wght 560`, `filter: none`) at center lock.

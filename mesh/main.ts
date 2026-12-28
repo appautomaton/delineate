@@ -9,7 +9,7 @@
 //   ?shape=0..5                       initial specimen index on the target ?plate
 //   ?still                            freeze autonomous drift, auto-scroll & scroll surge
 
-import { PALETTES, STAGE_TONES, css } from "./palette.ts";
+import { PALETTES, STAGE_TONES } from "./palette.ts";
 import { PRISM_SOLIDS, TILES, mountBento, type BentoState, type TileId } from "./show.ts";
 import { LANTERN_SPECS, VEIL_SHAPES, type Light } from "./types.ts";
 
@@ -51,7 +51,6 @@ const paintThemeTokens = (light: Light) => {
   document.body.dataset.light = light;
   document.body.style.setProperty("--page-bg", tone.bg);
   document.body.style.setProperty("--page-ink", tone.ink);
-  document.body.style.setProperty("--plume-matte", css(tone.plumeMatte));
   lightBtn.querySelector("span")!.textContent = light === "day" ? "Night" : "Day";
 };
 

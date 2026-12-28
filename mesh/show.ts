@@ -10,11 +10,9 @@ import { SPRINGS, Spring, VelocityTracker, clamp, lerp, mod } from "./physics.ts
 import { MeshRenderer } from "./renderer.ts";
 import {
   LANTERN_SPECS,
-  PLUME_SHEETS,
   PRISM_SHAPES,
   VEIL_SHAPES,
   getLanternSlotRects,
-  getPlumeSheetRects,
   isVerticalLantern,
   type Light,
   type OpticalPalette,
@@ -38,7 +36,7 @@ const STILL_TIME: Record<TileId, number> = {
 
 /** Optimal per-tile WebGL backing DPR cap (native HTML typography always renders at full Retina DPI). */
 const TILE_DPR_CAP: Record<TileId, number> = {
-  plume: 1.0,
+  plume: 1.65,
   prism: 1.65,
   lantern: 1.35,
   veil: 1.5,
@@ -49,6 +47,8 @@ const AMBIENT_FRAME_MS = 1000 / 24; // exact 24 fps calm film cadence when all s
 /** How long one crystal stands before the next is cut from it, and how calmly that goes. */
 const CRYSTAL_HOLD_S = 8;
 const CRYSTAL_CUT = { omega: 2.8, zeta: 1 };
+/** How long new dyes take to come down the stream. */
+const PLUME_DYES = { omega: 3.4, zeta: 1 };
 const VSYNC_SLACK_MS = 3.5; // locks cleanly onto every 2nd (60 fps) or 5th (24 fps) 120 Hz VSync without jitter
 
 const springActive = (s: Spring, epsPos = 5e-4, epsVel = 5e-3): boolean =>
@@ -139,7 +139,6 @@ type TileRuntime = {
   morphTo: number;
   specimenIndex: number;
   isDragging: boolean;
-  plumeSheets?: [HTMLDivElement, HTMLDivElement, HTMLDivElement];
   lanternLabels?: LabelCache[];
   /** Prism: how near each solid is to being the one that stands there, and how much there is of each palette's glass.
       Each has a spring of its own, so a new choice half way takes over from wherever things are. */
@@ -148,45 +147,8 @@ type TileRuntime = {
   cleanups: Array<() => void>;
 };
 
-function buildPlumeOverlay(): {
-  el: HTMLDivElement;
-  sheets: [HTMLDivElement, HTMLDivElement, HTMLDivElement];
-} {
-  const layer = document.createElement("div");
-  layer.className = "overlay-plume";
-
-  const s0 = document.createElement("div");
-  s0.className = "plume-sheet";
-  s0.dataset.sheet = "0";
-  s0.innerHTML = `<p class="plume-head">Full-field wash *\nLaminar +<span class="plume-rule"></span>+ drift</p>`;
-
-  const s1 = document.createElement("div");
-  s1.className = "plume-sheet";
-  s1.dataset.sheet = "1";
-  s1.innerHTML =
-    `<div class="plume-top-split">` +
-    `<p class="plume-spec">UPWARD CONVECTION —\nCURL FIELD · TWO OCTAVES\nPAPER CLEARING 62%</p>` +
-    `<p class="plume-head">Ground bloom +++\n+ Thermal rise <span class="plume-rule"></span></p>` +
-    `</div>` +
-    `<p class="plume-note">Warm pigment carried upward in long\ncombed ribbons, parting cleanly\nbefore the words begin. +++</p>`;
-
-  const s2 = document.createElement("div");
-  s2.className = "plume-sheet";
-  s2.dataset.sheet = "2";
-  s2.innerHTML =
-    `<p class="plume-head">Night emission +++\nAdditive core <span class="plume-rule"></span></p>` +
-    `<div class="plume-dual">` +
-    `<p class="plume-spec">RADIANCE SUM —\nOVERLAPPING BANDS\nINCANDESCENT PEAK</p>` +
-    `<p class="plume-note">+++ Light added to light\nclimbs past colour into\na white-hot core.</p>` +
-    `</div>`;
-
-  layer.append(s0, s1, s2);
-  return { el: layer, sheets: [s0, s1, s2] };
-}
-
 function groundFor(plate: PlateId, light: Light): V3 {
   const t = STAGE_TONES[light];
-  if (plate === "plume") return t.plumeMatte;
   if (plate === "lantern") return t.lanternBg;
   return t.ground;
 }
@@ -287,19 +249,6 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
 
   const emitState = () => {
     options.onState?.(getState());
-  };
-
-  const syncPlumeLayout = (tile: TileRuntime) => {
-    if (!tile.plumeSheets) return;
-    const rects = getPlumeSheetRects(tile.w, tile.h);
-    for (let i = 0; i < 3; i++) {
-      const r = rects[i];
-      const el = tile.plumeSheets[i];
-      el.style.left = `${r.x.toFixed(2)}px`;
-      el.style.top = `${r.y.toFixed(2)}px`;
-      el.style.width = `${r.w.toFixed(2)}px`;
-      el.style.height = `${r.h.toFixed(2)}px`;
-    }
   };
 
   const syncLanternLabels = (tile: TileRuntime, scroll: number, velocity: number) => {
@@ -426,14 +375,15 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       ground,
       pointer: [effPx, effPy],
       hover: effHover,
-      fromIndex: tile.morphFrom,
-      toIndex: tile.morphTo,
-      morph: tile.plate === "veil" ? clamp(tile.morph.x, -0.12, 1.12) : clamp(tile.morph.x, 0, 1),
+      fromIndex: tile.id === "plume" ? PALETTES.plume.indexOf(tile.fromPalette) : tile.morphFrom,
+      toIndex: tile.id === "plume" ? PALETTES.plume.indexOf(tile.toPalette) : tile.morphTo,
+      morph: tile.id === "plume" ? palT : tile.plate === "veil" ? clamp(tile.morph.x, -0.12, 1.12) : clamp(tile.morph.x, 0, 1),
       scroll: tile.scroll.x,
       motion: [motionX, motionY],
       compact: 0,
       cornerRadius: 0,
       paletteIndex: tile.paletteIndex,
+      still,
       standing: tile.standing?.map((s) => s.x),
       glass,
     };
@@ -447,6 +397,13 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       syncLanternLabels(tile, tile.scroll.x, tile.scroll.v);
     }
     tile.dirty = false;
+  };
+
+  /** A breath through the plume. The still one holds its own. */
+  const breathe = (tile: TileRuntime) => {
+    if (still) return;
+    tile.impulse.impulse(3.6);
+    wakeTile(tile);
   };
 
   const setTileSpecimen = (tile: TileRuntime, nextIndex: number, lock: boolean) => {
@@ -475,14 +432,8 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     }
 
     if (tile.id === "plume") {
-      const target = mod(nextIndex, PLUME_SHEETS.length);
-      tile.specimenIndex = target;
-      tile.px.target = [0.18, 0.5, 0.82][target] ?? 0.5;
-      tile.py.target = 0.68;
-      tile.hover.target = 0.78;
-      tile.impulse.impulse(3.2);
-      emitState();
-      wakeTile(tile);
+      // It has no forms to choose between: a breath goes through it.
+      breathe(tile);
       return;
     }
 
@@ -518,9 +469,11 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     const list = PALETTES[tile.plate];
     const idx = mod(Math.round(nextIdx), list.length);
     if (idx === tile.paletteIndex) return;
+    tile.paletteIndex = idx;
+    // The plume lets one palette come all the way down before the next (see tick).
+    if (tile.id === "plume" && !still && tile.paletteBlend.x < 0.98) return;
     tile.fromPalette = tile.toPalette;
     tile.toPalette = list[idx];
-    tile.paletteIndex = idx;
     tile.glass?.forEach((g, i) => {
       if (still) g.snap(i === idx ? 1 : 0);
       else g.target = i === idx ? 1 : 0;
@@ -544,7 +497,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       tileEl.dataset.room = forceDayLantern ? "cotton" : "obsidian";
     }
     // Reveal all 4 tiles immediately in desktop/reduced-motion/still so the 1-screen gallery opens crisply.
-    if (still || reducedMotion || id === "veil" || id === "prism" || id === "lantern") {
+    if (still || reducedMotion || id !== "plume") {
       tileEl.classList.add("is-revealed");
     }
 
@@ -554,14 +507,9 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     const overlay = document.createElement("div");
     overlay.className = "mesh-overlay";
 
-    let plumeSheets: [HTMLDivElement, HTMLDivElement, HTMLDivElement] | undefined;
     let lanternLabels: LabelCache[] | undefined;
 
-    if (id === "plume") {
-      const po = buildPlumeOverlay();
-      plumeSheets = po.sheets;
-      overlay.append(po.el);
-    } else if (id === "lantern") {
+    if (id === "lantern") {
       const lanternLayer = document.createElement("div");
       lanternLayer.className = "overlay-lantern";
       lanternLabels = LANTERN_SPECS.map((spec) => {
@@ -609,7 +557,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     const pIdx = mod(chordIndex, palList.length);
     const initPal = palList[pIdx];
 
-    let initialSpec = id === "plume" ? 1 : 0;
+    let initialSpec = 0;
     let locked = false;
     if (
       options.initialTile === id &&
@@ -618,7 +566,6 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     ) {
       if (id === "veil") initialSpec = mod(Math.round(options.shape), VEIL_SHAPES.length);
       else if (id === "prism") initialSpec = mod(Math.round(options.shape), PRISM_SOLIDS.length);
-      else if (id === "plume") initialSpec = mod(Math.round(options.shape), PLUME_SHEETS.length);
       else if (id === "lantern") initialSpec = mod(Math.round(options.shape), LANTERN_SPECS.length);
       locked = true;
     }
@@ -648,7 +595,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       morph: new Spring(1, morphSpec),
       scroll: new Spring(id === "lantern" ? initialSpec : 0, SPRINGS.carousel),
       impulse: new Spring(0, SPRINGS.impulse),
-      paletteBlend: new Spring(1, SPRINGS.ease),
+      paletteBlend: new Spring(1, id === "plume" ? PLUME_DYES : SPRINGS.ease),
       fromPalette: initPal,
       toPalette: initPal,
       paletteIndex: pIdx,
@@ -656,7 +603,6 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       morphTo: initialSpec,
       specimenIndex: initialSpec,
       isDragging: false,
-      plumeSheets,
       lanternLabels,
       standing: id === "prism" ? PRISM_SOLIDS.map((_, i) => new Spring(i === initialSpec ? 1 : 0, CRYSTAL_CUT)) : undefined,
       glass: id === "prism" ? palList.map((_, i) => new Spring(i === pIdx ? 1 : 0, CRYSTAL_CUT)) : undefined,
@@ -674,7 +620,6 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
         tileEl.dataset.axis = tile.vertical ? "vertical" : "horizontal";
       }
       tile.renderer?.resize(tile.w, tile.h, tile.dpr);
-      if (tile.id === "plume") syncPlumeLayout(tile);
       tile.dirty = true;
       renderTile(tile);
     };
@@ -701,7 +646,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     io.observe(tileEl);
     tile.cleanups.push(() => io.disconnect());
 
-    const targetEl = id === "plume" ? stageEl : tileEl;
+    const targetEl = tileEl;
     const velTracker = new VelocityTracker();
     let activePointerId: number | null = null;
     let activePointerType = "mouse";
@@ -741,8 +686,14 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (id === "plume" && still) return;
       markInteraction();
       const { nx, ny } = localCoords(e);
+      if (id === "plume" && tile.hover.x < 0.02) {
+        // A hand that comes into the air comes in where it is, not from where it last was.
+        tile.px.snap(nx);
+        tile.py.snap(ny);
+      }
       tile.px.target = nx;
       tile.py.target = ny;
       tile.hover.target = 1;
@@ -794,8 +745,10 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       }
       if (activePointerId !== null) return;
       tile.hover.target = 0;
-      tile.px.target = 0.5;
-      tile.py.target = 0.5;
+      if (id !== "plume") {
+        tile.px.target = 0.5;
+        tile.py.target = 0.5;
+      }
       wakeTile(tile);
     };
 
@@ -886,8 +839,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
         } else if (id === "prism") {
           setTileSpecimen(tile, (tile.specimenIndex + 1) % PRISM_SOLIDS.length, false);
         } else if (id === "plume") {
-          tile.impulse.impulse(3.6);
-          wakeTile(tile);
+          breathe(tile);
         }
       }
     };
@@ -1013,9 +965,10 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     rafId = 0;
     if (!isDocActive()) return;
 
-    // The crystal turns, so in Drift it is drawn at 60 a second for as long as it is in view; the others keep their calm.
+    // The crystal turns and the smoke moves, so in Drift they are drawn at 60 a second for as long as they are in view; the
+    // others keep their calm.
     const active = isActiveCadence(now);
-    const stepMs = active || (!still && prismTile.inView) ? ACTIVE_FRAME_MS : AMBIENT_FRAME_MS;
+    const stepMs = active || (!still && (prismTile.inView || plumeTile.inView)) ? ACTIVE_FRAME_MS : AMBIENT_FRAME_MS;
     const dirtyVisible = hasDirtyVisible();
 
     // Adaptive 24 fps calm ambient cadence / 60 fps active interaction cadence (never saturates 120 Hz).
@@ -1037,7 +990,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
 
     for (const tile of tileList) {
       if (!tile.inView) continue;
-      if (tile.id !== "prism" && !calmTurn && !tile.dirty) {
+      if (tile.id !== "prism" && tile.id !== "plume" && !calmTurn && !tile.dirty) {
         keepRunning = true;
         continue;
       }
@@ -1088,6 +1041,11 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       if (!tile.isDragging && tile.scroll.step(dt, 5e-4, 5e-3)) moving = true;
       if (tile.impulse.step(dt, 1e-3, 1e-3)) moving = true;
       if (tile.paletteBlend.step(dt)) moving = true;
+      if (tile.id === "plume" && tile.paletteBlend.x >= 0.98 && tile.toPalette !== PALETTES.plume[tile.paletteIndex]) {
+        const next = tile.paletteIndex;
+        tile.paletteIndex = -1;
+        setTilePalette(tile, next);
+      }
       for (const s of tile.standing ?? []) if (s.step(dt)) moving = true;
       for (const g of tile.glass ?? []) if (g.step(dt)) moving = true;
 
@@ -1218,8 +1176,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       } else if (tile.id === "prism") {
         setTileSpecimen(tile, (tile.specimenIndex + 1) % PRISM_SOLIDS.length, false);
       } else if (tile.id === "plume") {
-        tile.impulse.impulse(3.6);
-        wakeTile(tile);
+        breathe(tile);
       } else if (tile.id === "lantern") {
         tile.scroll.target = Math.round(tile.scroll.target) + 1;
         if (still) tile.scroll.snap(tile.scroll.target);
