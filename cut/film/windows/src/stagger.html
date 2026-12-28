@@ -1,0 +1,84 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stagger: a railway on one sheet</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=block">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1600px; height: 900px; overflow: hidden; background: #fbfaf6; color: #0b0b0c; font: 500 13px/1.35 Switzer; }
+  svg { position: absolute; inset: 0; width: 1600px; height: 900px; }
+  h1 { position: absolute; left: 28px; top: 20px; font: 700 64px/.9 Switzer; letter-spacing: -.055em; }
+  .fix { position: absolute; right: 0; bottom: 0; width: 372px; background: #ffd400; padding: 20px 24px 22px; }
+  .fix h2 { font: 700 27px/1.04 Switzer; letter-spacing: -.035em; margin-bottom: 14px; }
+  .fix p { font-size: 14px; line-height: 1.42; }
+  .fix footer { display: flex; align-items: center; justify-content: space-between; margin-top: 17px; font-weight: 700; font-size: 15px; } .fix footer span:first-child { background: #0b0b0c; color: #ffd400; padding: 11px 22px 12px; }
+  body > b { position: absolute; right: 28px; top: 24px; font: 700 19px/1 Switzer; letter-spacing: -.03em; }
+</style>
+<svg id="s" viewBox="0 0 1600 900"></svg>
+<h1>Coast line</h1>
+<b>Stagger</b>
+<section class="fix" id="fix"></section>
+<script type="module">
+import { add, straight } from "./kit.js";
+const s = document.getElementById("s"), INK = "#0b0b0c", RED = "#e6001f", BLUE = "#0a47ff", YELLOW = "#ffd400", GREEN = "#00a45a";
+// Stations: name, kilometre, tracks between it and the next. The line is single between Vik and Sund.
+const STOPS = [["Norrhamn", 0, 2], ["Alby", 9, 2], ["Tegel Bridge", 15, 2], ["Hallen", 26, 2], ["Vik", 37, 1], ["Ormsund", 51, 1], ["Sund", 63, 2], ["Linde", 72, 2], ["Marstrup", 88, 2], ["Kolding Lake", 99, 2], ["Saltholm", 112, 0]];
+const KM = 112, FROM = 6, TO = 13.2, LEFT = 188, TOP = 126, BOTTOM = 872;
+const X = (h) => LEFT + ((h - FROM) / (TO - FROM)) * (1600 - LEFT), Y = (km) => TOP + (km / KM) * (BOTTOM - TOP), clock = (h) => `${String(Math.floor(h + 1e-6)).padStart(2, "0")}:${String(Math.floor(((h + 1e-6) % 1) * 60)).padStart(2, "0")}`;
+/** A train: when it leaves, which way, how fast (km/h), where it stops, how long (hours). */
+const run = (at, down, speed, calls, dwell, set) => {
+  const way = down ? STOPS : [...STOPS].reverse(), pts = []; let t = at;
+  way.forEach(([name, km], k) => { if (k) t += Math.abs(km - way[k - 1][1]) / speed; pts.push([t, km]); if (calls === "all" || calls.includes(name)) if (k < way.length - 1) pts.push([(t += dwell), km]); });
+  return { pts, down, ...set };
+};
+const trains = [];
+for (let k = -4; k < 15; k++) {
+  trains.push(run(FROM + k * 0.5 + 0.07, true, 74, "all", 1.3 / 60, { tint: BLUE, w: 1.9 }));
+  trains.push(run(FROM + k * 0.5 + 0.31, false, 74, "all", 1.3 / 60, { tint: BLUE, w: 1.9 }));
+}
+for (let k = -2; k < 8; k++) {
+  trains.push(run(FROM + k + 0.42, true, 148, ["Hallen", "Sund"], 2 / 60, { tint: RED, w: 4.4, name: `X ${201 + 2 * k}` }));
+  trains.push(run(FROM + k + 0.86, false, 148, ["Hallen", "Sund"], 2 / 60, { tint: RED, w: 4.4, name: `X ${202 + 2 * k}` }));
+}
+for (const [at, down, name] of [[5.1, true, "G 4410"], [8.62, false, "G 4417"], [10.05, true, "G 4422"]]) trains.push(run(at, down, 47, [], 0, { tint: INK, w: 6.5, name }));
+trains.push(run(4.9, false, 62, ["Marstrup", "Hallen"], 0.2, { tint: GREEN, w: 6.5, name: "Night 61" }));
+
+const line = (x1, y1, x2, y2, set) => add(s, "path", { d: `M${x1} ${y1}L${x2} ${y2}`, stroke: INK, ...set });
+// Hours, quarters, and the stations at their true distance.
+for (let q = Math.ceil(FROM * 12); q <= TO * 12; q++) line(X(q / 12), TOP, X(q / 12), BOTTOM, { "stroke-width": q % 12 ? 0.6 : 1.5, "stroke-opacity": q % 12 ? (q % 3 ? 0.07 : 0.22) : 1 });
+for (let h = FROM; h < TO; h++) add(s, "text", { x: X(h) + 7, y: TOP - 11, "font-size": 23, "font-weight": 600, "letter-spacing": "-.03em", fill: INK }, String(h).padStart(2, "0"));
+add(s, "rect", { x: 0, y: Y(37), width: 1600, height: Y(63) - Y(37), fill: BLUE, "fill-opacity": 0.075 });
+for (const [name, km] of STOPS) {
+  line(0, Y(km), 1600, Y(km), { "stroke-width": 1 });
+  add(s, "text", { x: 28, y: Y(km) + 18, "font-size": 15.5, "font-weight": 600, "letter-spacing": "-.015em", fill: INK }, name);
+  add(s, "text", { x: LEFT - 12, y: Y(km) + 18, "font-size": 12, fill: INK, "fill-opacity": 0.55, "text-anchor": "end" }, km);
+}
+add(s, "text", { x: 28, y: Y(63) - 9, "font-size": 12.5, fill: BLUE }, "one track, Vik to Sund");
+const g = add(s, "g", { "clip-path": "url(#c)" }), clip = add(add(s, "defs"), "clipPath", { id: "c" });
+add(clip, "rect", { x: LEFT, y: TOP, width: 1600 - LEFT, height: BOTTOM - TOP });
+trains.sort((a, b) => a.w - b.w);
+for (const t of trains) add(g, "path", { d: straight(t.pts.map(([h, km]) => [X(h), Y(km)])), fill: "none", stroke: t.tint, "stroke-width": t.w, "stroke-linejoin": "round" });
+// The names, along the lines that have them.
+for (const t of trains) if (t.name) {
+  for (const k of [t.tint === RED ? 5 : 8]) {
+    let i = 0; while (i < t.pts.length - 1 && !(Math.abs(t.pts[i + 1][1] - t.pts[i][1]) > 13 && i >= k - 4)) i++;
+    const [a, b] = [t.pts[i], t.pts[i + 1]]; if (!b) continue;
+    const m = [(X(a[0]) + X(b[0])) / 2, (Y(a[1]) + Y(b[1])) / 2], turn = Math.atan2(Y(b[1]) - Y(a[1]), X(b[0]) - X(a[0])) * 57.3;
+    if (m[0] < LEFT + 30) continue;
+    add(g, "text", { x: m[0], y: m[1] - t.w - 2, "font-size": 13, "font-weight": 700, fill: t.tint, "text-anchor": "middle", stroke: "#fbfaf6", "stroke-width": 4, "paint-order": "stroke", transform: `rotate(${turn} ${m})` }, t.name);
+  }
+}
+// Two trains that would meet where there is one track. All pairs are asked; the first after now is put right.
+const NOW = 9 + 41 / 60, seen = [];
+const where = (t, h) => { for (let k = 0; k < t.pts.length - 1; k++) { const [a, b] = [t.pts[k], t.pts[k + 1]]; if (h >= a[0] && h <= b[0]) return a[1] + ((b[1] - a[1]) * (h - a[0])) / (b[0] - a[0] || 1); } return NaN; };
+trains.forEach((a, i) => trains.forEach((b, j) => { if (j <= i || a.down === b.down) return; for (let h = FROM; h < TO; h += 1 / 240) { const [p, q, r, t] = [where(a, h), where(b, h), where(a, h + 1 / 240), where(b, h + 1 / 240)]; if ((p - q) * (r - t) < 0 && p > 38.5 && p < 61.5) seen.push([h, p, a, b]); } }));
+seen.sort((a, b) => a[0] - b[0]);
+const loud = seen.filter(([, , a, b]) => a.tint !== BLUE || b.tint !== BLUE), next = loud.find(([h]) => h > NOW + 0.25);
+for (const c of loud) { if (c[0] < NOW) continue; const first = c === next; add(s, "circle", { cx: X(c[0]), cy: Y(c[1]), r: first ? 21 : 9, fill: first ? YELLOW : "#fbfaf6", stroke: INK, "stroke-width": first ? 3 : 2 }); if (first) add(s, "path", { d: `M${X(c[0]) - 7} ${Y(c[1]) - 7}l14 14m0-14l-14 14`, stroke: INK, "stroke-width": 3.4 }); }
+// Now, and where every train is.
+line(X(NOW), TOP - 34, X(NOW), 900, { "stroke-width": 3 });
+add(s, "rect", { x: X(NOW) - 1.5, y: 40, width: 104, height: 46, fill: INK });
+add(s, "text", { x: X(NOW) + 12, y: 73, "font-size": 29, "font-weight": 700, "letter-spacing": "-.04em", fill: "#fbfaf6" }, clock(NOW));
+for (const t of trains) { const km = where(t, NOW); if (km === km) add(s, "circle", { cx: X(NOW), cy: Y(km), r: 5 + t.w * 0.55, fill: t.tint, stroke: "#fbfaf6", "stroke-width": 2 }); }
+const names = [next[2], next[3]].map((t) => t.name ?? "The local");
+document.getElementById("fix").innerHTML = `<h2>${names[0]} and ${names[1]} meet on one track at ${clock(next[0])}</h2><p>Hold the ${names[1]} at Sund for six minutes. It arrives four late, and nothing behind it moves.</p><footer><span>Hold it</span><span>3 other ways</span></footer>`;
+</script>

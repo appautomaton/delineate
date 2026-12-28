@@ -3,7 +3,7 @@
 // vertical Backlit Vessels pillar) with strict per-tile IntersectionObserver GPU culling (0% off-screen
 // draws), underdamped scroll-velocity Spring (omega = 14, zeta = 0.34), autonomous 2.6s vertical spring
 // auto-scrolling on Lantern yielding instantly on hover/drag/click, staggered out-of-phase morphing on
-// Veil & Prism, zero-reflow Cabinet Grotesk optical DOF vessel typography, and graceful WebGL2 fallback.
+// Veil & Prism, vessel names that thin as they go out of focus, and graceful WebGL2 fallback.
 
 import { PALETTES, STAGE_TONES, lerpOklab, lerpPalette } from "./palette.ts";
 import { SPRINGS, Spring, VelocityTracker, clamp, lerp, mod } from "./physics.ts";
@@ -326,9 +326,9 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       const opVal = locked ? 1 : clamp(1 - absDist * 0.42 - Math.min(absVel * 0.07, 0.34), 0.24, 1);
       const opacity = opVal.toFixed(3);
 
-      // Zero-reflow Cabinet Grotesk variable weight + tracking optical DOF (quantized integer wght).
+      // A name thins and opens as it goes out of focus, in whole steps of weight; its label is contained, so nothing else moves.
       const focus = locked ? 1 : clamp(1 - absDist * 0.85 - Math.min(absVel * 0.14, 0.55), 0, 1);
-      const wght = Math.round(lerp(250, 560, focus));
+      const wght = Math.round(lerp(300, 560, focus));
       const track = `${lerp(0.02, -0.015, focus).toFixed(3)}em`;
 
       if (cache.transform !== tx) {
@@ -352,7 +352,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
         cache.opacity = opacity;
       }
       if (cache.wght !== wght) {
-        cache.nameEl.style.fontVariationSettings = `"wght" ${wght}`;
+        cache.nameEl.style.fontWeight = String(wght);
         cache.wght = wght;
       }
       if (cache.track !== track) {

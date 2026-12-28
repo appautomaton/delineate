@@ -72,7 +72,7 @@
 
 .mini-kicker {
   margin: 0;
-  font: 400 1.7cqi/1.4 var(--mono);
+  font: 400 1.7cqi/1.4 var(--sans);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--ink) 50%, transparent);

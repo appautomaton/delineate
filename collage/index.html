@@ -6,10 +6,7 @@
 <title>Collage · delineate</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <meta name="description" content="One picture, drawn by many hands, laid down again and again among scraps of paper: five sculptures, each from its museum's scan.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500&display=swap">
+<link rel="stylesheet" href="../type/type.css">
 <link rel="stylesheet" href="card.css">
 <script>
   // The light the visitor chose on delineate's page, set before the first paint so nothing flashes; day if none.
@@ -18,7 +15,7 @@
 <style>
   :root {
     --paper: #F8F7F2; --ink: #1B1B19; --soft: #62625C;
-    --serif: "Hedvig Letters Serif", Georgia, serif; --sans: "General Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --serif: "AppAutomaton Serif", Georgia, serif; --sans: "AppAutomaton Sans", system-ui, sans-serif;
     --edge: clamp(1.25rem, 4vw, 3rem); --gap: clamp(.75rem, 1.6vw, 1.25rem);
     --shade: rgb(30 26 18 / .22);
     color-scheme: light;
@@ -44,7 +41,7 @@
   /* Strips of embossed tape, as on the cards. */
   .tape {
     border: 0; padding: .7rem .95rem .62rem; cursor: pointer; justify-self: start;
-    font: 500 .8125rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase;
+    font: 500 .8125rem/1 var(--sans); letter-spacing: .06em; text-transform: uppercase;
     background: #E2E0DA; color: #2B2A27; text-shadow: 0 1px 0 rgb(255 255 255 / .7); box-shadow: 0 1px 2px rgb(0 0 0 / .12);
     transition: background .2s, color .2s, text-shadow .2s;
   }

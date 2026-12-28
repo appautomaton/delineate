@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" data-scheme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23e8391d'/><path d='M8 5h10l6 22H8z' fill='%230c0c0d'/></svg>">
+<title>Ductus</title>
+<link rel="stylesheet" href="ductus/src/playground/style.css">
+<script type="module" src="ductus/src/playground/main.ts"></script>
+</head>
+<body>
+<main>
+  <section class="hero red" id="top" data-hero aria-label="One letter, every weight">
+    <canvas data-solid role="img"></canvas>
+    <p class="plain" data-plain aria-hidden="true" hidden></p>
+    <header class="top">
+      <h1 data-names></h1>
+      <nav aria-label="Page">
+        <button type="button" data-drawer-open aria-haspopup="dialog">Drawing</button>
+        <a href="#take">Download</a>
+      </nav>
+    </header>
+    <p class="hint">
+      <label class="keyed">Letter <input data-key id="key" type="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" size="2"></label>
+      <span class="typed">Press any key for another letter.</span>
+      <span>Drag across it to cut.</span>
+    </p>
+  </section>
+
+  <section class="fall ground-a" aria-label="One drawing at every size">
+    <div class="line l1"><p class="f0" data-size contenteditable="plaintext-only" spellcheck="false">Weight is depth,</p></div>
+    <div class="line l1"><p class="f1" data-size contenteditable="plaintext-only" spellcheck="false">cut anywhere.</p></div>
+    <div class="line l2"><p class="f0" data-size contenteditable="plaintext-only" spellcheck="false">A stroke leaves its stem thin,</p></div>
+    <div class="line l2"><p class="f1" data-size contenteditable="plaintext-only" spellcheck="false">gathers as it turns,</p></div>
+    <div class="line l3"><p class="f0" data-size contenteditable="plaintext-only" spellcheck="false">and ends where one level cut tells it to.</p></div>
+    <div class="line l3"><p class="f1" data-size contenteditable="plaintext-only" spellcheck="false">The same blade finished every letter here,</p></div>
+    <div class="line l4"><p class="f0" data-size contenteditable="plaintext-only" spellcheck="false">so they sit together: one line, one pace, one black, whoever is speaking.</p></div>
+    <div class="line l4"><p class="f1" data-size contenteditable="plaintext-only" spellcheck="false">Now watch them get smaller. The letters do not shrink, they change.</p></div>
+    <div class="line l5">
+      <p class="f0" data-size contenteditable="plaintext-only" spellcheck="false">They open, and stand further apart. Thin strokes thicken, and the contrast that was a pleasure at the top of the page turns into patience.</p>
+      <p class="f1" data-size contenteditable="plaintext-only" spellcheck="false">None of this is a second font. It is one drawing asked for at another size, and it answers with the shape that suits the distance.</p>
+    </div>
+    <div class="line l6">
+      <p class="f0" data-size contenteditable="plaintext-only" spellcheck="false">Here is where most reading happens, and where a letter has the least room to be interesting. It has to be clear first and handsome second, and nobody should be able to say which of the two they noticed.</p>
+      <p class="f1" data-size contenteditable="plaintext-only" spellcheck="false">Captions, tables, buttons, dates. A sans at this size does the quiet jobs around the story, so it must be as dark as the serif beside it and take up its lines at the same height and the same pace.</p>
+    </div>
+    <div class="line l7">
+      <p class="f0" data-size contenteditable="plaintext-only" spellcheck="false">Down here nobody looks at letters, and that is the test. If you have come this far without noticing them, they are doing what they were drawn to do. Ångström, Zürich, naïve résumés, “quoted” and ‘quoted’, 0123456789, £48.90, 21.5°C.</p>
+      <p class="f1" data-size contenteditable="plaintext-only" spellcheck="false">Down here nobody looks at letters, and that is the test. If you have come this far without noticing them, they are doing what they were drawn to do. Ångström, Zürich, naïve résumés, “quoted” and ‘quoted’, 0123456789, £48.90, 21.5°C.</p>
+    </div>
+  </section>
+
+  <section class="spread" aria-label="Reading text, side by side">
+    <div class="ground-a">
+      <h2 class="f0" contenteditable="plaintext-only" spellcheck="false">One pace,</h2>
+      <p class="f0" data-echo="copy" contenteditable="plaintext-only" spellcheck="false">A letter is a line with somewhere to go. It leaves the stem thin, gathers weight as it turns, and stops where one clean cut tells it to. Set enough of them side by side and the eye forgets the letters and follows the pace: black, white, black, white, evenly, all the way to the end of the page.</p>
+      <div class="sizes f0" role="group" aria-label="Text size" data-sizes></div>
+    </div>
+    <div class="ground-b">
+      <h2 class="f1" contenteditable="plaintext-only" spellcheck="false">two voices</h2>
+      <p class="f1" data-echo="copy" contenteditable="plaintext-only" spellcheck="false">A letter is a line with somewhere to go. It leaves the stem thin, gathers weight as it turns, and stops where one clean cut tells it to. Set enough of them side by side and the eye forgets the letters and follows the pace: black, white, black, white, evenly, all the way to the end of the page.</p>
+      <p class="aside f1">Type in either one. The other follows.</p>
+    </div>
+  </section>
+
+  <section class="forms red" aria-label="Forms">
+    <div class="cells" data-forms></div>
+  </section>
+  <section class="proof ground-a" aria-label="Words that show the forms">
+    <p class="f0" contenteditable="plaintext-only" spellcheck="false">AVATAR, 1971, “Type”</p>
+    <p class="f1" contenteditable="plaintext-only" spellcheck="false">Office (A–Z) 08:01</p>
+    <p class="f0" contenteditable="plaintext-only" spellcheck="false">Giraffe &amp; waffle £400</p>
+    <p class="f1" contenteditable="plaintext-only" spellcheck="false">Tokyo, Yves, L’Avenir</p>
+  </section>
+
+  <section class="story ground-a" aria-label="The two faces on one page">
+    <h2 class="f0" contenteditable="plaintext-only" spellcheck="false">The file makes it bolder</h2>
+    <p class="stand f1" contenteditable="plaintext-only" spellcheck="false">Before a font was a file it was a set of steel bars, and the letter on the end of each one had sloping sides.</p>
+    <div class="body f0" contenteditable="plaintext-only" spellcheck="false"><p>A punchcutter carved every letter in reverse on the end of a bar of steel. To see how it was coming along, they held it in a candle flame until it was black with soot and pressed it on paper: a smoke proof.</p><p>If the letter was too light, they filed the face down a little. The sides of a punch slope outward, so each pass of the file left every stroke wider than before.</p><p>That is the letter at the top of this page. Its sides are the slope, its depth is the weight, and the slider is the file. The old cut could not be undone. This one goes back.</p></div>
+    <table class="f1">
+      <caption>Stroke widths, in thousandths of the type size, measured from the drawings</caption>
+      <thead data-measure-head></thead>
+      <tbody data-measures></tbody>
+    </table>
+  </section>
+
+  <section class="case" aria-label="Every letter">
+    <div class="bench">
+      <div data-drawings></div>
+      <p class="about" data-about></p>
+    </div>
+    <div class="sorts" data-sorts></div>
+  </section>
+
+  <section class="take red" id="take" aria-label="Download">
+    <div class="offers" data-offers></div>
+    <footer>
+      <p data-facts></p>
+      <nav aria-label="More">
+        <button type="button" data-drawer-open aria-haspopup="dialog">Drawing</button>
+      </nav>
+    </footer>
+  </section>
+</main>
+
+<aside class="dock" aria-label="Weight and shape">
+  <p class="weight"><output for="wght" data-wght></output> <span data-wght-name></span></p>
+  <div class="ruler">
+    <div class="scale f0" aria-hidden="true" data-scale></div>
+    <input id="wght" type="range" step="1" aria-label="Weight">
+  </div>
+  <div class="tools">
+    <button type="button" data-shape-open aria-expanded="false" aria-controls="shape">Shape</button>
+    <button type="button" data-scheme-toggle></button>
+  </div>
+</aside>
+
+<div class="shape" id="shape" role="dialog" aria-label="Shape" data-shape hidden></div>
+
+<dialog class="drawer" data-drawer aria-labelledby="drawer-h">
+  <header>
+    <h2 id="drawer-h">Drawing</h2>
+    <button type="button" data-drawer-close>Close</button>
+  </header>
+  <p>These change the drawings themselves. The fonts are compiled again as you move them.</p>
+  <div data-designs></div>
+  <footer>
+    <button type="button" data-reset-design>Put everything back</button>
+    <p data-status aria-live="polite"></p>
+  </footer>
+</dialog>
+</body>
+</html>

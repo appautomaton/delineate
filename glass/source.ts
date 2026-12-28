@@ -8,7 +8,7 @@ export type Page = { kind: "words"; text: string } | { kind: "picture"; name: st
 /** A page ready to draw, its drawing loaded. */
 export type Source = { kind: "words"; text: string } | { kind: "picture"; name: string; image: HTMLImageElement };
 
-export const FONT = '"Hedvig Letters Serif", Georgia, serif';
+export const FONT = '"AppAutomaton Serif", Georgia, serif';
 
 
 /** The coverage of the ink, 0 to 255, on a `w` by `h` grid of CSS pixels. */

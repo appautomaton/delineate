@@ -6,10 +6,11 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { writeType } from "../ductus/type.ts";
+import { TSC } from "../tools/tsc.ts";
 
 const GARDEN = fileURLToPath(new URL("./", import.meta.url));
 export const DIST = `${GARDEN}dist/`;
-const TSC = fileURLToPath(new URL("../node_modules/.bin/tsc", import.meta.url));
 
 // A page with its scripts pointing at the compiled modules.
 const page = (html: string) => html.replace(/(<script\b[^>]*\bsrc="[^"]+)\.ts"/g, '$1.js"');
@@ -36,5 +37,6 @@ export function build(): void {
 
 if (import.meta.main) {
   build();
+  writeType(DIST);
   console.log("built garden/dist");
 }

@@ -1,5 +1,5 @@
 /* Mesh Gradient optical canvas containers & sub-pixel-locked editorial overlays inside each tile.
-   Unified in Cabinet Grotesk (variable 100..900) + IBM Plex Mono, with real 1px .plume-rule hairlines,
+   Set in delineate's sans (ductus/), with real 1px .plume-rule hairlines,
    uncollapsed 2-column Swiss poster layout (collapse <= 145px), and vertical/horizontal Lantern DOF labels. */
 
 .tile-canvas {
@@ -41,7 +41,7 @@
   overflow: hidden;
 }
 
-/* === Plate III (03) — Plume: Swiss triptych in Cabinet Grotesk + IBM Plex Mono + 1px hairline rules === */
+/* === Plate III (03) — Plume: Swiss triptych in one sans with 1px hairline rules === */
 .overlay-plume {
   position: absolute;
   inset: 0;
@@ -60,7 +60,7 @@
   transition: color 240ms ease;
 }
 
-/* Optical halation compensation: lighter Cabinet Grotesk weight on dark obsidian & night sheets */
+/* Optical halation compensation: a lighter weight on dark obsidian & night sheets */
 body[data-light="night"] .plume-sheet[data-sheet="0"],
 body[data-light="night"] .plume-sheet[data-sheet="1"] {
   color: rgba(246, 245, 240, 0.94);
@@ -76,11 +76,10 @@ body[data-light="night"] .plume-sheet[data-sheet="1"] {
 
 .plume-head {
   margin: 0;
-  font-family: var(--m-sans, "Cabinet Grotesk", ui-sans-serif, system-ui, sans-serif);
+  font-family: var(--m-sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
   font-size: clamp(9.5px, 5.5cqw, 16.5px);
   line-height: 1.16;
-  font-weight: 560;
-  font-variation-settings: "wght" var(--plume-wght, 560);
+  font-weight: var(--plume-wght, 560);
   letter-spacing: -0.02em;
   white-space: pre-line;
 }
@@ -104,7 +103,7 @@ body[data-light="night"] .plume-sheet[data-sheet="1"] {
 
 .plume-spec {
   margin: 0;
-  font-family: var(--m-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-family: var(--m-sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
   font-size: clamp(5.2px, 2.15cqw, 7.5px);
   line-height: 1.44;
   font-weight: 500;
@@ -116,11 +115,10 @@ body[data-light="night"] .plume-sheet[data-sheet="1"] {
 
 .plume-note {
   margin: 0;
-  font-family: var(--m-sans, "Cabinet Grotesk", ui-sans-serif, system-ui, sans-serif);
+  font-family: var(--m-sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
   font-size: clamp(6px, 2.55cqw, 8.6px);
   line-height: 1.4;
-  font-weight: 460;
-  font-variation-settings: "wght" var(--plume-note-wght, 460);
+  font-weight: var(--plume-note-wght, 460);
   letter-spacing: -0.005em;
   opacity: 0.74;
   white-space: pre-line;
@@ -176,7 +174,7 @@ body[data-light="night"] .plume-sheet[data-sheet="1"] {
   }
 }
 
-/* === Plate IV (04) — Lantern: Cabinet Grotesk focus-weighted optical DOF vessel labels === */
+/* === Plate IV (04) — Lantern: focus-weighted optical DOF vessel labels === */
 .overlay-lantern {
   position: absolute;
   inset: 0;
@@ -197,11 +195,10 @@ body[data-light="night"] .plume-sheet[data-sheet="1"] {
 .lantern-name {
   display: inline-block;
   contain: layout style;
-  font-family: var(--m-sans, "Cabinet Grotesk", ui-sans-serif, system-ui, sans-serif);
+  font-family: var(--m-sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
   font-size: clamp(14.5px, 1.55vw, 19.5px);
   line-height: 1;
   font-weight: 560;
-  font-variation-settings: "wght" 560;
   letter-spacing: -0.015em;
   color: rgba(255, 255, 255, 0.96);
   text-shadow: 0 1px 16px rgba(6, 9, 20, 0.45), 0 0 2px rgba(6, 9, 20, 0.30);
@@ -233,7 +230,7 @@ body[data-light="night"] .plume-sheet[data-sheet="1"] {
 
 .mesh-fallback p {
   margin: 0;
-  font-family: var(--m-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-family: var(--m-sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
   font-size: 11px;
   line-height: 1.6;
   opacity: 0.66;

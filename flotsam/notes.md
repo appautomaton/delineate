@@ -29,7 +29,7 @@ it: by mistyping an address, at whatever size their window is, with whatever the
   - `view.ts`: draws the water in WebGL2: particles splatted into a density field at half resolution, mirrored
     across the walls, smoothed, and its level line drawn as a surface with a hairline, thin water, foam and
     shafts of light. Its colours are CSS variables, so day and night are the stylesheet's.
-- **`numerals.ts`**: each numeral drawn once into a canvas in Hedvig Letters Serif, birch face and veneered edge,
+- **`numerals.ts`**: each numeral drawn once into a canvas in delineate's serif, birch face and veneered edge,
   and its shape for the water sampled from the same pixels: points, ballast, outline and distance field.
 - **`sea.ts`**: the floor's life, on the page's thread, each part asking the water about where it is.
 - **`drawings.ts`**: the floor, fronds in jointed segments, fish with their tails apart and a crab with its legs

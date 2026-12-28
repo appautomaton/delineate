@@ -1,0 +1,91 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Petri: counts what is alive</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sometype+Mono:wght@400;500;600&family=Hanken+Grotesk:wght@400;500;600&display=block">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1600px; height: 900px; overflow: hidden; background: #020308; color: #f2fbff; font: 400 12px/1.4 "Sometype Mono"; }
+  #field, svg.over { position: absolute; inset: 0; width: 1600px; height: 900px; }
+  .head { position: absolute; left: 32px; top: 28px; }
+  .head b { font: 600 20px/1 "Hanken Grotesk"; letter-spacing: -.03em; display: flex; gap: 9px; align-items: center; }
+  .count { margin-top: 8px; }
+  .count strong { display: block; font: 500 104px/.82 "Hanken Grotesk"; letter-spacing: -.065em; margin-left: -5px; }
+  .count p { font: 400 16px/1.35 "Hanken Grotesk"; margin-top: 15px; color: #f2fbffcc; }
+  .side { position: absolute; right: 0; top: 0; width: 332px; height: 900px; background: #020308; padding: 28px 28px 26px; display: flex; flex-direction: column; }
+  .ch { display: grid; grid-template-columns: 1fr auto; padding-bottom: 20px; }
+  .ch svg { grid-column: 1 / -1; width: 276px; height: 84px; margin-top: 8px; overflow: visible; }
+  .ch span { white-space: nowrap; } .ch span:last-of-type { color: #f2fbff99; }
+  .lens { margin-top: auto; }
+  .lens canvas { width: 232px; height: 232px; border-radius: 50%; display: block; margin-bottom: 14px; box-shadow: 0 0 0 1.5px #f2fbff; }
+</style>
+<canvas id="field" width="2560" height="1440"></canvas>
+<svg class="over" id="s" viewBox="0 0 1600 900"></svg>
+<header class="head"><b><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9.7" fill="none" stroke="#f2fbff" stroke-width="2"/><circle cx="-2.6" cy="-1.6" r="3.4" fill="#16e8d0"/><circle cx="3.4" cy="3" r="2" fill="#ff3fa4"/></svg>Petri</b></header>
+<aside class="side" id="side"><div class="count"><strong id="n">1,284</strong><p>living cells on day six,<br>71 more than this morning</p></div><div class="lens"><canvas id="lens" width="372" height="372"></canvas>Cell 0417 is dividing.<br>Six minutes to go.</div></aside>
+<script type="module">
+import { add, curve, fbm, seed, shade } from "./kit.js";
+const rnd = seed(23), s = document.getElementById("s");
+// The cells stand apart as they do in a dish: put down anywhere, and pushed until each has its room.
+const cells = Array.from({ length: 58 }, () => ({ x: rnd() * 1760 - 80, y: rnd() * 1060 - 80, a: rnd() * 6.283, r: 0.82 + rnd() * 0.42, kind: 0 }));
+Object.assign(cells[0], { x: 742, y: 408, a: 0.5, r: 1.12, kind: 1 });
+for (let k = 0; k < 240; k++) for (const a of cells) for (const b of cells) { if (a === b) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, room = 96 * (a.r + b.r); if (d < room) { const push = ((room - d) / d) * 0.25; if (b.kind !== 1) (b.x += dx * push), (b.y += dy * push); if (a.kind !== 1) (a.x -= dx * push), (a.y -= dy * push); } }
+const LOOK = `uniform vec4 cell[${cells.length}]; uniform float kind[${cells.length}]; uniform vec3 view;
+uint h(uvec2 q) { q = q * 1664525u + 1013904223u; q.x += q.y * 1664525u; q.y += q.x * 1664525u; q ^= q >> 16u; q.x += q.y * 1664525u; q.y += q.x * 1664525u; q ^= q >> 16u; return q.x; }
+float n(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * f * (f * (f * 6. - 15.) + 10.); ivec2 q = ivec2(i) + 5000; vec4 v = vec4(h(uvec2(q)), h(uvec2(q + ivec2(1, 0))), h(uvec2(q + ivec2(0, 1))), h(uvec2(q + 1))) / 4294967295.; return mix(mix(v.x, v.y, f.x), mix(v.z, v.w, f.x), f.y); }
+float f(vec2 p) { float s = 0., a = .5; for (int k = 0; k < 6; k++) { s += a * n(p); p = mat2(1.6, -1.2, 1.2, 1.6) * p + 7.3; a *= .5; } return s; }
+float hair(vec2 p) { float s = 0., a = 1.; for (int k = 0; k < 2; k++) { float v = 1. - abs(n(p) * 2. - 1.); s = max(s, a * pow(smoothstep(.62, 1., v), 5.)); p = p * vec2(1.63, 1.2) + 11.7; a *= .3; } return s; }
+void main() { vec2 p = view.xy + (at - .5 * size) * view.z; vec2 w = p + 46. * (vec2(f(p / 120.), f(p / 120. + 40.)) - .5) + 9. * (vec2(f(p / 22.), f(p / 22. + 9.)) - .5);
+  float one = 1e9, two = 1e9; int me = 0;
+  for (int k = 0; k < ${cells.length}; k++) { vec2 d = w - cell[k].xy; float c = cos(cell[k].z), s = sin(cell[k].z); d = mat2(c, -s, s, c) * d; float r = length(d * vec2(.82, 1.12)) / cell[k].w; if (r < one) { two = one; one = r; me = k; } else if (r < two) two = r; }
+  vec2 d = p - cell[me].xy; float c = cos(cell[me].z), s = sin(cell[me].z); d = mat2(c, -s, s, c) * d; float id = float(me) * 17.31, R = cell[me].w, r = length(d), edge = two - one, bright = .65 + .7 * fract(id * .7131);
+  float in_ = smoothstep(1., 22., edge); vec3 light = vec3(0);
+  // Actin: along the cell, and gathered at its edge.
+  float bend = 40. * (f(d / 150. + id) - .5); float act = hair(vec2((d.y + bend) / 6., d.x / 260. + id)) * smoothstep(40., 80., r) * smoothstep(.42, .62, f(d / 80. + id * 2.));
+  float skin = exp(-edge * .3) * (.45 + .8 * f(p / 26.)) + .16 * exp(-edge * .055);
+  light += vec3(1., .035, .32) * (act * .035 * in_ + skin * .72) * bright;
+  // Tubules: out from beside the nucleus, bending as they go.
+  vec2 o = d - vec2(26., 8.) * R; float a = atan(o.y, o.x), q = length(o); a += .9 * (f(o / 130. + id) - .5) * smoothstep(0., 90., q);
+  float tub = hair(vec2(a * 9.5, q / 620. + id)) * smoothstep(8., 40., q) + hair(vec2(a * 19. + 40., q / 620. + id)) * .7 * smoothstep(30., 90., q);
+  if (kind[me] < .5) light += vec3(.012, .85, .5) * (tub * (.02 + .62 * exp(-q / 44.)) + .5 * exp(-q / 13.) + .022 * exp(-q / 70.)) * in_ * 1.25;
+  // The nucleus.
+  if (kind[me] < .5) { vec2 e = d * vec2(1., 1.28) / (34. * R); float m = length(e) + .16 * (f(d / 26. + id) - .5), k = smoothstep(1.03, .93, m); float grain = f(d / 7.5 + id * 3.), nuc = smoothstep(.22, .13, length(e - vec2(.3, .2) * sin(id))) + smoothstep(.17, .1, length(e + vec2(.42, -.1) * cos(id)));
+    vec3 blue = vec3(.02, .3, 1.) * (.42 + 1.5 * smoothstep(.36, .74, grain)) * (1. - .72 * min(nuc, 1.)) + vec3(.1, .5, .9) * smoothstep(.7, .97, m) * .5; light = mix(light * (1. - .75 * k), light * .2 + blue * bright * 1.5, k); light += vec3(.01, .1, .5) * exp(-max(m - 1., 0.) * 4.) * .22; }
+  else { // Dividing: the chromosomes have parted and are drawn to the two ends of the spindle.
+    vec2 g = vec2(abs(d.x), d.y); float pole = length(g - vec2(64., 0)), arc = d.y / sqrt(max(1. - d.x * d.x / 4096., .02)); float sp = hair(vec2(arc / 3.1, .3)) * smoothstep(44., 30., abs(arc)) * step(abs(d.x), 64.);
+    float ast = hair(vec2(atan(g.y, g.x - 64.) * 12., .7)) * exp(-pole / 24.) * smoothstep(4., 34., g.x);
+    light += vec3(.02, 1., .5) * (sp * .62 + ast * 1.3 + 1.5 * exp(-pole * pole / 40.) + .07 * exp(-dot(d, d) / 2600.));
+    // Each a rod held at its waist and drawn along, so its arms trail toward the middle; the height over it lights it as round.
+    float high = 0., band = 0.; for (int j = 0; j < 6; j++) { float y = (float(j) - 2.5) * 13., u = fract(float(j) * .618 + .3), x = 43. - y * y * .009 + 4. * u; for (int m = -1; m <= 1; m += 2) for (int k = 0; k < 14; k++) { float t = (float(k) + .5) / 14.; vec2 at0 = vec2(x - 25. * pow(t, 1.5) * (.75 + .5 * u), y + float(m) * (6.4 * sin(t * 1.9) + .3)); float r = 3.4 * (1. - .3 * exp(-t * t * 90.)), q = length((g - at0)) / r, z = sqrt(max(1. - q * q, 0.)) + .004 * float(k); if (q < 1. && z > high) { high = z; band = t + u; } } }
+    float chrom = smoothstep(.0, .22, high);
+    light = mix(light, mix(vec3(.01, .1, .75), vec3(.16, .75, 1.9), high * high) * (.72 + .5 * n(vec2(band * 17., 3.))), chrom); light += vec3(.02, .12, .7) * .3 * exp(-pow(abs(g.x - 32.) / 18., 2.) - pow(g.y / 36., 2.)); }
+  // What is over and under the slice in focus, as a haze.
+  light += (vec3(.0, .04, .12) * f(p / 170.) + vec3(.09, .0, .05) * f(p / 210. + 70.)) * .12;
+  light = 1. - exp(-light * 1.75); light = mix(light * 12.92, 1.055 * pow(light, vec3(1. / 2.4)) - .055, step(.0031308, light)); colour = vec4(light, 1.); }`;
+const paint = (canvas, x, y, z) => { shade(canvas, LOOK, { arrays: { cell: [4, cells.flatMap((c) => [c.x, c.y, c.a, c.r])], kind: [1, cells.map((c) => c.kind)] }, values: { view: [x, y, z] } }); };
+paint(field, 800, 450, 1600 / 2560);
+paint(lens, cells[0].x, cells[0].y, 0.5);
+
+// What the count is made of: every nucleus drawn round, and a few of them told.
+cells.forEach((c, k) => {
+  if (c.kind || c.x > 1262 || c.x < -20) return;
+  const ring = Array.from({ length: 36 }, (_, j) => { const t = (j / 36) * 6.2832, r = 37.5 * c.r * (1 + 0.07 * Math.sin(t * 3 + k) + 0.04 * Math.sin(t * 5 + k * 2)), [u, v] = [Math.cos(t) * r, (Math.sin(t) * r) / 1.25]; return [c.x + u * Math.cos(c.a) - v * Math.sin(c.a), c.y + u * Math.sin(c.a) + v * Math.cos(c.a)]; });
+  add(s, "path", { d: curve(ring, true), fill: "none", stroke: "#f2fbff", "stroke-width": 1.1, "stroke-opacity": 0.75 });
+});
+const [me] = cells, box = 74;
+for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) add(s, "path", { d: `M${me.x + i * box} ${me.y + j * (box - 20)}V${me.y + j * box}H${me.x + i * (box - 20)}`, fill: "none", stroke: "#fff", "stroke-width": 2.2 });
+add(s, "text", { x: me.x + box + 10, y: me.y - box + 10, fill: "#fff", "font-size": 13 }, "0417");
+add(s, "path", { d: "M1068 862h160M1068 857v10M1228 857v10", stroke: "#fff", "stroke-width": 1.6 });
+add(s, "text", { x: 1148, y: 848, fill: "#fff", "text-anchor": "middle", "font-size": 12 }, "50 µm");
+
+// How much there is of each light, dark to bright, and what part of it is shown.
+const side = document.getElementById("side");
+[["Nuclei", "#2f86ff", 405, 0.16, 0.62], ["Tubules", "#12e6a2", 488, 0.1, 0.55], ["Actin", "#ff2f7f", 561, 0.2, 0.7]].forEach(([name, tint, nm, lo, hi], k) => {
+  const e = document.createElement("div");
+  e.className = "ch";
+  e.innerHTML = `<span style="color:${tint}">${name}</span><span>${nm} nm</span><svg viewBox="0 0 276 84"></svg>`;
+  side.insertBefore(e, side.firstElementChild.nextSibling && side.querySelector(".count"));
+  const g = e.lastElementChild, bars = 92;
+  for (let i = 0; i < bars; i++) { const t = i / (bars - 1), v = (Math.exp(-(((t - 0.09 - 0.02 * k) / 0.055) ** 2)) * 0.95 + Math.exp(-(((t - 0.36 - k * 0.05) / (0.17 + 0.03 * k)) ** 2)) * (0.5 + 0.12 * k) + 0.05 * (1 - t)) * (0.88 + 0.24 * fbm(i * 0.7, k * 9, 2)); add(g, "rect", { x: i * 3, y: 76 - v * 70, width: 2, height: v * 70, fill: tint, "fill-opacity": t > lo && t < hi ? 1 : 0.3 }); }
+  for (const t of [lo, hi]) add(g, "path", { d: `M${t * 276} 2V80`, stroke: "#f2fbff", "stroke-width": 1.4 }), add(g, "circle", { cx: t * 276, cy: 80, r: 4, fill: "#f2fbff" });
+});
+</script>

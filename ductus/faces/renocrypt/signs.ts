@@ -1,0 +1,600 @@
+/**
+ * Renocrypt's signs: the rest of Basic Latin. Math signs share the figures' tabular advance
+ * and stand on one axis, so `12+34=46` aligns; brackets and bars share one extent. Where two
+ * arms meet in a point (< > ^), each ends in a cut through the point, so they mitre exactly,
+ * as 1's flag meets its stem. The signs drawn from a stem (& @ { } %) gain weight more slowly
+ * than it, and their bodies widen as the weight rises, so heavy weights keep their counters.
+ */
+
+import type { Rib, Stroke } from '../../src/glyph/stroke.ts';
+import { S, bar, cut, ends, flop, oval, ovalAt, rib, shift, stem, type Box } from '../../src/kit/shapes.ts';
+import { across, diagonal, inset, loop, ovals } from '../../src/kit/anatomy.ts';
+import type { Body, Glyph } from '../../src/kit/spacing.ts';
+import { tick } from './letters.ts';
+import { bowlEnd, bowlRight, crossing, pipe, point, pointThin, pointW, serpentine } from './parts.ts';
+import { heavier, type Metrics } from './space.ts';
+
+const deg = (dy: number, dx: number) => (Math.atan2(dy, dx) * 180) / Math.PI;
+const body = (m: Metrics) => 2 * m.capStem + m.capCounter;
+/** The math axis: the figures' middle, where + − = < > ~ centre. */
+const axis = (m: Metrics) => m.cap * 0.47;
+/** Horizontal and vertical strokes of the math signs: the hyphen's thin, a lighter stem. */
+const mThin = (m: Metrics) => m.thin * 1.08;
+const mStem = (m: Metrics) => m.stem * 0.9;
+/** Half the drawn width of a math sign: a share of the tabular width. */
+const half = (m: Metrics) => m.tabular * 0.34;
+/** Brackets, bars and slashes reach from here to here. */
+const reach = (m: Metrics) => ({ top: m.asc + 24, bot: m.desc * 0.82 });
+const inside = (m: Metrics) => ({ tl: m.ti, tr: m.t });
+
+/** A straight arm, cut square at both ends, or cut through a given angle at its start. Both ends free until `ends` says otherwise. */
+function arm(x0: number, y0: number, x1: number, y1: number, w: number, startCut?: number): Stroke {
+  const a = deg(y1 - y0, x1 - x0);
+  const free = { joint: 'free', terminal: 'diagonal' } as const;
+  const start: Rib = startCut === undefined ? rib(x0, y0, a, w, { round: 0, ...free }) : cut(x0, y0, a, w, startCut, { round: 0, ...free });
+  return { role: 'diagonal', ribs: [{ ...start, line: true }, cut(x1, y1, a, w, a + 90, free)] };
+}
+
+// Math ————————————————————————————————————————————————————————————————————
+
+function plus(m: Metrics, x0: number): Body {
+  const cx = x0 + half(m);
+  const h = half(m);
+  const y = axis(m);
+  return { strokes: [bar(cx - h, cx + h, y, mThin(m)), stem(cx - mStem(m) / 2, y - h, y + h, mStem(m))], x1: cx + h };
+}
+
+function minus(m: Metrics, x0: number): Body {
+  const h = half(m);
+  return { strokes: [bar(x0, x0 + 2 * h, axis(m), mThin(m))], x1: x0 + 2 * h };
+}
+
+/** ×: two 45° diagonals centred on the math axis, thinning at the crossing so Black stays crisp. */
+function multiply(m: Metrics, x0: number): Body {
+  const r = half(m) * 0.8;
+  const cx = x0 + r;
+  const y = axis(m);
+  const w = heavier(m, mThin, 1.02, -0.06);
+  const free = { joint: 'free' as const, terminal: 'diagonal' as const };
+  const crossDiag = (dx: number, dy: number): Stroke => {
+    const a = deg(dy, dx);
+    const s: Stroke = {
+      role: 'diagonal',
+      ribs: [rib(cx - dx, y - dy, a, w, { line: true, ...free }), rib(cx + dx, y + dy, a, w, free)],
+    };
+    return crossing(s, y, w, pointThin(m, 0.9));
+  };
+  return { strokes: [crossDiag(r, r), crossDiag(r, -r)], x1: cx + r };
+}
+
+function equal(m: Metrics, x0: number): Body {
+  const cx = x0 + half(m);
+  const h = half(m);
+  const gap = h * 0.36 + mThin(m) / 2;
+  return { strokes: [bar(cx - h, cx + h, axis(m) + gap, mThin(m)), bar(cx - h, cx + h, axis(m) - gap, mThin(m))], x1: cx + h };
+}
+
+/** <: two arms whose level cuts meet at the point, so they mitre there exactly. */
+function less(m: Metrics, x0: number): Body {
+  const cx = x0 + half(m);
+  const h = half(m);
+  const y = axis(m);
+  const w = m.stem * 0.84;
+  const rise = h * 0.8;
+  const tip = across(w, 2 * h, rise);
+  const xt = cx - h + tip / 2;
+  return { strokes: [ends(arm(xt, y, cx + h, y + rise, w, 0), ['mitre', 1]), ends(arm(xt, y, cx + h, y - rise, w, 0), ['mitre', 0])], x1: cx + h };
+}
+
+/** ~: one smooth wave about the math axis, cut plumb at both ends as Helvetica Neue's and Geist's. */
+function asciitilde(m: Metrics, x0: number): Body {
+  const h = m.tabular * 0.39;
+  const cx = x0 + h;
+  const amp = h * 0.28;
+  const y = axis(m);
+  const w = heavier(m, mThin, 1.06, -0.14);
+  const aEnd = 48;
+  // Pass wEnd scaled by cos(aEnd) so the plumb cut's vertical height stays strictly 1.08·w.
+  const wEnd = w * 1.08 * Math.cos((aEnd * Math.PI) / 180);
+  const t = { t: 0.62 };
+  const end = { ...t, round: m.round * 0.6, joint: 'free' as const, terminal: 'curve' as const };
+  const wave: Stroke = {
+    role: 'spine',
+    ribs: [
+      cut(cx - h, y - amp * 0.55, aEnd, wEnd, 90, end),
+      rib(cx - h * 0.42, y + amp, 0, w, t),
+      rib(cx, y, -32, w * 1.08, t),
+      rib(cx + h * 0.42, y - amp, 0, w, t),
+      cut(cx + h, y + amp * 0.55, aEnd, wEnd, 90, end),
+    ],
+  };
+  return { strokes: [wave], x1: cx + h };
+}
+
+/** ←: chevron head mitred on a level cut at the tip, with a horizontal shaft on the math axis. */
+function arrowleft(m: Metrics, x0: number): Body {
+  const y = axis(m);
+  const W = body(m) * 1.24;
+  const t = mThin(m);
+  const w = heavier(m, (k) => k.stem, 0.84, -0.14);
+  const d = m.cap * 0.29;
+  const tip = across(w, d, d);
+  const xt = x0 + tip / 2;
+  return {
+    strokes: [
+      ends(arm(xt, y, xt + d, y + d, w, 0), ['mitre', 1]),
+      ends(arm(xt, y, xt + d, y - d, w, 0), ['mitre', 0]),
+      ends(bar(xt + w * 0.4, x0 + W, y, t), ['buried', 0]),
+    ],
+    x1: x0 + W,
+  };
+}
+
+// Marks ———————————————————————————————————————————————————————————————————
+
+/** ^: two arms meeting under a point at the capital height, cut plumb through it. */
+function asciicircum(m: Metrics, x0: number): Body {
+  const h = half(m) * 0.92;
+  const cx = x0 + h;
+  const w = m.stem * 0.82;
+  const yFoot = m.cap * 0.44;
+  const dx = h;
+  const dy = m.cap - yFoot;
+  const v = (w * Math.hypot(dx, dy)) / dx;
+  const yA = m.cap - v / 2;
+  const leg = (s: 1 | -1, other: number): Stroke => {
+    const a = deg(yFoot - yA, s * dx);
+    return {
+      role: 'diagonal',
+      ribs: [{ ...cut(cx, yA, a, w, 90, { round: 0, joint: 'mitre', meets: other }), line: true }, cut(cx + s * dx, yFoot, a, w, 0, { joint: 'free', terminal: 'diagonal' })],
+    };
+  };
+  return { strokes: [leg(-1, 1), leg(1, 0)], x1: cx + h };
+}
+
+function grave(m: Metrics, x0: number): Body {
+  const w = m.stem * 0.86;
+  const len = (m.asc - m.xh) * 0.62;
+  const dx = len * 0.62;
+  const yTop = m.asc - 6;
+  return { strokes: [arm(x0 + w / 2, yTop, x0 + w / 2 + dx, yTop - len, w)], x1: x0 + w + dx };
+}
+
+/** ": two of the quote's marks, closer than the space around them, so they read as one sign. */
+function quotedbl(m: Metrics, x0: number): Body {
+  const first = tick(m, x0);
+  const second = tick(m, x0 + first.mid + m.markGap);
+  return { strokes: [first.stroke, second.stroke], x1: x0 + first.mid + m.markGap + second.w };
+}
+
+/**
+ * *: five inward-tapering arms from the centre, cut square at their outer tips. Tapering toward
+ * the hub preserves sharp white V-notches between the arms even at Black 900.
+ */
+function asterisk(m: Metrics, x0: number): Body {
+  const L = m.cap * 0.225 + 24 * m.heavy;
+  const wOut = heavier(m, (k) => k.stem, 0.84, -0.14);
+  const wIn = heavier(m, (k) => k.stem, 0.46, -0.18);
+  const cx = x0 + L * 0.96;
+  const cy = m.cap + m.capO - L * 0.96;
+  const arms = [90, 18, -54, -126, 162].map((a, i) => {
+    const r = (a * Math.PI) / 180;
+    const tx = cx + L * Math.cos(r);
+    const ty = cy + L * Math.sin(r);
+    const stroke: Stroke = {
+      role: 'diagonal',
+      ribs: [
+        rib(cx, cy, a, wIn, { line: true, round: 0, joint: 'buried', meets: i === 0 ? 1 : 0 }),
+        cut(tx, ty, a, wOut, a + 90, { joint: 'free', terminal: 'diagonal' }),
+      ],
+    };
+    return stroke;
+  });
+  return { strokes: arms, x1: cx + L * 0.96 };
+}
+
+function underscore(m: Metrics, x0: number): Body {
+  const len = m.tabular * 0.86;
+  return { strokes: [bar(x0, x0 + len, m.desc * 0.6, mThin(m))], x1: x0 + len };
+}
+
+// Bars, slashes, brackets ——————————————————————————————————————————————————
+
+function barGlyph(m: Metrics, x0: number): Body {
+  const { top, bot } = reach(m);
+  const s = m.stem * 0.92;
+  return { strokes: [stem(x0, bot, top, s)], x1: x0 + s };
+}
+
+function slash(m: Metrics, xl: number): Body {
+  const top = m.asc;
+  const bot = m.desc * 0.6;
+  const w = m.stem * 0.9;
+  const dx = (top - bot) * 0.34;
+  const acr = across(w, dx, top - bot);
+  const x0 = xl + acr / 2;
+  return { strokes: [diagonal(x0, bot, x0 + dx, top, w)], x1: x0 + dx + acr / 2 };
+}
+
+function bracketleft(m: Metrics, x0: number): Body {
+  const { top, bot } = reach(m);
+  const s = m.stem * 0.96;
+  const t = m.thin;
+  // Heavy, the arms lengthen, so they stay arms rather than square blocks.
+  const len = s + m.counter * 0.3 + 50 * m.heavy;
+  return {
+    strokes: [stem(x0, bot, top, s), ends(bar(x0 + s / 2, x0 + len, top - t / 2, t), ['buried', 0]), ends(bar(x0 + s / 2, x0 + len, bot + t / 2, t), ['buried', 0])],
+    x1: x0 + len,
+  };
+}
+
+/** (: one curve, full in the middle, its ends cut level. */
+function parenleft(m: Metrics, x0: number): Body {
+  const { top, bot } = reach(m);
+  const s = m.stem * 0.98;
+  const e = s * 0.8;
+  const depth = s * 0.3 + m.counter * 0.36;
+  const xEnd = x0 + s / 2 + depth;
+  const mid = (top + bot) / 2;
+  const t = { t: 0.6 };
+  return {
+    strokes: [{ role: 'curve', ribs: [cut(xEnd, top, 232, e, 0, { ...t, joint: 'free', terminal: 'curve' }), rib(x0 + s / 2, mid, 270, s, t), cut(xEnd, bot, 308, e, 0, { ...t, joint: 'free', terminal: 'curve' })] }],
+    x1: xEnd + e * 0.6,
+  };
+}
+
+/**
+ * {: two halves, each with a generous curved horizontal arm into a taut stem that sweeps out
+ * into a crisp central beak. Keeping the beak slim and the arms generous prevents the brace
+ * from turning into a boxy bracket at Thin or a chunky anvil at Black.
+ */
+function braceleft(m: Metrics, x0: number): Body {
+  const { top, bot } = reach(m);
+  const mid = (top + bot) / 2;
+  const s = heavier(m, (k) => k.stem, 0.88, -0.14);
+  const t = heavier(m, (k) => k.thin, 0.96, -0.1);
+  const beak = 62 + s * 0.34 + 14 * m.light - 6 * m.heavy;
+  const r = 64 + m.stem * 0.16 - 18 * m.heavy;
+  const xS = x0 + beak + s / 2;
+  const xR = xS + s / 2 + r + 38 + s * 0.1;
+  const h = heavier(m, (k) => k.thin, 0.68, -0.14) + 4;
+  const lap = 3 + m.stem * 0.01;
+  const upper: Stroke = {
+    role: 'curve',
+    ribs: [
+      rib(xR, top - t / 2, 180, t, { line: true, joint: 'free', terminal: 'bar' }),
+      rib(xS + s / 2 + r * 0.65, top - t / 2, 180, t),
+      rib(xS, top - t - r, 270, s, { line: true }),
+      rib(xS, mid - lap + h + beak * 0.82 + s * 0.24, 270, s),
+      { l: S(x0, mid - lap, 180, 0.58), r: S(x0, mid - lap + h, 180, 0.58), round: [0, m.round], joint: 'mitre', meets: 1 },
+    ],
+  };
+  const lower = ends(flop({ strokes: [upper], advance: 0 }, mid).strokes[0], undefined, ['mitre', 0]);
+  return { strokes: [upper, lower], x1: xR };
+}
+
+// Symbols —————————————————————————————————————————————————————————————————
+
+/** #: two leaning stems and two bars, as wide as a figure. */
+function numbersign(m: Metrics, x0: number): Body {
+  // Its bars reach across 0.8 of the tabular width, the stems at 0.26 and 0.54 of it in from their left.
+  const F = m.tabular;
+  const h = m.cap * 0.92;
+  const lean = h * 0.12;
+  const w = m.stem * 0.86;
+  const t = mThin(m);
+  const xa = x0 + F * 0.26;
+  const xb = x0 + F * 0.54;
+  const yLo = h * 0.32;
+  const yHi = h * 0.66;
+  const v = (x: number) => diagonal(x - lean / 2, 0, x + lean / 2, h, w);
+  return { strokes: [v(xa), v(xb), bar(x0 + F * 0.02, x0 + F * 0.8, yHi, t), bar(x0, x0 + F * 0.78, yLo, t)], x1: x0 + F * 0.8 };
+}
+
+/** $: a crisp S with a balanced plumb spine and a vertical bar that slims at Black so all four counters stay open. */
+function dollar(m: Metrics, x0: number): Body {
+  const w = m.tabular * (0.84 + 0.04 * m.heavy);
+  const sStroke = serpentine(
+    m,
+    { x0, x1: x0 + w, y0: -m.capO, y1: m.cap + m.capO },
+    heavier(m, (k) => k.capStem * 0.96, 0.9, -0.05),
+    heavier(m, (k) => k.capThin, 0.95, -0.08),
+    heavier(m, (k) => k.capStem, 0.88, -0.18),
+    { spine: 15 - 3 * m.heavy, waist: 0.515 - 0.005 * m.heavy, upper: 0.94 },
+  );
+  const v = heavier(m, (k) => k.capStem, 0.56, -0.14) + 4 * m.light;
+  return { strokes: [sStroke, stem(x0 + w * 0.506 - v / 2, -m.cap * 0.11, m.cap * 1.11, v)], x1: x0 + w };
+}
+
+/**
+ * %: two compact oval rings and a confident diagonal slash between them. Heavy, the rings lighten
+ * and widen gently while staying cleanly separated from the slash.
+ */
+function percent(m: Metrics, x0: number): Body {
+  const rh = m.cap * (0.44 + 0.015 * m.heavy);
+  const rw = rh * 0.78 + 38 * m.heavy;
+  const W = 2 * rw + m.cap * 0.34 + m.stem * 0.25;
+  const side = heavier(m, (k) => k.stem, 0.8, -0.24);
+  const rThin = heavier(m, (k) => k.thin, 0.8, -0.2);
+  const ring = (bx: number, by: number): Stroke => {
+    const box: Box = { x0: bx, x1: bx + rw, y0: by, y1: by + rh };
+    return loop(m, box, inset(box, side, rThin));
+  };
+  const w = heavier(m, (k) => k.stem, 0.82, -0.14);
+  const sx0 = x0 + W * 0.18;
+  const sx1 = x0 + W * 0.82;
+  return {
+    strokes: [ring(x0, m.cap + m.capO - rh), ring(x0 + W - rw, -m.capO), diagonal(sx0, -m.capO * 0.3, sx1, m.cap + m.capO * 0.3, w)],
+    x1: x0 + W,
+  };
+}
+
+/**
+ * ?: a poised neo-grotesque S-hook flowing from the upper-left terminal over the crown and
+ * through a smooth 42° inflection into a short vertical neck centred over the point.
+ */
+function question(m: Metrics, x0: number): Body {
+  const W = heavier(m, body, 0.88, 0.06);
+  const x1 = x0 + W;
+  const s = heavier(m, (k) => k.capStem, 0.9, -0.15);
+  const sd = heavier(m, (k) => k.capStem, 0.96, -0.12);
+  const th = heavier(m, (k) => k.capThin, 0.98, -0.06);
+  const size = pointW(m);
+  const yStem = size + m.cap * (0.115 - 0.015 * m.heavy);
+  const top = m.cap + m.capO;
+  const { outer, inner } = ovals(m, { x0, x1, y0: -m.capO, y1: top }, sd, th);
+  const xc = x0 + W * 0.48;
+  // The turn out of the neck: its upper side runs flatter than its lower, so the counter has the height to turn round in.
+  const neck = rib(x0 + W * (0.61 - 0.03 * m.heavy), m.cap * (0.49 + 0.07 * m.heavy), 36, (s + sd) * 0.48);
+  const hook: Stroke = {
+    role: 'hook',
+    fair: false,
+    ribs: [
+      rib(xc, yStem, 90, s, { ...inside(m), line: true, joint: 'free', terminal: 'stem' }),
+      rib(xc, yStem + m.cap * (0.075 - 0.065 * m.heavy), 90, s, { tl: 0.6, tr: 0.6 }),
+      { l: { ...neck.l, a: 28 - 12 * m.heavy, tin: 0.62, tout: 0.62 }, r: { ...neck.r, a: 38, tin: 0.6, tout: 0.62 } },
+      rib(x1 - sd / 2, m.cap * (0.74 + 0.015 * m.heavy), 90, sd, inside(m)),
+      { l: S(inner.cx, top - th, 180, m.ti), r: S(outer.cx, top, 180, m.t) },
+      bowlEnd(m, inner, outer, { at: [-1, 1], side: sd, innerLeft: true }),
+    ],
+  };
+  return { strokes: [hook, point(m, xc, 0)], x1 };
+}
+
+/** The point a distance d from p along the angle a, in degrees. */
+const along = (p: { x: number; y: number }, a: number, d: number) => ({ x: p.x + d * Math.cos((a * Math.PI) / 180), y: p.y + d * Math.sin((a * Math.PI) / 180) });
+
+/**
+ * &: a full neo-grotesque figure-8 calibrated to Helvetica Neue & Geist. The upper loop holds a
+ * generous, well-centred teardrop (~0.58W), the crossing flows smoothly into a lush rounded lower
+ * bowl (no angular V-kink), and the right tail curves cleanly upward to 86° inside the right foot
+ * for an architectural terminal with zero protruding shark-fin spike.
+ */
+function ampersand(m: Metrics, x0: number): Body {
+  const width = (k: Metrics) => body(k) * 0.94 + 54 + 64 * k.heavy + 16 * k.light;
+  const W = width(m);
+  const top = m.cap + m.capO;
+  const sl = heavier(m, (k) => k.capStem, 0.88, -0.2);
+  const wd = heavier(m, (k) => k.capStem, 0.95, -0.14);
+  const sd = heavier(m, (k) => k.capStem, 0.98, -0.12);
+  const th = heavier(m, (k) => k.capThin, 0.92, -0.16);
+  const xth = heavier(m, (k) => k.capThin, 0.82, -0.14);
+  const X = { x: x0 + W * 0.41, y: m.cap * 0.485 };
+  const footW = across(wd, W * 0.48, X.y);
+  const foot = { x: x0 + W - footW / 2, y: 0 };
+  const aLeg = deg(X.y - foot.y, X.x - foot.x);
+  const P = along(X, aLeg, m.cap * 0.08);
+  // Fuller, better-centred upper loop (~0.59W wide, centred at ~0.425W).
+  const lx0 = x0 + heavier(m, width, 0.125, -0.02);
+  const lx1 = x0 + heavier(m, width, 0.72, 0.045);
+  const lcx = (lx0 + lx1) / 2;
+  const yLoop = m.cap * (0.77 - 0.045 * m.heavy);
+  const out = { tl: m.t, tr: m.ti };
+  const side = rib(lx1 - sl / 2, yLoop, 270, sl, { ...out, round: 0, joint: 'buried' });
+  const leg: Stroke = {
+    role: 'hook',
+    fair: false,
+    ribs: [
+      { ...cut(foot.x, foot.y, aLeg, wd, 0, { joint: 'free', terminal: 'diagonal' }), line: true },
+      rib(P.x, P.y, aLeg, wd, out),
+      rib(lx0 + sl / 2, yLoop + m.cap * (0.03 + 0.035 * m.heavy), 90, sl, out),
+      { l: S(lcx, top, 0, m.t), r: S(lcx, top - th, 0, m.ti) },
+      { ...side, meets: 1 },
+    ],
+  };
+  const lo: Box = { x0, x1: x0 + W * 0.76, y0: -m.capO, y1: m.cap * 0.56 };
+  const tb = heavier(m, (k) => k.capThin, 0.94, -0.14);
+  const L = ovals(m, lo, sd, tb);
+  const Y = along(foot, aLeg, m.cap * 0.21);
+  // Tail curves smoothly upward-outward to 78° inside the right foot — poised architectural cut, no spike.
+  const T = { x: x0 + W * 0.89 + 6 * m.light, y: m.cap * (0.44 + 0.01 * m.heavy) };
+  const bowl: Stroke = {
+    role: 'bowl',
+    fair: false,
+    ribs: [
+      { ...side, meets: 0 },
+      rib(X.x, X.y, 204, xth, { ...inside(m), tin: 0.66, tout: 0.66 }),
+      rib(lo.x0 + sd / 2, m.cap * 0.228, 270, sd, { tl: m.ti, tr: m.t, tin: 0.6, tout: 0.62 }),
+      { l: S(L.inner.cx, -m.capO + tb, 0, 0.58, 0.62), r: S(L.outer.cx, -m.capO, 0, 0.58, 0.62) },
+      rib(Y.x, Y.y, 47, xth, { ...inside(m), tin: 0.66, tout: 0.62 }),
+      cut(T.x, T.y, 78, wd * 0.88, 0, { ...inside(m), joint: 'free', terminal: 'curve' }),
+    ],
+  };
+  return { strokes: [leg, bowl], x1: x0 + W };
+}
+
+/**
+ * ampersand.ss01 ("Et" ampersand): a refined modernist Swiss Et ligature (Tschichold / Neue Haas
+ * convention). An open rounded cursive E shares its middle tongue with an integrated asymmetric
+ * lowercase t whose bent pipe sweeps cleanly right along the baseline — never a symmetrical "+".
+ */
+function ampersandEt(m: Metrics, x0: number): Body {
+  const W = body(m) * 1.16 + 48 * m.heavy;
+  const sd = heavier(m, (k) => k.capStem, 0.95, -0.15);
+  const sdU = sd * 0.92;
+  const th = heavier(m, (k) => k.capThin, 0.92, -0.15);
+  const tm = heavier(m, (k) => k.capThin, 0.86, -0.15);
+  const top = m.cap + m.capO;
+  const bot = -m.capO;
+  const yMid = m.cap * (0.525 - 0.015 * m.heavy);
+  const sT = heavier(m, (k) => k.capStem, 0.9, -0.16);
+  const xT = x0 + W * (0.66 - 0.01 * m.heavy);
+  // Keep E's upper hood well left of t's stem (`0.56W` vs `0.66W`) and t's top at `0.65 cap` so
+  // generous open white separates the upper terminal from t even at wght=900, APRT=0.
+  const up: Box = { x0: x0 + W * 0.04, x1: x0 + W * 0.56, y0: yMid - tm / 2, y1: top };
+  const U = ovals(m, up, sdU, th);
+  const fullU = ovals(m, { x0: up.x0, x1: up.x1, y0: m.cap * 0.14, y1: top }, sdU, th);
+  const xWaist = x0 + W * 0.39;
+  // Upper hood of E: unobstructed upper-right bowlEnd sweeping over crown and into waist.
+  const upper: Stroke = {
+    role: 'bowl',
+    fair: false,
+    ribs: [
+      bowlEnd(m, fullU.inner, fullU.outer, { at: [1, 1], side: sdU, innerLeft: true }),
+      { l: S(U.inner.cx, top - th, 180, m.ti), r: S(U.outer.cx, top, 180, m.t) },
+      { l: S(up.x0 + sdU, (up.y0 + up.y1) / 2, 270, m.ti), r: S(up.x0, (up.y0 + up.y1) / 2, 270, m.t) },
+      { l: S(xWaist - W * 0.08, yMid + tm / 2, 0, 0.56, m.ti), r: S(xWaist - W * 0.12, yMid - tm * 0.34, 15, 0.54, m.t) },
+      rib(xWaist, yMid, 0, tm, { ...inside(m), round: 0, joint: 'buried', meets: 1 }),
+    ],
+  };
+  // Lower bowl of E merges horizontally (0°) onto y=0 flush with tHook's foot for a smooth baseline.
+  const lo: Box = { x0, x1: xT + sT * 0.5, y0: bot, y1: yMid + tm / 2 };
+  const L = ovals(m, lo, sd, th);
+  const lower: Stroke = {
+    role: 'bowl',
+    fair: false,
+    ribs: [
+      rib(xWaist, yMid, 180, tm, { ...inside(m), round: 0, joint: 'buried', meets: 3 }),
+      { l: S(xWaist - W * 0.08, yMid - tm / 2, 180, m.ti, 0.56), r: S(xWaist - W * 0.14, yMid + tm * 0.34, 195, m.t, 0.54) },
+      { l: S(lo.x0 + sd, (lo.y0 + lo.y1) / 2, 270, m.ti), r: S(lo.x0, (lo.y0 + lo.y1) / 2, 270, m.t) },
+      { l: S(L.inner.cx, bot + th, 0, m.ti), r: S(L.outer.cx, bot, 0, m.t) },
+      { l: S(xT + sT * 0.45, th, 0, 0.52), r: S(xT + sT * 0.45, 0, 0, 0.52), round: 0, joint: 'buried', meets: 2 },
+    ],
+  };
+  // Asymmetric lowercase t: rises cleanly to 0.65 cap and bends right along baseline.
+  const reach = x0 + W - (xT + sT);
+  const tHook = pipe(m, { xs: xT, base: 0, top: m.cap * 0.65, reach, stem: sT, thin: th, turn: m.cap * 0.12 + sT * 0.5 });
+  // Shared waist bar bridging E's tongue seamlessly through t's stem as t's crossbar.
+  const cross = ends(bar(xWaist - W * 0.04, x0 + W * 0.96, yMid, tm), ['buried', 1], 'free');
+  return { strokes: [upper, lower, tHook, cross], x1: x0 + W };
+}
+
+/**
+ * @: a taut single-storey a cradled in an open ring that wraps cleanly under the baseline to
+ * -40°. Heavy, both ring and inner a slim down while the body widens so the inner counter and
+ * right turn channel stay crisp and open through Black 900.
+ */
+function at(m: Metrics, x0: number): Body {
+  const yb = m.desc * 0.4 - 12 * m.heavy;
+  const yt = m.cap + m.capO;
+  const width = (k: Metrics) => (k.cap + k.capO - k.desc * 0.4 + 12 * k.heavy) * 0.99 + 112 * k.heavy;
+  const W = width(m);
+  const x1 = x0 + W;
+  const sd = heavier(m, (k) => k.stem, 0.86, -0.22);
+  const th = heavier(m, (k) => k.thin, 0.86, -0.2);
+  const R: Box = { x0, x1, y0: yb, y1: yt };
+  const { outer, inner } = ovals(m, R, sd, th);
+  const cy = (yb + yt) / 2;
+  const hA = m.xh * (0.76 - 0.04 * m.heavy);
+  const yA = cy - hA / 2 + m.cap * 0.03;
+  const sA = heavier(m, (k) => k.stem, 0.86, -0.24);
+  const thA = heavier(m, (k) => k.thin, 0.86, -0.22);
+  const xa0 = x0 + heavier(m, width, 0.255, -0.02);
+  const xs = x0 + heavier(m, width, 0.605, -0.025);
+  const bowl = bowlRight(m, xa0, xs, { xh: hA, stem: sA, side: sA * 1.02, thin: thA });
+  const a: Stroke = { ...bowl, ribs: bowl.ribs.map((r) => ({ ...r, l: { ...r.l, y: r.l.y + yA }, r: { ...r.r, y: r.r.y + yA } })) };
+  const uw = heavier(m, (k) => k.thin, 0.82, -0.2);
+  const tail = ovalAt(oval(x0 + sd / 2, x1 - sd / 2, yb + th / 2, yt - th / 2, (m.t + m.ti) / 2), -42);
+  const xu = (xs + sA / 2 + x1 - sd / 2) / 2;
+  const gap = x1 - sd - xs - sA;
+  const ring: Stroke = {
+    role: 'hook',
+    fair: false,
+    ribs: [
+      rib(xs + sA / 2, yA + hA + m.o, 270, sA, { ...inside(m), line: true, joint: 'free', terminal: 'stem' }),
+      rib(xs + sA / 2, yA - m.o + uw + gap * 0.5, 270, sA, inside(m)),
+      rib(xu, yA - m.o + uw / 2, 0, uw, inside(m)),
+      rib(x1 - sd / 2, cy, 90, sd, inside(m)),
+      { l: S(inner.cx, yt - th, 180, m.ti), r: S(outer.cx, yt, 180, m.t) },
+      { l: S(x0 + sd, cy, 270, m.ti), r: S(x0, cy, 270, m.t) },
+      { l: S(inner.cx, yb + th, 0, m.ti), r: S(outer.cx, yb, 0, m.t) },
+      cut(tail.x, tail.y, tail.a, (sd + th) / 2, tail.a + 75, { ...inside(m), joint: 'free', terminal: 'curve' }),
+    ],
+  };
+  return { strokes: [a, ring], x1 };
+}
+
+/** Shifts a bracket vertically onto 0.50 cap height for all-caps (`case`) setting. */
+const raisedSign = (draw: (m: Metrics, x0: number) => Body) => (m: Metrics, x0: number): Body => {
+  const { top, bot } = reach(m);
+  const dy = m.cap * 0.5 - (top + bot) / 2;
+  const b = draw(m, x0);
+  return { strokes: shift({ strokes: b.strokes, advance: 0 }, 0, dy).strokes, x1: b.x1 };
+};
+
+// The glyphs ————————————————————————————————————————————————————————————————
+
+const BODIES: Record<string, (m: Metrics, x0: number) => Body> = {
+  quotedbl, numbersign, dollar, percent, ampersand, 'ampersand.ss01': ampersandEt,
+  parenleft, 'parenleft.case': raisedSign(parenleft),
+  asterisk, plus, minus, multiply, slash, less, equal, question, at,
+  bracketleft, 'bracketleft.case': raisedSign(bracketleft),
+  asciicircum, underscore, grave,
+  braceleft, 'braceleft.case': raisedSign(braceleft),
+  bar: barGlyph, asciitilde, arrowleft,
+};
+/** > \ ] ) } → are < / [ ( { ← mirrored within their advance. */
+const DRAWN: Record<string, Glyph<Metrics>['draw']> = {
+  ...BODIES,
+  greater: { from: 'less', move: 'flip' },
+  backslash: { from: 'slash', move: 'flip' },
+  bracketright: { from: 'bracketleft', move: 'flip' },
+  'bracketright.case': { from: 'bracketleft.case', move: 'flip' },
+  parenright: { from: 'parenleft', move: 'flip' },
+  'parenright.case': { from: 'parenleft.case', move: 'flip' },
+  braceright: { from: 'braceleft', move: 'flip' },
+  'braceright.case': { from: 'braceleft.case', move: 'flip' },
+  arrowright: { from: 'arrowleft', move: 'flip' },
+};
+
+const ORDER: [name: string, ch?: string][] = [
+  ['quotedbl', '"'],
+  ['numbersign', '#'],
+  ['dollar', '$'],
+  ['percent', '%'],
+  ['ampersand', '&'],
+  ['ampersand.ss01'],
+  ['parenleft', '('],
+  ['parenright', ')'],
+  ['parenleft.case'],
+  ['parenright.case'],
+  ['asterisk', '*'],
+  ['plus', '+'],
+  ['minus', '−'],
+  ['multiply', '×'],
+  ['slash', '/'],
+  ['less', '<'],
+  ['equal', '='],
+  ['greater', '>'],
+  ['question', '?'],
+  ['at', '@'],
+  ['bracketleft', '['],
+  ['backslash', '\\'],
+  ['bracketright', ']'],
+  ['bracketleft.case'],
+  ['bracketright.case'],
+  ['asciicircum', '^'],
+  ['underscore', '_'],
+  ['grave', '`'],
+  ['braceleft', '{'],
+  ['bar', '|'],
+  ['braceright', '}'],
+  ['braceleft.case'],
+  ['braceright.case'],
+  ['asciitilde', '~'],
+  ['arrowleft', '←'],
+  ['arrowright', '→'],
+];
+
+/** The signs and unencoded sign alternates, in the font's order. */
+export const SIGNS: Glyph<Metrics>[] = ORDER.map(([name, ch]) => ({ name, ...(ch ? { unicode: ch.codePointAt(0) } : {}), draw: DRAWN[name] }));

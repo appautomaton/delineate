@@ -9,10 +9,11 @@ import { cpSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } fr
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EMBLEMS, bouquet, underline } from "./drawings.ts";
+import { writeType } from "../ductus/type.ts";
+import { TSC } from "../tools/tsc.ts";
 
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 export const DIST = join(HERE, "dist");
-const TSC = fileURLToPath(new URL("../node_modules/.bin/tsc", import.meta.url));
 
 // The drawings, made once: they are seeded, so every build draws them the same. The page also says how many
 // strands of wax the still life takes, counted from the drawing itself.
@@ -50,5 +51,6 @@ export function build(out = DIST): void {
 
 if (import.meta.main) {
   build();
+  writeType(DIST);
   console.log("built assembly/dist");
 }

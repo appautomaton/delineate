@@ -2,7 +2,7 @@
    shots laid inside it. Everything is sized in the card's own width (cqi), so the card scales as one sheet. */
 .card {
   --card: #F1EFE8; --rule: #B9B2A2; --ink: #1D1C19;
-  --serif: "Hedvig Letters Serif", Georgia, serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --serif: "AppAutomaton Serif", Georgia, serif; --sans: "AppAutomaton Sans", system-ui, sans-serif;
   position: relative; aspect-ratio: 1; container-type: inline-size; overflow: hidden; isolation: isolate;
   background: var(--card); color: var(--ink); border-radius: .5cqi;
   box-shadow: 0 .1cqi .3cqi rgb(30 26 18 / .08), 0 3cqi 6cqi -3cqi rgb(30 26 18 / .22);
@@ -41,13 +41,13 @@
 .card .paper { box-shadow: 0 .12cqi .25cqi rgb(30 26 18 / .1), 0 1cqi 2cqi -1cqi rgb(30 26 18 / .2); }
 
 /* The holder's record, typed. */
-.card .record { background: #FBFAF6; padding: 2.4cqi 2.6cqi; font: 400 1.3cqi/1.75 var(--mono); text-transform: uppercase; letter-spacing: .02em; }
+.card .record { background: #FBFAF6; padding: 2.4cqi 2.6cqi; font: 400 1.3cqi/1.75 var(--sans); text-transform: uppercase; letter-spacing: .02em; }
 .card .record .row { display: grid; grid-template-columns: 9cqi 1fr; }
 .card .record .row span:first-child { color: #8C8678; }
 
 /* Embossed tape: the letters stand out of it. */
 .card .label {
-  padding: 1.15cqi 1.5cqi 1cqi; font: 500 2.9cqi/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+  padding: 1.15cqi 1.5cqi 1cqi; font: 500 2.9cqi/1 var(--sans); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
 }
 .card .label.light { background: #E2E0DA; color: #2B2A27; text-shadow: 0 .08cqi 0 rgb(255 255 255 / .7); box-shadow: 0 .1cqi .2cqi rgb(0 0 0 / .12); }
 .card .label.dark { background: var(--ground); color: #F3F0E6; text-shadow: 0 -.08cqi 0 rgb(0 0 0 / .35); box-shadow: 0 .1cqi .3cqi rgb(0 0 0 / .2); }
@@ -68,7 +68,7 @@
   color: #F3E7C9;
 }
 .card .stamp .caption span:first-child { font: 400 3cqi/1 var(--serif); letter-spacing: -.01em; }
-.card .stamp .caption span:last-child { font: 400 1.2cqi/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; align-self: flex-end; }
+.card .stamp .caption span:last-child { font: 400 1.2cqi/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; align-self: flex-end; }
 
 /* The hands' sheets, stacked and seen from above. */
 .card .stack { transform-style: preserve-3d; }

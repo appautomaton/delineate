@@ -127,7 +127,7 @@
   }
   .picker-name {
     min-width: 6.5em;
-    font: italic 400 1.0625rem/1 var(--footer-serif, "Alegreya", Georgia, serif);
+    font: 400 1.0625rem/1 var(--footer-serif, "AppAutomaton Serif", Georgia, serif);
     color: color-mix(in srgb, var(--ink) 90%, transparent);
     white-space: nowrap;
   }
@@ -162,7 +162,7 @@
     position: relative;
     isolation: isolate;
     overflow: clip;
-    font: 400 1.09375rem/1.5 var(--footer-sans, "Alegreya Sans", "Gill Sans", system-ui, sans-serif);
+    font: 400 1.09375rem/1.5 var(--footer-sans, "AppAutomaton Sans", system-ui, sans-serif);
     font-kerning: normal;
     -webkit-font-smoothing: antialiased;
     /* Idle life is held still by its CSS and stepped forward by a clock in the script below. */
@@ -255,8 +255,7 @@
   .tagline {
     max-width: 21em;
     margin: 1.5rem 0 0;
-    font-family: var(--footer-serif, "Alegreya", Georgia, serif);
-    font-style: italic;
+    font-family: var(--footer-serif, "AppAutomaton Serif", Georgia, serif);
     font-size: 1.3125rem;
     line-height: 1.38;
     color: color-mix(in srgb, var(--ink) 94%, transparent);

@@ -5,8 +5,8 @@
   --paper: #F8F7F2;
   --ink: #1B1B19;
   --soft: #62625C;
-  --serif: "Hedvig Letters Serif", Georgia, serif;
-  --sans: "General Sans", system-ui, sans-serif;
+  --serif: "AppAutomaton Serif", Georgia, serif;
+  --sans: "AppAutomaton Sans", system-ui, sans-serif;
   --settle: cubic-bezier(.2, .8, .2, 1);
   --edge: clamp(1.25rem, 2.7vw, 4rem);
   --gap: clamp(1.1rem, 1.9vw, 3rem);
