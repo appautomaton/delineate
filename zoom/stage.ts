@@ -221,7 +221,7 @@ export class Stage {
     const gl = this.#gl;
     gl.bindVertexArray(array);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    const { home, moved, e, open } = shot;
+    const { home, moved, e, open, near } = shot;
     let from = first;
     let bends = 0;
     const flush = (to: number): void => {
@@ -236,7 +236,7 @@ export class Stage {
       let [x0, y0, x1, y1, grow] = [Infinity, Infinity, -Infinity, -Infinity, 0];
       let whole = true;
       for (const d of [bounds[b + 4], bounds[b + 5]]) {
-        const depth = lerp(1, d, open);
+        const depth = lerp(1, d, d < 1 ? near : open);
         const left = depth - 1 + e;
         if (left < 0.012) {
           whole = false;
@@ -360,7 +360,7 @@ export class Stage {
       const [sun, moon] = world.lights ?? [[0, 0], [0, 0]];
       gl.uniform4f(u.uLights, sun[0] - shot.home[0], sun[1] - shot.home[1], moon[0] - shot.home[0], moon[1] - shot.home[1]);
       gl.uniform1f(u.uPlain, this.plain ? 1 : 0);
-      gl.uniform4f(u.uWater, water, px * region.fine, 0, 0);
+      gl.uniform4f(u.uWater, water, px * region.fine, shot.near, 0);
       this.#texture(0, this.#grain, u.uGrain);
       this.#texture(1, this.#mirror!.texture, u.uMirror);
     };

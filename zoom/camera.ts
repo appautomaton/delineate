@@ -19,6 +19,8 @@ export type Shot = {
   t: number;
   e: number;
   open: number;
+  /** The same for what lies nearer than the opening, which waits: from farther back the eye would see past its edge. */
+  near: number;
   home: Pt;
   moved: Pt;
   /** Its opening on the screen, in view units: middle and half size. */
@@ -100,7 +102,7 @@ export class Camera {
     const { at: o, widens = 0 } = w.opening;
     const wide = 1 + widens * smooth(0.45, 0.95, t);
     const half: Pt = [w.opening.half[0] * wide, w.opening.half[1] * wide];
-    return { world: k, t, e, open: smooth(-0.55, 0, t), home, moved, opening: [(o[0] - home[0] - moved[0]) / e, (o[1] - home[1] - moved[1]) / e, half[0] / e, half[1] / e] };
+    return { world: k, t, e, open: smooth(-0.55, 0, t), near: smooth(-0.26, 0, t), home, moved, opening: [(o[0] - home[0] - moved[0]) / e, (o[1] - home[1] - moved[1]) / e, half[0] / e, half[1] / e] };
   }
 
   /** The world the eye is still in: the last one whose opening it has not wholly passed. */

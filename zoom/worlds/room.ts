@@ -33,7 +33,7 @@ const tea = ((): { at: Pt; half: Pt } => {
 export const ROOM: World = {
   id: "room",
   line: "In the room, a cup of tea is still warm.",
-  scale: 25,
+  scale: 32,
   heart: [690, 560],
   ground: [ink("#4B4438"), ink("#120D08")],
   opening: {
@@ -89,7 +89,7 @@ const NIGHT: Lighting = {
 };
 
 // The cloth shows every shadow, so its sun is looked at longest. The cat has the light the cloth throws back.
-const ON_CLOTH: Lighting = { ...DAY, lamps: [{ ...DAY.lamps[0], looks: 30, size: 0.03 }, DAY.lamps[1]] };
+const ON_CLOTH: Lighting = { ...DAY, lamps: [{ ...DAY.lamps[0], looks: 14, size: 0.03 }, DAY.lamps[1]] };
 const BY_CLOTH: Lighting = {
   lamps: [...DAY.lamps, { colour: [0.2, 0.158, 0.1], at: [8, 88, 40], size: 14, looks: 3, wrap: 0.7 }],
   fill: { above: [0.4, 0.44, 0.52], below: [0.34, 0.27, 0.19], front: [0.2, 0.23, 0.27] },

@@ -63,12 +63,12 @@ const haze = (x: number, y: number): Tone => {
 function paintSky(p: Painter): void {
   const { rand } = p;
   p.depth = 400;
-  for (let y = -430; y < 660; y += 18) p.stroke([-620, y], [2220, y], 30, sky(900, y), { brush: "flat" });
+  for (let y = -760; y < 660; y += 18) p.stroke([-620, y], [2220, y], 30, sky(900, y), { brush: "flat" });
   const cloud = (x: number, y: number) => fbm(x / 330 + 3.1, y / 74 + 8.2, 5) + 0.09 * Math.sin(x / 260 + y / 90);
   for (const [w, l, n, soft] of [[120, 420, 420, 0], [58, 260, 900, 0], [30, 150, 2100, 1], [15, 90, 2600, 1]] as const) {
     for (let i = 0; i < n; i++) {
       const x = rand.between(-560, 2160);
-      const y = n === 420 ? lerp(-420, 640, (i + rand()) / n) : rand.between(-420, 620);
+      const y = n === 420 ? lerp(-720, 640, (i + rand()) / n) : rand.between(-680, 620);
       let c = sky(x, y);
       if (soft) {
         const d = smooth(0.5, 0.74, cloud(x, y)) * smooth(-380, -40, y) * smooth(560, 430, y);
@@ -237,21 +237,21 @@ function paintWater(p: Painter): void {
   // A ground of plain light first, so that no stroke of water lies on nothing.
   // First one that is held to the shore, then one that lies as the lake does, nearer and nearer.
   const under = (y: number): Tone => mixed(lit(mixed(haze(800, 2 * SHORE - y), sky(900, 2 * SHORE - y - 60), smooth(SHORE, SHORE + 140, y)), 0.66, 0.42), own(800, y), 0.24 + 0.62 * smooth(SHORE, 1080, y));
-  for (let y = SHORE + 0.4; y < 1500; y += (y - LEVEL) * 0.12) p.stroke([-900, y + (y - LEVEL) * 0.07], [2500, y + (y - LEVEL) * 0.07], (y - LEVEL) * 0.24, under(y), { brush: "flat", depth: 1 });
-  for (let y = SHORE + 0.4; y < 1460; y += (y - LEVEL) * 0.022) {
+  for (let y = SHORE + 0.4; y < 1800; y += (y - LEVEL) * 0.12) p.stroke([-900, y + (y - LEVEL) * 0.07], [2500, y + (y - LEVEL) * 0.07], (y - LEVEL) * 0.24, under(y), { brush: "flat", depth: 1 });
+  for (let y = SHORE + 0.4; y < 1780; y += (y - LEVEL) * 0.022) {
     p.stroke([-900, y + (y - LEVEL) * 0.05], [2500, y + (y - LEVEL) * 0.05], (y - LEVEL) * 0.26, under(y), { brush: "flat", depth: (20 / (y - LEVEL)) ** 0.42 });
   }
   // Close in, the lake that is held to the shore is painted too, for the eye passes over the rest.
   rows(SHORE + 0.3, SHORE + 44, 660, 1330, 2.2, 1, 0.5, 1);
-  rows(SHORE + 0.6, 1420, -700, 2300, 1.5, 1.5);
-  rows(SHORE + 0.5, 1420, -560, 2160, 1.15, 0.72);
+  rows(SHORE + 0.6, 1720, -700, 2300, 1.5, 1.5);
+  rows(SHORE + 0.5, 1720, -560, 2160, 1.15, 0.72);
   rows(SHORE + 0.3, SHORE + 60, 850, 1240, 1.6, 0.42);
   // Close in under the shore, where the water opens as the eye crosses it.
   rows(SHORE + 0.2, SHORE + 13, 740, 1300, 2.6, 0.8, 0.26);
   rows(SHORE + 10, SHORE + 64, 520, 1500, 1.5, 0.9, 0.34);
   // The path of the sun, or of the moon: flecks that lie across it, a hundred to its edge.
   for (let i = 0; i < 2600; i++) {
-    const y = SHORE + 3 + 820 * rand() ** 1.5;
+    const y = SHORE + 3 + 1080 * rand() ** 1.7;
     const d = y - LEVEL;
     const w = (d * 0.017 + 0.5) * rand.between(0.5, 1.15);
     const half = w * rand.between(2.4, 6);

@@ -3,7 +3,9 @@
 
 import { clamp, fade, lerp, smooth, type RGB, type Tone } from "./colour.ts";
 import type { Painter, Pt, Touch } from "./brush.ts";
-import { crest, fbm } from "./noise.ts";
+import { crest, fbm, noise } from "./noise.ts";
+
+const noise1 = (x: number) => noise(x, x * 0.37 + 5.1);
 
 export type Quad = readonly [Pt, Pt, Pt, Pt];
 
@@ -292,11 +294,13 @@ export type Leaves = {
   /** How many of them are drawn as maple leaves, 0 to 1; and how many the light comes through. */
   maples?: number;
   through?: number;
+  /** How solid the mass behind them is, 0 to 1. */
+  mass?: number;
 };
 
 /** A mass of leaves: first the mass, in a few broad touches, then the leaves that stand out of it, each clump lit on the
     side the light comes from, some with the light coming through them, and a few loose at the edge. */
-export function leaves(p: Painter, { at: [cx, cy], size: [rx, ry], count, leaf, tone, touch = {}, from = [-0.7, -0.7], hang = 0.6, clumps = 9, maples = 0, through = 0.16 }: Leaves): void {
+export function leaves(p: Painter, { at: [cx, cy], size: [rx, ry], count, leaf, tone, touch = {}, from = [-0.7, -0.7], hang = 0.6, clumps = 9, maples = 0, through = 0.16, mass = 1 }: Leaves): void {
   const { rand } = p;
   const balls = Array.from({ length: clumps }, () => {
     const [a, r] = [rand() * 6.283, Math.sqrt(rand()) * 0.8];
@@ -309,7 +313,7 @@ export function leaves(p: Painter, { at: [cx, cy], size: [rx, ry], count, leaf, 
       const [a, r] = [rand() * 6.283, Math.sqrt(rand()) * 0.62];
       const [nx, ny] = [Math.cos(a) * r, Math.sin(a) * r];
       const l = clamp(0.24 + (nx * from[0] + ny * from[1]) * 0.4 + whole * 0.18);
-      const s = Math.min(b.r * rx, b.r * ry * 1.4) * rand.between(0.55, 1);
+      const s = Math.min(b.r * rx, b.r * ry * 1.4) * rand.between(0.55, 1) * (0.5 + 0.5 * mass);
       p.dab(b.x + nx * b.r * rx, b.y + ny * b.r * ry, s * 1.5, s, hang * Math.PI + rand.normal() * 0.6, hand(p, tone(l, b.x, b.y, false), 0.07), { brush: "body", dry: 0.5, from: 0.5, to: 0.3, ...touch, alpha: (touch.alpha ?? 1) * 0.92 }, rand.normal() * 0.2);
     }
     const put: { x: number; y: number; light: number; edge: number }[] = [];
@@ -381,6 +385,108 @@ export function mist(p: Painter, from: Pt, to: Pt, count: number, size: Pt, tone
   }
 }
 
+export type Cloud = {
+  /** The middle of its foot. */
+  at: Pt;
+  wide: number;
+  high: number;
+  /** How many billows it is built of, and how large the largest is, against its height. */
+  count: number;
+  billow?: number;
+  /** The way the light comes from. */
+  from: Pt;
+  tone: (light: number, x: number, y: number) => Tone;
+  touch?: Touch;
+  /** How soon its foot thins out: 0 for a flat foot that is whole. */
+  thin?: number;
+};
+
+/** A heaped cloud. It is built first, billow upon billow, each budding smaller ones on its upper side; then painted as a
+    form in the light, with strokes that go round its billows. */
+export function cumulus(p: Painter, { at: [cx, cy], wide, high, count, billow = 0.3, from, tone, touch = {}, thin = 0.3 }: Cloud): void {
+  const { rand } = p;
+  const seed = rand() * 90;
+  type Ball = { x: number; y: number; z: number; r: number };
+  const roof = (x: number) => high * Math.max(0, 1 - Math.abs((x - cx) / wide) ** 2.2) ** 0.8 * (0.35 + 1.15 * noise1(x / (wide * 0.5) + seed));
+  const balls: Ball[] = [];
+  const bud = (b: Ball, n: number): void => {
+    balls.push(b);
+    if (n <= 0 || b.r < high * 0.035) return;
+    for (let i = 0; i < 6; i++) {
+      const a = -Math.PI / 2 + rand.normal() * 1.25;
+      const r = b.r * rand.between(0.34, 0.6);
+      bud({ x: b.x + Math.cos(a) * b.r * 0.84, y: b.y + Math.sin(a) * b.r * 0.8, z: b.z + b.r * rand.between(0.1, 0.5), r }, n - 1);
+    }
+  };
+  for (let i = 0; i < count; i++) {
+    const x = cx + (((i + rand()) / count) * 2 - 1) * wide * 0.92;
+    const top = roof(x);
+    // From the foot up, so that no billow stands on nothing.
+    for (let up = 0; up < top; ) {
+      const r = high * billow * rand.between(0.55, 1) * (0.5 + 0.5 * (top / high)) * (1 - 0.35 * (up / high));
+      bud({ x: x + rand.normal() * r * 0.5, y: cy - up - r * 0.2, z: rand() * high * 0.2, r }, 2);
+      up += r * 0.95;
+    }
+  }
+  // Found by where they are, so that each place asks only the few that reach it.
+  const side = high * 0.16;
+  const near = new Map<string, Ball[]>();
+  for (const b of balls) for (let i = Math.floor((b.x - b.r) / side); i <= Math.floor((b.x + b.r) / side); i++) for (let j = Math.floor((b.y - b.r) / side); j <= Math.floor((b.y + b.r) / side); j++) {
+    const k = `${i},${j}`;
+    const here = near.get(k);
+    if (here) here.push(b);
+    else near.set(k, [b]);
+  }
+  const height = (x: number, y: number): number => {
+    let z = -1;
+    for (const b of near.get(`${Math.floor(x / side)},${Math.floor(y / side)}`) ?? []) {
+      const q = b.r * b.r - (x - b.x) ** 2 - (y - b.y) ** 2;
+      if (q > 0) z = Math.max(z, b.z + Math.sqrt(q));
+    }
+    return z;
+  };
+  const l = Math.hypot(from[0], from[1], 0.5);
+  const [lx, ly, lz] = [from[0] / l, from[1] / l, 0.5 / l];
+  const s = high * 0.012;
+  const look = (x: number, y: number): { light: number; round: number } => {
+    const z = height(x, y);
+    const f = (a: number, b: number) => { const h = height(a, b); return h < 0 ? z - s * 2 : h; };
+    const [gx, gy] = [(f(x + s, y) - f(x - s, y)) / (2 * s), (f(x, y + s) - f(x, y - s)) / (2 * s)];
+    const m = Math.hypot(gx, gy, 1);
+    const up = clamp((cy - y) / high);
+    const face = (-gx * lx - gy * ly + lz) / m;
+    // A crease keeps the light out.
+    const w = s * 5;
+    const crease = clamp(((f(x + w, y) + f(x - w, y) + f(x, y + w) + f(x, y - w)) / 4 - z) / (w * 1.4));
+    // Its foot is flat, and in its own shade.
+    return { light: clamp(0.12 + face * 0.54 + 0.25 * smooth(0, 0.55, up) - crease * 0.36), round: Math.atan2(gx, -gy) };
+  };
+  const [x0, x1, y0, y1] = [cx - wide * 1.15, cx + wide * 1.15, cy - high * 1.5, cy];
+  const area = (x1 - x0) * (y1 - y0);
+  // Its ground, so that no sky shows between the strokes.
+  const g = high * 0.05;
+  for (let y = y0; y < y1; y += g) for (let x = x0; x < x1; x += g) {
+    const [mx, my] = [x + g / 2, y + g / 2];
+    if (height(mx, my) < 0 || height(x, y) < 0 || height(x + g, y) < 0 || height(x, y + g) < 0 || height(x + g, y + g) < 0) continue;
+    p.dab(mx, my, g * 1.5, g * 1.5, 0, tone(look(mx, my).light, mx, my), { ...touch, from: 0.9, to: 0.9, dry: 0, alpha: (touch.alpha ?? 1) * (thin ? smooth(0, thin * high, cy - my) : 1) });
+  }
+  for (const [w, long, cover, strong] of [[0.13, 1.4, 2, 0.8], [0.075, 1.7, 2.6, 0.7], [0.042, 2.1, 2.6, 0.7], [0.022, 2.4, 1.6, 0.75]] as const) {
+    const W = high * w;
+    const n = Math.min(26000, (area * cover) / (W * W * long));
+    for (let i = 0; i < n; i++) {
+      const [x, y] = [rand.between(x0, x1), rand.between(y0, y1)];
+      if (height(x, y) < 0) continue;
+      const { light, round } = look(x, y);
+      const [dx, dy] = [(Math.cos(round) * W * long) / 2, (Math.sin(round) * W * long) / 2];
+      // Nothing of a stroke may stand outside the cloud, but at the edge itself, where the brush is small.
+      const h = W * 0.36;
+      if (height(x + dx, y + dy) < 0 || height(x - dx, y - dy) < 0 || height(x - h, y - h) < 0 || height(x + h, y - h) < 0) continue;
+      const foot = thin ? smooth(0, thin * high, cy - y + rand.normal() * 0.08 * high) : 1;
+      p.stroke([x - dx, y - dy], [x + dx, y + dy], W * rand.between(0.75, 1.2), hand(p, tone(light, x, y), 0.012, 0.01), { from: 0.7, to: 0.55, dry: 0.25, streak: 0.22, ...touch, alpha: (touch.alpha ?? 1) * strong * foot }, 0.1);
+    }
+  }
+}
+
 /** A hill's line: long swells and short ones, about `y`, as high as `high`. */
 export const hills = (seed: number, y: number, high: number, wide: number) => (x: number): number =>
   y - high * (fbm(x / wide + seed, seed * 1.7, 3) * 1.5 - 0.25);
@@ -409,7 +515,8 @@ export function fox(p: Painter, x: number, y: number, size: number, tone: (light
   p.line([q(-6, -3), q(-9, -20), q(-10, -40), q(-9, -56)], (t) => 13 * s * (0.7 + 0.5 * t), pale(0.5), { ...body, from: 0.7 });
   // Forelegs, dark-stockinged.
   for (const [dx, l] of [[-5, 0.2], [-11, 0.34]] as const) p.line([q(dx, -34), q(dx - 1.6, -16), q(dx - 2, -2), q(dx - 6, 0)], (t) => 7.4 * s * (1 - 0.35 * t), (t) => (t > 0.45 ? tone(0) : tone(l)), { ...body, to: 0.6 });
-  fur(30, q(26, -14), q(8, -50), 7, 16, turn > 0 ? 1.95 : 1.2, tone, 0.25, 0.95);
+  fur(30, q(26, -14), q(8, -50), 7, 16, turn > 0 ? 1.95 : 1.2, tone, 0.22, 0.66);
+  fur(9, q(30, -26), q(10, -60), 2, 13, turn > 0 ? 1.95 : 1.2, tone, 0.7, 1);
   fur(12, q(-8, -24), q(-8, -52), 3, 12, turn > 0 ? 1.8 : 1.35, pale, 0.4, 1);
   // The head, held up.
   const h = (px: number, py: number): Pt => {

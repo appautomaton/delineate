@@ -21,7 +21,7 @@ layout(location=5) in vec4 aMove;    // the wind at its start and end; how much 
 uniform vec4 uView;                  // what is left of the way, how far the depths have opened, night, time
 uniform vec4 uEye;                   // home, and how far the eye has moved from it
 uniform vec4 uFrame;                 // units to the edges of the target, and its middle, in view units
-uniform vec4 uWater;                 // the water's far edge on the screen, pixels to a unit
+uniform vec4 uWater;                 // the water's far edge on the screen, pixels to a unit, how far the near depths have opened
 uniform vec4 uMirrorFrame;
 uniform sampler2D uMirror; uniform float uPlain, uBends; uniform vec4 uLights;     // the sun and the moon, in view units
 out vec2 vAt; out vec3 vColour; flat out vec4 vSize; flat out vec4 vHand; flat out ivec2 vBrush; flat out float vStart; out float vAlpha;
@@ -29,13 +29,13 @@ ${CHANCE}
 const float SWAY = ${SWAY.toFixed(1)};
 void main() {
   float e = uView.x, night = uView.z, time = uView.w;
-  float depth = mix(1., aC.w, uView.y), left = depth - 1. + e;
+  float depth = mix(1., aC.w, aC.w < 1. ? uWater.z : uView.y), left = depth - 1. + e;
   float seed = float(aBrush.y) / 255., seed2 = fract(seed * 57.31);
   float grow = depth / left, px = uWater.y;
   vAlpha = mix(aDay.a, aNight.a, night);
   gl_Position = vec4(2., 2., 2., 1.);
   if ((aBrush.x & 15u) == ${BRUSH.cell}u) {
-    float far = mix(1., aC.z, uView.y), left2 = far - 1. + e, u = float(gl_VertexID >> 1) / uBends;
+    float far = mix(1., aC.z, aC.z < 1. ? uWater.z : uView.y), left2 = far - 1. + e, u = float(gl_VertexID >> 1) / uBends;
     if (max(left, left2) < .012) return;
     vec2 a = ((aAB.xy - uEye.xy) * depth - uEye.zw) / max(left, .012), b = ((aAB.zw - uEye.xy) * depth - uEye.zw) / max(left, .012);
     vec2 c = ((aC.xy - uEye.xy) * far - uEye.zw) / max(left2, .012), d = ((aAB.xy + aC.xy - aAB.zw - uEye.xy) * far - uEye.zw) / max(left2, .012);
