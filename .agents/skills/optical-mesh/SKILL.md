@@ -4,13 +4,14 @@ description: >
   Make or change Mesh Gradient (mesh/): a pure 4-tile 8+4 asymmetric WebGL2 GLSL 300 es optical mesh Bento
   Grid with OKLab color science, unified Fontshare Cabinet Grotesk + IBM Plex Mono typography, autonomous
   vertical backlit-vessel scrolling, nonlinear spring scroll & morph motion, and Day/Night optical physics —
-  01 Frosted Halo (anisotropic frosted morphing halo on pure porcelain/obsidian), 02 Thin-Film Crystal
-  (precision-cut raymarched 3D Cauchy & Airy crystal solids floating directly on pure porcelain/obsidian with
-  zero painted backdrop box), 03 Atmospheric Plumes (wide Swiss editorial triptych of analytical asymmetric
+  01 Frosted Halo (anisotropic frosted morphing halo on pure porcelain/obsidian), 02 Thin-Film Crystal (one
+  piece of real glass, cut or cast, standing on a seamless studio floor with its shadow and caustic; four solids,
+  three kinds of glass, Day and Night), 03 Atmospheric Plumes (wide Swiss editorial triptych of analytical asymmetric
   silk curtains), and 04 Backlit Vessels (full-height Turrell obsidian vertical totem of autonomous
   auto-scrolling superellipse vessels with vertical/horizontal anamorphic blur). Use for adding or tuning an
   optical plate, adjusting OKLab palettes, bento grid responsiveness, vertical/horizontal anamorphic blur,
-  nonlinear scroll-spring motion, frosted anisotropy, silk advection, thin-film dispersion, superellipse
+  nonlinear scroll-spring motion, frosted anisotropy, silk advection, glass solids, refraction, thin-film
+  dispersion, shadows and caustics, superellipse
   Fresnel rims, variable-font optical mechanics, Day/Night transfer physics, or landing-card performance, even
   if the user never says "skill".
 ---
@@ -41,16 +42,22 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
   - Set tabular `01`–`04` indices, Plume micro-specs, and specimen strips in `IBM Plex Mono`. Use real `1 px`
     `.plume-rule` hairline bars instead of ASCII underscores and keep Plume's 2-column Swiss poster grid
     uncollapsed above `145 px` sheet width.
-- **Unified porcelain/obsidian ground (`uGround`) and zero PowerPoint gloss dots.**
-  - Both `01 Veil` and `02 Prism` float directly on `#FCFCFB` pure porcelain (Day) or `#070913` deep obsidian
-    (Night) — NEVER paint a separate bright blue/teal sky-box behind 3D crystals, and NEVER place circular
-    white Blinn-Phong gloss orbs on curved glass surfaces. Let specular brilliance come strictly from grazing
-    thin-film Fresnel caustics.
+- **`01 Veil` lies on the ground; `02 Prism` stands on it.**
+  - Both share `uGround` (`#FCFCFB` Day / `#070913` Night), and the tile meets the page's colour without a seam. NEVER
+    paint a backdrop or a coloured box.
+  - The crystal is one solid object that weighs something. It needs all three: the floor, a soft shadow that is tight
+    at the foot and wide far off, and the coloured light it throws into that shadow. Take one away and it is a
+    rendering of a gem, not glass.
+  - Colour comes from inside: from how far light goes through the body, from what the back walls show, and from the
+    seams, where each facet shows the inside at another angle. Faces are large and quiet; a seam is one thin line.
+  - The lamps are large and soft. A highlight is the picture of a lamp in the glass, with its shape and its soft edge,
+    never a round white dot.
 - **Nonlinear spring scroll, staggered morphing & autonomous vertical Lantern glide.**
   - Feed passive scroll deltas via power-law impulse (`|dy|^1.3`) into an underdamped `scrollSurge` `Spring`
-    (`ω = 14, ζ = 0.34`) driving Veil defrost tilt + strong-flick morph, Prism angular crystal orbit, Plume
+    (`ω = 14, ζ = 0.34`) driving Veil defrost tilt + strong-flick morph, Prism turning on its foot, Plume
     thermal updraft surge, and subtle Lantern shimmer.
-  - Stagger autonomous spring morphs (`Veil ~4.2 s`, `Prism ~5.1 s` offset `2.3 s`).
+  - Stagger autonomous changes (`Veil ~4.2 s`, `Prism 8 s` offset `2.3 s`). Prism's next solid is cut out of the one
+    that stands there; it is not a blend of two shapes.
   - On `Lantern`, hold razor-sharp center lock for `2.6 s` in `Drift` mode before launching an elastic spring
     step vertically (`scroll.target += 1` with velocity impulse for Y-axis anamorphic streaks); pause
     immediately on hover/drag/click and resume `3.8 s` after leave without trapping mobile `pan-y` scroll.
@@ -59,12 +66,11 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
      with decoupled `sigmaOuter`/`sigmaInner` analytical `erf` convolution, lower-right inner contrast pool
      behind the `1.2 px` specular crescent, upper-right acrylic frost stipple, and decoupled radial zero-cutoff
      fade melting imperceptibly into porcelain or obsidian.
-  2. **02 — Prism (`shaders/prism.ts`, shapes `0..3`)**: Precision-cut raymarched solids (`spool`, `dome` with
-     dished equator planes for zero aliasing, `diamond`, `tetra`) floating directly on pure `uGround` with
-     bounding-sphere early-out (`r = 0.94`, 48 steps with sub-pixel cone-coverage silhouette AA), single
-     14-step exit trace + 2-step exact `d = 0` surface snap (0% bevel staircase ripples), analytical R/G/B
-     Cauchy dispersion (`1.48/1.52/1.57`), Airy thin-film Fresnel caustics (`630/532/460 nm`), zero circular
-     Phong spots, and zero grey TIR.
+  2. **02 — Prism (`crystal.ts` + `shaders/prism.ts`, shapes `0..3`)**: `crystal.ts` holds the solids as cuts
+     (`SOLIDS`), the three kinds of glass (`GLASSES`: Dichroic, clear with a wedge of film on each facet; Opal,
+     sandblasted with a drop of coral inside; Helios, cast in two colours), and the lamp and camera. The shader meets
+     them in closed form: light through the solid into a small map of the floor, then the floor, then the glass, four
+     walls deep. Rounded edges come from `skin()`, which runs one cut's face into the next over a small width.
   3. **03 — Plume (`shaders/plume.ts`)**: 4-tap curl-warped analytical asymmetric silk-curtain caustics
      evolving across a 3-chord harmonic cycle on 3 Swiss posters (`wash` with Night top-left `typeCalm` guard,
      `bloom` rising `32–38%` beneath `62%` clean paper, `emission` obsidian aurora curtains blooming to
@@ -77,7 +83,8 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
   - On `mesh/`, each of the 4 tiles compiles only its own shader via `new MeshRenderer(canvas, { plates })`,
     uses per-tile optimal backing DPR (`plume: 1.0`, `lantern: 1.35`, `veil: 1.5`, `prism: 1.65`), paces calm
     ambient drift at **24 fps** (`41 ms`) while ramping cleanly to **60 fps** (`15.5 ms`) during interaction,
-    morphs, or glides, and sleeps completely off-screen via `IntersectionObserver` + `document.hidden` (`0`
+    morphs, or glides (in Drift, Prism turns at 60 fps for as long as it is in view), and sleeps completely
+    off-screen via `IntersectionObserver` + `document.hidden` (`0`
     off-screen draws).
   - On `delineate`'s landing card (`card.ts`), all 4 live plates share ONE `MeshRenderer` WebGL2 context via
     `gl.scissor` + `gl.viewport` with `ResizeObserver`-cached rects (zero `getBoundingClientRect` in RAF),
@@ -88,6 +95,11 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
 
 - **Tuning an optical plate**: edit `mesh/shaders/<plate>.ts` and verify with `?plate=<plate>&still` across
   `?light=day`, `?light=night`, `?palette=0|1|2`, and `?shape=0..5`.
+- **Changing a crystal or its glass**: edit `mesh/crystal.ts`. Look at one object large first (1200 px, one glass, one
+  light) until a photographer would believe it, then at all four solids in all three glasses, Day and Night, at three
+  or more turns, half way from one solid to the next, and at the tile's real size. Count its cost again, as the lowest
+  of several runs, each picture forced into its own render pass (`readPixels` into a buffer): on Apple's GPUs opaque
+  pictures drawn over one another are thrown away unseen, and the reading is nothing.
 - **Adding or refining a curated palette**: edit `mesh/palette.ts` using OKLab-verified Day/Night 5-stop
   tuples; inspect every tile in both lights for zero clipped noise or muddy mid-tones.
 - **Adjusting bento grid layout, vertical Lantern auto-scroll, or variable typography**: edit `mesh/physics.ts`,
@@ -104,8 +116,10 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
   (`820 × 1180`)**, and **Mobile (`390 × 844`)**, confirming:
   - Zero `#horizon` banner, zero coloured box behind controls, and all 4 live optical tiles + frameless
     colophon fit cleanly in one `1440 × 900` desktop viewport.
-  - `01 Frosted Halo` and `02 Thin-Film Crystal` share pure `#FCFCFB` porcelain / `#070913` obsidian ground
-    with zero painted sky-box behind crystals, zero circular Phong orb dots, and zero equator aliasing on `dome`.
+  - `01 Frosted Halo` and `02 Thin-Film Crystal` share pure `#FCFCFB` porcelain / `#070913` obsidian ground, and
+    neither shows where its tile ends.
+  - `02 Thin-Film Crystal` stands: shadow and caustic lie on the floor, no point of it flickers or stands alone, no
+    corner pops when one solid is cut from another, and `?still` draws nothing after the first picture.
   - `03 Atmospheric Plumes` preserves crisp 2-column Swiss poster grids with `Cabinet Grotesk`, `1 px`
     `.plume-rule` hairlines, and readable Night Sheet 01 ink contrast.
   - `04 Backlit Vessels` spans full height on the right in `#070A10` obsidian with a clean empty top-right
