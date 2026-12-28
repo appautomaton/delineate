@@ -80,6 +80,7 @@ const RIM = 0.776, RIM_AT = 0.72, KNOB = 1.86; // where it meets the floor, lyin
 const TURN = 0.21, TILT = 0.15; // moments of inertia about the axis and across it
 const G: V3 = [0, -50, 0];
 const STEP = 1 / 1600;
+const WAY = -0.42; // which way its face is turned at rest: to the left of straight at the reader
 
 type Q = [number, number, number, number];
 const spun = (q: Q, v: V3): V3 => {
@@ -132,8 +133,7 @@ class Top implements Thing {
   /** At rest on its rim, its face to the reader. */
   #lay(): void {
     const lean = Math.atan2(RIM_AT - 0.036, RIM) + Math.asin(0.036 / Math.hypot(RIM, RIM_AT - 0.036));
-    const way = -0.42; // to the left of straight at the reader
-    this.#q = norm(times(about([Math.cos(way), 0, -Math.sin(way)], lean), about([0, 1, 0], 0.3)));
+    this.#q = norm(times(about([Math.cos(WAY), 0, -Math.sin(WAY)], lean), about([0, 1, 0], 0.3)));
     const tip: V3 = [0.24, 0.036, 0.72];
     this.#x = add(tip, spun(this.#q, [0, HEAVY - 0.036, 0]));
     this.#v = [0, 0, 0];
@@ -153,7 +153,7 @@ class Top implements Thing {
     const along = dot(this.#l, a);
     let o: V3 = add([this.#l[0] / TILT, this.#l[1] / TILT, this.#l[2] / TILT], a, along / TURN - along / TILT);
     let f: V3 = [G[0], G[1], G[2]], torque: V3 = [0, 0, 0];
-    let down = false;
+    let down = false, against = false;
     const touch = (p: V3, n: V3, deep: number, grip: number, roll: boolean) => {
       if (deep <= 0) return;
       const r = add(p, this.#x, -1);
@@ -164,6 +164,7 @@ class Top implements Thing {
       f = add(f, force);
       torque = add(torque, cross(r, force));
       if (roll) down = true;
+      else if (n[1] === 0) against = true;
     };
     const tip = add(this.#x, a, 0.036 - HEAVY), rim = add(this.#x, a, RIM_AT - HEAVY), knob = add(this.#x, a, KNOB - HEAVY);
     const planes: Array<[V3, number]> = [[[0, 1, 0], 0], [[0, 0, 1], 0], [[1, 0, 0], w / 2], [[-1, 0, 0], w / 2]];
@@ -172,7 +173,7 @@ class Top implements Thing {
       const p = l > 1e-4 ? add(rim, low, RIM / l) : rim;
       touch(add(tip, n, -0.036), n, 0.036 - dot(tip, n) - d, k ? 0.05 : 0.10, false);
       touch(p, n, -dot(p, n) - d, k ? 0.05 : 0.34, k === 0);
-      touch(add(knob, n, -0.11), n, 0.11 - dot(knob, n) - d, 0.2, k === 0);
+      touch(add(knob, n, -0.11), n, 0.11 - dot(knob, n) - d, k ? 0.04 : 0.2, k === 0);
     });
     // The floor is worn a little hollow, which keeps it in the middle.
     f = add(f, [-(tip[0] - 0.12) * 7 - this.#v[0] * 0.5, 0, -(tip[2] - 0.95) * 9 - this.#v[2] * 0.5]);
@@ -180,11 +181,15 @@ class Top implements Thing {
     const s = dot(o, a);
     torque = add(torque, a, -TURN * (s * 0.045 + Math.sign(s) * 2.1));
     torque = add(torque, add(o, a, -s), -0.05);
-    // On its rim it loses all of it soon, and the hollow of the floor rolls it round until its face is to the reader.
-    if (down) {
-      torque = add(torque, o, -0.2 - 0.3 / (1 + Math.hypot(...o) * 0.7));
-      torque[1] += (a[2] * -0.36 - a[0] * 0.93) * 5;
-      f = add(f, [-(tip[0] - 0.2) * 14, 0, -(tip[2] - 0.72) * 14]);
+    // On its rim it loses all of it soon, and the hollow of the floor rolls it round until its face is to the reader:
+    // always by the front, where there is room, and far enough from a wall for the knob to pass.
+    if (down) torque = add(torque, o, -0.2 - 0.3 / (1 + Math.hypot(...o) * 0.7));
+    if (down || against) {
+      // It is heaviest at its point, so it never goes on over from its rim to its knob.
+      if (a[1] < 0.66) torque = add(torque, cross(a, [0, 1, 0]), (0.66 - a[1]) * 160);
+      torque[1] += clamp(WAY - Math.atan2(a[0], a[2]), -1, 1) * 5 - o[1] * 2;
+      const x = Math.min(0.2, w / 2 - 0.2 - a[0] * KNOB), z = Math.max(0.72, 0.2 - a[2] * KNOB);
+      f = add(f, [-(tip[0] - x) * 8 - this.#v[0] * 8, 0, -(tip[2] - z) * 8 - this.#v[2] * 8]);
     }
     this.#v = add(this.#v, f, STEP);
     this.#x = add(this.#x, this.#v, STEP);
@@ -194,7 +199,7 @@ class Top implements Thing {
     const turn = Math.hypot(...o) * STEP;
     if (turn > 1e-7) this.#q = norm(times(about(unit(o), turn), this.#q));
     this.#spin = s;
-    this.#still = down && Math.hypot(...o) < 0.22 && Math.hypot(...this.#v) < 0.12 ? this.#still + STEP : 0;
+    this.#still = down && Math.hypot(...o) < 0.07 && Math.hypot(...this.#v) < 0.06 ? this.#still + STEP : 0;
   }
 
   #stand(give: number): void {

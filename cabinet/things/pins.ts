@@ -51,7 +51,7 @@ Skin skin() {
   float round_ = max(dot(face(), toReader()), 0.), head = smoothstep(.16, .5, round_);
   Skin s = plain(mix(hex(0xD9952F), mix(hex(0xF2A93A), hex(0xFFC766), vSeed), head)); s.metal = mix(1., .60, head); s.rough = .30 + .06 * vSeed;
   // Down in the field a head sits among the others against a black screen, and has little to mirror.
-  s.body *= mix(.70, 1.08, smoothstep(.0, .30, vUp)); s.deep = mix(.16, 1., smoothstep(-.01, .26, vUp)) * mix(.42, 1., smoothstep(.05, .85, round_)); return s;
+  s.body *= mix(.56, 1.10, smoothstep(.0, .30, vUp)); s.deep = mix(.16, 1., smoothstep(-.01, .26, vUp)) * mix(.42, 1., smoothstep(.05, .85, round_)); return s;
 }`,
 };
 
@@ -298,6 +298,8 @@ export const pins: Spec = {
   says: "A screen of brass pins in a walnut frame, holding the shape of a hand. Drag to push pins in; tap to press a hand through from behind.",
   room: [3.3, 3.35, 1.12],
   lining: { paper: "#A9B8C9", ink: "#8C9EB4", print: "cross", across: 0.6 },
+// From the left and well in front, and stronger: from above, light only grazes the heads and the hand is lost.
+  lamp: ({ w, h, d }) => [w * -0.55, h * 0.85, d * 1.9, 2],
   matters: [FRAME, PINS],
   make: (studio, kits, _, calm) => new Pins(studio.gl, kits, calm),
 };
