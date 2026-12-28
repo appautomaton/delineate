@@ -139,9 +139,9 @@ vec4 beads(float s, float v, float at, float room) {
   float lit = max(dot(n, light), 0.), shine = pow(max(dot(n, normalize(light + vec3(0., 0., 1.))), 0.), brass ? 18. : 60.);
   vec3 seen = body * (mix(vec3(.34, .36, .46), vec3(.30, .32, .44), uNight) + lit * mix(.86, .72, uNight)) + shine * (brass ? vec3(.8, .66, .36) : vec3(.72));
   seen *= .72 + .28 * smoothstep(1., .72, length(u));
-  float under = (length((vec2(x - dot(vec2(1.6, 3.4), along), v - dot(vec2(1.6, 3.4), vNormal))) / (size + 1.4)) - 1.) * size.y;
+  float under = (length((vec2(x - dot(vec2(1.6, 3.4), along), v - dot(vec2(1.6, 3.4), vNormal))) / (size + 1.4)) - 1.) * (size.y + 1.4);
   c = over(lay(seen, edge(d)), c);
-  return over(c, lay(vec3(.16, .13, .10), smoothstep(2.6, -2.2, under) * .34));
+  return over(c, lay(vec3(.16, .13, .10), smoothstep(2.6, -2.2, under) * .34 * strung));
 }
 
 void main() {
