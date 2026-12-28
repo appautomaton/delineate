@@ -132,9 +132,9 @@ export class Fall {
     for (const id of this.stage.laid) if (!ids.has(id)) this.stage.drop(id);
   }
 
-  /** Resolves once every world in sight is painted. */
-  async ready(): Promise<void> {
-    await Promise.all(this.#near().map((id) => this.#paint(id)));
+  /** Resolves once every world in sight is painted; or, for the first look, once the one the eye is in is. */
+  async ready(first = false): Promise<void> {
+    await Promise.all(this.#near().slice(0, first ? 1 : 3).map((id) => this.#paint(id)));
   }
 
   #paint(id: string): Promise<void> {

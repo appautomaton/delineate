@@ -34,7 +34,7 @@ a 3. On the project's page the 3s turn over as you scroll and show the e on thei
 | **Moments** | Twenty monochrome UI micro-interactions driven by nonlinear spring, viscous, mechanical, taut, and fluid physics. Touch, drag, pluck, or spin any tile directly, watch them rotate in a compact strip on the landing page, or open the full specimen sheet by night or by day. | [`moments/`](moments) | [ui-moments](.agents/skills/ui-moments) |
 | **Mesh Gradient** | Four optical mesh-gradient studies rendered in WebGL2 with OKLab colour science: an anisotropic frosted halo, a Swiss triptych of rising laminar plumes, thin-film dispersive crystal sculptures, and backlit superellipse glass vessels with anamorphic motion blur. | [`mesh/`](mesh) | [optical-mesh](.agents/skills/optical-mesh) |
 | **Patch** | Six annual embroidered patches (`2026`–`2031`) stitched in WebGL2 directly from homologous standalone `<svg>` blueprints across six Merrow silhouettes and four woven textiles (twill, wool felt, cotton duck, and ripstop). Sweep across any badge to peel the stitches back to the vector drawing, or click to inspect and export `.svg`. | [`patch/`](patch) | [embroidered-micrographic](.agents/skills/embroidered-micrographic) |
-| **Zoom** | Eighteen off-center worlds nested sixfold inside one another ($6^{18} \approx 10^{14}\times$)—from a Chicago river canyon and a 2 AM Tokyo desk to Chichen Itza, Li River karst, basalt caverns, and a printshop—drawn in copperplate burin and mineral wash as animated SVG with no raster frame. | [`zoom/`](zoom) | [infinite-zoom](.agents/skills/infinite-zoom) |
+| **Zoom** | A picture book with no last page. Across a lake one window is lit; in the room a cup of tea is still warm; in the cup there is a sea. Six worlds, painted stroke by stroke in code, each inside the one before, and the lake again in the last drop of rain. | [`zoom/`](zoom) | [infinite-zoom](.agents/skills/infinite-zoom) |
 | **Cabinet** | Six openings cut into one sheet of paper, each with something to take hold of: a jewel beetle that lets out its wings, beads that fall and knock, a map that opens in one pull, a match to strike, a screen of brass pins that keeps the shape of a hand, and a painted top whose colours mix as it spins. One sun lights them all, and nothing runs until it is touched. | [`cabinet/`](cabinet) | [living-cabinet](.agents/skills/living-cabinet) |
 
 And the studies, smaller pieces that delineate's page lists in its footer rather than shows:
@@ -76,9 +76,8 @@ here live in [`.agents/skills/`](.agents/skills), and `.claude/skills/` links to
 - **embroidered-micrographic** makes Patch: six homologous `<svg>` ↔ WebGL2 embroidered patches across
   closed-form Merrow silhouettes, four physical weaves, and rayon, matte cotton, and metallic bullion
   threads inside a single compact atlas.
-- **infinite-zoom** makes Zoom: an eighteen-stage off-center animated SVG infinite world with `6×`
-  inter-scene depth, compound-batched architectural and botanical micro-craft, non-scaling copperplate
-  burin lines, and zero-rebuild Day/Night lighting.
+- **infinite-zoom** makes Zoom: worlds painted stroke by stroke in code, each with its own light by day and by night,
+  and a fall from one into the next with real depth and no seam.
 - **living-cabinet** makes Cabinet: small things of unlike materials in openings cut into a sheet of paper, lit by
   one area light with a depth map for each of its parts, simulated or exactly folded in the hand, and painted
   only while something moves.
@@ -116,7 +115,7 @@ npm run dev    # the Garden at http://localhost:5173, rebuilt whenever you save
 | `npm run cut` | Serves Cut at http://localhost:5390/, with `?frame=`, `?paused=1`, and `?hud=0`, rebuilding on save. |
 | `npm run mesh` | Serves Mesh Gradient at http://localhost:5400/, with `?plate=veil\|plume\|prism\|lantern`, `?light=day\|night`, `?palette=0\|1\|2`, `?shape=0..5`, and `?still`, rebuilding on save. |
 | `npm run patch` | Serves Patch at http://localhost:5411/, with `?light=day\|night`, `?view=stitch\|split\|svg`, `?badge=2026..2031`, `?seed=`, and `?still=1`, rebuilding on save. |
-| `npm run zoom` | Serves Zoom at http://localhost:5420/, with `?t=0..18`, `?theme=day\|night`, `?speed=`, `?hud=0`, and `?still=1`, rebuilding on save. |
+| `npm run zoom` | Serves Zoom at http://localhost:5420/, with `?at=0..6` for where to begin, in worlds, `?theme=day\|night`, and `?still` to begin at rest, rebuilding on save. |
 | `npm run cabinet` | Serves Cabinet at http://localhost:5430/, with `?light=day\|night` and `?look=<slug>` to come close to one opening, rebuilding on save. |
 | `npm run sideshow` | Serves Sideshow at http://localhost:5440/, with `#north`, or another poster's name, to open on it, rebuilding on save. |
 | `npm run flotsam:measure` | Measures Flotsam in a Chrome of its own: the page's frames, the water's thread, and whether the water sleeps when still. |
@@ -149,7 +148,7 @@ moments/     twenty monochrome UI micro-interactions: physics kernel, five mater
 cut/         the eighteen-second 24 fps WebGL2 cinema film, shaders, LUT plates, and 134 BPM score
 mesh/        Mesh Gradient: four WebGL2 optical mesh studies, OKLab palettes, bento grid, and landing card
 patch/       Patch: six homologous SVG-to-WebGL2 embroidered patches, specimen sheet, modal, and landing card
-zoom/        Zoom: eighteen off-center 6x-depth animated archival SVG worlds, C2 compositor, and landing card
+zoom/        Zoom: six painted worlds, each inside the last, the brush they are painted with, the fall, and landing card
 cabinet/     Cabinet: six openings and the things in them, the light, the flat prints, and landing card
 sideshow/    Sideshow: seven posters drawn from one WebGL2 context, their reel, and the bill beside it
 site/        delineate's own page

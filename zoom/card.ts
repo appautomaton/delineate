@@ -51,7 +51,7 @@ export async function mountCard(host: HTMLElement): Promise<() => void> {
   host.addEventListener("pointermove", lean, { passive: true });
   host.addEventListener("pointerleave", leave, { passive: true });
   size.observe(canvas);
-  await fall.ready();
+  await fall.ready(true);
   fall.draw();
   host.dataset.ready = "";
   sight.observe(host);

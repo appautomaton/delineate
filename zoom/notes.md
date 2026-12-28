@@ -1,36 +1,71 @@
-# Zoom — 18-Stage Off-Center Animated Archival SVG Infinite World (`s00`–`s17`)
+# Zoom
 
-Built in `delineate`'s signature copperplate burin engraving (`vector-effect="non-scaling-stroke"` `0.34–1.35 px`), compound-path `PathBatcher` micro-craft (`curtainSkyscraper3D`, `brickLoftBuilding3D`, `trussBridgeSpan`, `denseBookshelf`, `denseNleMonitor`, `denseAudioRack`, `stippleTreeCluster`), pressured calligraphic ink ribbons, shifted double-glaze mineral watercolors, `@kiuzyx`-grade architectural density, `@claudeai` outline-free dry-brush foliage & broken water reflections, and 2 AM nocturnal lighting — 100% procedural animated DOM `<svg>` with zero runtime dependencies and zero `<filter>` blurs.
+A picture book with no last page. Six painted worlds, each hidden in the one before, and the last holds the first:
 
-Each stage embeds its child at **`1/6` scale (`SCENE_SCALE_RATIO = 6.0`)**, delivering **`46.53` dyadic octaves (`6¹⁸ ≈ 1.01 × 10¹⁴×`)** across 18 off-center architectural portals over a meditative **`3m 10s`** default cruise (`0.095` scenes/sec).
+| World | Line | Next one is in | Scale | By day, by night |
+|---|---|---|---|---|
+| `lake` | Across the lake, one window is lit. | the window | 34 | first light, cold and rose; full moon |
+| `room` | In the room, a cup of tea is still warm. | the tea | 32 | low sun across the table; one oil lamp |
+| `sea` | In the cup there is a sea. | the whale's eye | 64 | a gold evening; violet, with light in the water |
+| `snow` | In the whale's eye it is snowing. | the lantern | 42 | white, nearly without colour; the lantern alone |
+| `meadow` | In the lantern it is summer. | a maple seed | 48 | noon; a new moon and fireflies |
+| `tree` | In the seed a tree stands in the rain. | the last drop on the leaf | 46 | grey rain, and leaves still red; dark, and an owl awake |
 
-## 18-Stage Asymmetric Off-Center Narrative (`s00 -> s17 -> s00`)
+Once round is 32.6 octaves, about six and a half billion times, and takes three minutes when left to itself. `npm run zoom`
+serves it at http://localhost:5420/.
 
-| Stage | File | Portal `(cx, cy)` | Title & Off-Center Architectural Transition |
-| :--- | :--- | :--- | :--- |
-| `01` | `s00-chicago.ts` | `(1540, 880)` | *Chicago River Canyon & Loop* — 3D Miesian curtain-wall towers (`3–5 px` micro-windows), Warren/Pratt bascule bridges, curving L-train viaduct (`drift`), brick lofts & plaza pedestrians → glides down-right into a red-brick corner gallery storefront window |
-| `02` | `s01-tokyo-studio.ts` | `(850, 540)` | *2 AM Tokyo Studio & Skyline Window* — chrome bookshelves (`300+` spines), vermilion Swiss poster, spinning vinyl turntable (`rotate`), dual NLE timeline monitors, `denseAudioRack` & panoramic Tokyo Tower skyline → glides up-left through a swung-open casement |
-| `03` | `s02-alley.ts` | `(1530, 620)` | *Mid-Rise Brick Canyon & Sanctuary Gate* — Gothic limestone tower, coursed brick lofts, striped awnings, water tank, fire escapes, streetcar (`drift`) & crosswalk figures → glides up-right into an indigo-tiled sanctuary gate |
-| `04` | `s03-reflecting-pool.ts` | `(870, 940)` | *Marble Sanctuary & Reflecting Pool* — vast cream sky with gliding V-birds, outline-free fluted marble dome & minarets, velvety 5-tone `stippleTreeCluster` cypress avenues, *charbagh* parterres → dips down-left through a carved Mughal marble *Baradari* water-pavilion arch |
-| `05` | `s04-glasshouse.ts` | `(1510, 580)` | *Victorian Copperplate Palm House* — open-web riveted X-truss dome ribs, Gothic spandrel rings, perspective herringbone brick walks, serrated palms, Wardian cloches & swaying *Wisteria* → glides up-right through a finely mullioned swung-open clerestory casement |
-| `06` | `s05-pyramid.ts` | `(880, 960)` | *Stepped Limestone Pyramid & Jungle* — outline-free 9-stepped El Castillo limestone pyramid (`580+` weathered ashlar blocks), Yucatan 5-tone jungle & coral-parasol visitors → dips down-left through a coursed 5-step corbeled Mayan temple doorway |
-| `07` | `s06-dewdrop.ts` | `(1490, 590)` | *Mediterranean Villa Botanical Terrace* — coastal hills & campanile, 26-baluster limestone balustrade, Medici urns, 5-tone olive/cypress groves, marble lotus basin & *Agave* rosettes → glides up-right through an open arched French conservatory casement doorway |
-| `08` | `s07-atelier.ts` | `(1540, 900)` | *Optician's & Clockmaker's Atelier* — coffered ceiling, `denseBookshelf` bays (`300+` spines), optical vitrine cabinet, prism bench with 5-band Newton dispersion, microscope & watchmaker's bow-lathe → glides down-right through a dark-bronze mullioned bay window |
-| `09` | `s08-observatory.ts` | `(860, 550)` | *Meridian Stone Observatory* — 44-rib riveted steel dome, upper-mezzanine library gallery (`6` bookcases + helical cast-iron stair), 200-tooth brass azimuth rack, Great Brass Equatorial Refractor & astronomers → glides up-left through a carved limestone Chart-Room Archway |
-| `10` | `s09-orrery.ts` | `(1520, 950)` | *Copernican Orrery & Cartographer's Scroll* — coffered astronomer's study, 4 `denseBookshelf` bays (`380+` spines), pendulum regulator clock, 144-division geared brass orrery (`rotate`), chronometer & sextant → glides down-right into a triple-mounted silk landscape handscroll |
-| `11` | `s10-ridge.ts` | `(1550, 570)` | *Winding Mountain Wall & Watchtower* — 5 atmospheric depth planes of dry-brush limestone peaks, coursed S-curving Great Wall masonry with tiny travelers, 5-tone olive-pine groves & autumn maples → glides up-right through a coursed-ashlar watchtower (`敌楼`) arch |
-| `12` | `s11-teahouse.ts` | `(860, 950)` | *Li River Karst & Cliffside Teahouse* — faceted axe-cut ink-and-mineral karst towers (*斧劈皴*), 3-tier cantilevered cedar teahouse (`0.35 px` lattice screens glowing at Night), swaying lanterns & bobbing sampan → dips down-left under a coursed granite moon-bridge arch |
-| `13` | `s12-cistern.ts` | `(1520, 840)` | *Piranesi Aqueduct & Waterwheel* — 3 receding cross-vaulted Roman colonnade planes, overhead brass pulley cranes, lattice iron catwalks (`trussBridgeSpan`), 5-stage gear train, spoked waterwheel & cascades → glides right into a widened vaulted canal arch |
-| `14` | `s13-geode.ts` | `(880, 970)` | *Basalt Organ-Pipes & Amethyst Sea-Cavern* — `320+` 3-face isometric hexagonal basalt columns across 6 depth tiers, `70+` translucent mineral crystal druses, clinker-built wooden geologist's skiff (`bob`) & swaying Davy lamps → dips down-left through a submerged basalt rock cleft |
-| `15` | `s14-abyss.ts` | `(1500, 600)` | *Abyssal Kelp Canyon & Sunken Frigate Stern* — current-swept *Macrocystis* kelp (`sway`), Haeckel sea-fans, *Medusa* jellyfish (`bob`), `122` schooling silver fish, riveted diving bell & carved 19th-c. frigate stern castle → glides up-right through a swung-open mullioned stern gallery window |
-| `16` | `s15-cabinet.ts` | `(860, 720)` | *Naturalist's Kunstkammer Study* — dentiled cornice, 2 `denseBookshelf` bays (`220+` spines), rotating compass & cloche, 6 illuminated glass specimen vitrines (bisected *Nautilus*, ammonites, corals, swallowtails, minerals) above 18 graduated flat-file drawers, open Haeckel folio & brass microscope → glides left through a glazed mahogany pass-through doorway beneath a radial brass fanlight |
-| `17` | `s16-printshop.ts` | `(1520, 920)` | *Intaglio Press & Copperplate* — timber rafters, `64+` curved blown-glass pigment bottles & 3D ink tins, `16` swaying miniature copperplate proofs on twin lines, walnut burin rack, oak-and-iron rolling press with star-wheel (`rotate`) & freshly pulled bridge proof → glides down-right into a beveled burnished copperplate frame |
-| `18` | `s17-library.ts` | `(880, 580)` | *Architect's Library & Chicago Window* — 6 floor-to-ceiling `denseBookshelf` bays (`450+` spines), rolling brass ladder, red Swiss poster, Technics turntable, 5U `denseAudioRack` & vinyl LPs, 5-tone potted olive tree, drafting table with city masterplan, 7-tower micro-window scale model & swing-arm lamp → glides up-left through a swung-open Miesian casement straight back onto `s00` Chicago River! |
+## How it is built
 
-## Engine & Performance Invariants
+- **`paint/`**: the hand. `brush.ts` turns a world into a list of strokes, each a curve with a width, a depth, a brush,
+  and its colour by day and by night. `kit.ts` paints land, trees, leaves, cloud and mist; `solid.ts` paints things in the
+  round, with the light on them worked out once; `noise.ts` is chance with a memory, so a world is always the same picture.
+- **`worlds/`**: one file for each world: what it says about itself (`World`) and the function that paints it.
+  `cottage.ts` is the lake's house. `worker.ts` paints them off the page's thread.
+- **`camera.ts`**: the fall. Within a world every stroke has a depth, so near things pass and far ones wait; between
+  worlds the scale runs on without a break.
+- **`stage.ts`**, **`shaders.ts`**: the one WebGL2 context. Three worlds are in sight at once: the one the eye is in, the
+  next, and the one inside that. Each is drawn to its own target, farthest in first, and laid in the opening of the one
+  before. A stroke gets its bristles in the shader, so it is as crisp near as far. The last pass brings it to paper.
+- **`fall.ts`**: time and the hands. It asks for a frame only while something moves, has worlds painted before they are
+  needed, and gives back the ones behind.
+- **`pace.ts`**: how finely to draw. When a frame costs the GPU too much the painting is drawn at down to 0.45 of its size
+  each way before any frame is late, and at full size again when there is room.
+- **`main.ts`** is the page, **`card.ts`** the card on delineate's page, **`still.ts`** the lake on a plain canvas for a
+  browser without WebGL2.
 
-- **$O(1)$ 4–5 slot front-to-back proscenium compositor (`[+3, +2, +1, 0, -1]`)**: With `SCENE_SCALE_RATIO = 6.0`, mounting at most 5 active `<g>` layers keeps Chrome Skia paint strictly under `< 2.5 ms/frame` at `1800×1200`.
-- **Exact $C^2$ zero-overshoot off-center trajectory (`cameraPanCurve`)**: `w(f) = f³(10 - 15f + 6f²) + 8f³(1-f)³` delivers `0.000 px` position jump, zero velocity/acceleration kinks, and zero overshoot across all 18 off-center portals.
-- **Compact true architectural portals (`scenes/index.ts`)**: Every `scene.hole` encloses `requiredPortalClearBox` (`236 × 160 px` at `S = 12.0` parent unmount) and stays inside `requiredPortalSealBox` (`484 × 328 px` inside widened `BLEED = [-380..2780, -280..1880]`), yielding `54 / 54` integer boundaries strictly in `0.98×–1.02×`.
-- **Non-scaling copperplate burin precision**: `.burin` / `.burin-c` (`vector-effect="non-scaling-stroke"`) keep strokes razor-sharp (`0.35–1.35 px`) from `S = 1` through `S = 12` while attenuating smoothly in deep nested portals (`S < 0.68`) via per-layer `--z-burin-op` / `--z-contour-op`.
-- **Day & Night lighting**: Zero-rebuild CSS custom property swap (`delineate-theme`), dark structural ink (`#0B101D`) at Night, moonlit upper-left edges (`#758EB0`), stochastic 2 AM warm windows, and smooth zero-filter radial tungsten lamp pools.
+## Rules a change must keep
+
+- **No seam.** A world is let go only when its opening has passed the edges of the window. Whatever it lays after
+  `opening()` must lie outside `clear`, or nearer than depth 0.978, or be marked `skin`, which fades on the way in.
+- **Depth belongs to things.** One wall, one trunk, one lantern has one depth. What runs away from the eye is laid in
+  cells. Pieces of one line at several depths come apart as the eye nears.
+- **Nothing is drawn at rest.** Paused, off the screen, covered or in a hidden tab it asks for no frame. The card also holds
+  still while the page is being scrolled, and runs at 30 frames a second.
+- **It moves by time, not by frames**: 60 a second, or every refresh when the root has `data-pace="full"`.
+- **Less motion** means a still that goes from world to world by key, wheel and hand.
+- **Effects say what they are for.** The mist is on the lake, the steam on the tea. Bloom is only on what gives light. The
+  grain is the paper. Take them off with `zoom.fall.stage.plain = true` in the console and draw again: the picture must
+  still stand.
+- **The words are few.** One line to a world, set under the picture, never on it.
+
+## What it costs
+
+Measured on an M5 Max in Chrome. A frame takes 1.1 to 4.1 ms of GPU and CPU together. The first picture is there 0.4 s
+after the page is asked for, and the room, the slowest to paint, 1.7 s later. Targets take 33 MB at 1440x900 and 61 MB at
+2400x1000; strokes take 7 to 10 MB a world, with four or five worlds held.
+
+## Checking
+
+    node zoom/look.ts                 seams, idle frames, frame times, weak GPUs, lost contexts, errors
+    node zoom/look.ts quick           the same at one size
+    node zoom/look.ts pictures <dir>  every world by day and by night, at rest and on the way, at three sizes
+
+On the page, `?at=2.5` begins halfway through the third world, `?still` begins at rest, `?theme=night` begins at night.
+`window.zoom` has the fall, and `zoom.place(2.5)` gives the place in octaves.
+
+## What the work taught
+
+- Effects had been covering for the drawing. Judged without them, the first version had nothing to show. Now each world is
+  looked at bare first.
+- Most faults hide while a world is at rest and show on the way in. Look at 0.3, 0.5, 0.7 and 0.9 of each.
+- A night is not a darker day. It has another light, in another place, and other things to find.
