@@ -5,8 +5,7 @@
 // syncing instantaneously with delineate's Day/Night theme, and sleeping at 0.0 fps off-screen.
 
 import { ZoomEngine } from "./engine.ts";
-import { buildAllScenes } from "./scenes/index.ts";
-import type { Theme } from "./scenes/types.ts";
+import type { OctaveScene, Theme } from "./scenes/types.ts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CARD_CRUISE_SPEED = 0.115; // gentle ~2m 36s loop inside the lineup card
@@ -16,11 +15,24 @@ export interface ZoomCardOptions {
   initialT?: number;
 }
 
+/** The scenes, worked out off the page's thread (a third of a second of it), or on it where a worker will not start. */
+function loadScenes(): Promise<OctaveScene[]> {
+  const worker = new Worker(new URL("./scenes/worker.js", import.meta.url), { type: "module" });
+  return new Promise<OctaveScene[]>((resolve, reject) => {
+    worker.onmessage = (e: MessageEvent<OctaveScene[]>) => resolve(e.data);
+    worker.onerror = reject;
+  })
+    .catch(async () => (await import("./scenes/index.ts")).buildAllScenes())
+    .finally(() => worker.terminate());
+}
+
 function readHostTheme(): Theme {
   return document.documentElement.dataset.theme === "night" ? "night" : "day";
 }
 
-export function mountCard(host: HTMLElement, opts: ZoomCardOptions = {}): () => void {
+/** Mounts the card once its scenes are ready; resolves to what takes it down again. */
+export async function mountCard(host: HTMLElement, opts: ZoomCardOptions = {}): Promise<() => void> {
+  const scenes = await loadScenes();
   const reducedMotion =
     typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -38,7 +50,6 @@ export function mountCard(host: HTMLElement, opts: ZoomCardOptions = {}): () => 
   svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
   svg.setAttribute("aria-hidden", "true");
 
-  const defsEl = document.createElementNS(SVG_NS, "defs");
   const backdropEl = document.createElementNS(SVG_NS, "rect");
   backdropEl.setAttribute("x", "-380");
   backdropEl.setAttribute("y", "-280");
@@ -47,7 +58,7 @@ export function mountCard(host: HTMLElement, opts: ZoomCardOptions = {}): () => 
   backdropEl.setAttribute("fill", "#f3efe6");
 
   const stackEl = document.createElementNS(SVG_NS, "g");
-  svg.append(defsEl, backdropEl, stackEl);
+  svg.append(backdropEl, stackEl);
 
   const pill = document.createElement("div");
   pill.className = "zoom-card-pill";
@@ -60,13 +71,11 @@ export function mountCard(host: HTMLElement, opts: ZoomCardOptions = {}): () => 
 
   host.append(svg, pill);
 
-  const scenes = buildAllScenes();
   const totalLabel = String(scenes.length).padStart(2, "0");
   let lastShownBase = -1;
 
   const engine = new ZoomEngine({
     svg,
-    defsEl,
     backdropEl,
     stackEl,
     scenes,
