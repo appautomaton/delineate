@@ -30,26 +30,32 @@ const GLOWS = 6;
 // Worlds in sight at once: the one the eye is in, the next, and the one in that, small.
 const DEEP = 3;
 
-function link(gl: GL, vertex: string, fragment: string): Program {
-  const program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
-    const logs = gl.getAttachedShaders(program)!.map((s) => gl.getShaderInfoLog(s));
-    throw new Error([gl.getProgramInfoLog(program), ...logs].filter(Boolean).join("\n"));
-  }
-  const at: Program["at"] = {};
-  const n = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
-  for (let i = 0; i < n; i++) {
-    const { name } = gl.getActiveUniform(program, i)!;
-    at[name] = gl.getUniformLocation(program, name);
-  }
-  return { program, at };
+/** Makes programs, all begun before any is asked after, so that the browser can compile them side by side. */
+function link(gl: GL, sources: readonly (readonly [vertex: string, fragment: string])[]): Program[] {
+  const begun = sources.map((source) => {
+    const program = gl.createProgram();
+    for (const [i, type] of [gl.VERTEX_SHADER, gl.FRAGMENT_SHADER].entries()) {
+      const shader = gl.createShader(type)!;
+      gl.shaderSource(shader, source[i]);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    return program;
+  });
+  return begun.map((program) => {
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+      const logs = gl.getAttachedShaders(program)!.map((s) => gl.getShaderInfoLog(s));
+      throw new Error([gl.getProgramInfoLog(program), ...logs].filter(Boolean).join("\n"));
+    }
+    const at: Program["at"] = {};
+    const n = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
+    for (let i = 0; i < n; i++) {
+      const { name } = gl.getActiveUniform(program, i)!;
+      at[name] = gl.getUniformLocation(program, name);
+    }
+    return { program, at };
+  });
 }
 
 function bound(data: ArrayBuffer): Float32Array {
@@ -135,16 +141,11 @@ export class Stage {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const empty = gl.createVertexArray();
     const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2") as Timer["ext"] | null;
-    return {
-      strokes: link(gl, STROKE_VERTEX, STROKE_FRAGMENT),
-      opening: link(gl, OPENING_VERTEX, OPENING_FRAGMENT),
-      shrink: link(gl, SCREEN_VERTEX, SHRINK_FRAGMENT),
-      spread: link(gl, SCREEN_VERTEX, SPREAD_FRAGMENT),
-      finish: link(gl, SCREEN_VERTEX, FINISH_FRAGMENT),
-      grain: this.#makeGrain(empty),
-      empty,
-      timer: ext && { ext, waiting: [], free: [] },
-    };
+    const [strokes, opening, shrink, spread, finish, grain] = link(gl, [
+      [STROKE_VERTEX, STROKE_FRAGMENT], [OPENING_VERTEX, OPENING_FRAGMENT], [SCREEN_VERTEX, SHRINK_FRAGMENT],
+      [SCREEN_VERTEX, SPREAD_FRAGMENT], [SCREEN_VERTEX, FINISH_FRAGMENT], [SCREEN_VERTEX, GRAIN_FRAGMENT],
+    ]);
+    return { strokes, opening, shrink, spread, finish, grain: this.#makeGrain(grain, empty), empty, timer: ext && { ext, waiting: [], free: [] } };
   }
 
   /** Makes everything again after the context was lost. What was laid is gone, and must be laid again. */
@@ -159,9 +160,8 @@ export class Stage {
     this.size(w, h);
   }
 
-  #makeGrain(empty: WebGLVertexArrayObject): WebGLTexture {
+  #makeGrain({ program }: Program, empty: WebGLVertexArrayObject): WebGLTexture {
     const gl = this.#gl;
-    const { program } = link(gl, SCREEN_VERTEX, GRAIN_FRAGMENT);
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texStorage2D(gl.TEXTURE_2D, 9, gl.RGBA8, GRAIN, GRAIN);
