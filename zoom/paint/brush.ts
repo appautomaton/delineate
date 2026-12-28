@@ -39,6 +39,8 @@ export const BRUSH = {
 } as const;
 // Added to the brush where a stroke runs on into the next, so its end is not rounded off.
 export const RUNS_ON = { start: 16, end: 32 } as const;
+// And where it is a light on the skin of the opening, which goes as the eye goes in.
+export const SKIN = 64;
 export type Brush = keyof typeof BRUSH;
 
 export type Touch = {
@@ -59,6 +61,8 @@ export type Touch = {
   sway?: readonly [number, number];
   /** Joined to a stroke before it (1), after it (2), or both (3). */
   joined?: number;
+  /** A light that lies on the opening itself, as on a drop of water: it fades as the eye goes in. Laid at depth 1. */
+  skin?: boolean;
   /** 0 to 255: strokes that share it share their grain and their wind. */
   seed?: number;
 };
@@ -119,7 +123,7 @@ export class Painter {
     const { brush = "body", depth = this.depth, alpha = 1, alphaNight = alpha } = touch;
     // No two leaves alike.
     const leaf = brush === "leaf";
-    const { from = leaf ? this.rand.between(0.26, 0.58) : 0.55, to = leaf ? this.rand.between(0.1, 0.8) : 0.4, dry = 0.35, streak = 0.5, sway, joined = 0, seed = Math.floor(this.rand() * 256) } = touch;
+    const { from = leaf ? this.rand.between(0.26, 0.58) : 0.55, to = leaf ? this.rand.between(0.1, 0.8) : 0.4, dry = 0.35, streak = 0.5, sway, joined = 0, skin = false, seed = Math.floor(this.rand() * 256) } = touch;
     const at = this.count++ * STRIDE;
     const f = at >> 2;
     const F = this.#floats;
@@ -142,7 +146,7 @@ export class Painter {
     H[h + 6] = half(night[2]);
     H[h + 7] = half(alphaNight);
     const B = this.#bytes;
-    B[at + 48] = BRUSH[brush] + joined * RUNS_ON.start;
+    B[at + 48] = BRUSH[brush] + joined * RUNS_ON.start + (skin ? SKIN : 0);
     B[at + 49] = seed;
     B[at + 50] = byte(dry);
     B[at + 51] = byte(streak);

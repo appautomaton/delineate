@@ -171,9 +171,11 @@ export function paintRoom(): Painting {
     const middle = (i: number) => between(a, b, (i + 0.5) / steps);
     const tones = smoothed(Array.from({ length: steps }, (_, i) => tone(middle(i), n, 0, 0)), 5);
     const seed = Math.floor(rand() * 256);
+    // What stands flat on a wall has one depth, or its pieces would part as the eye comes near.
+    const whole = a[2] === b[2] ? EYE.depth(between(a, b, 0.5)) : 0;
     for (let i = 0; i < steps; i++) {
       const m = middle(i);
-      p.stroke(EYE.see(between(a, b, Math.max(0, (i - 0.05) / steps))), EYE.see(between(a, b, Math.min(1, (i + 1.05) / steps))), wide * EYE.size(m), tones[i], { depth: EYE.depth(m), from: 1, to: 1, dry: 0.05, streak: 0.4, joined: 3, seed, ...touch });
+      p.stroke(EYE.see(between(a, b, Math.max(0, (i - 0.05) / steps))), EYE.see(between(a, b, Math.min(1, (i + 1.05) / steps))), wide * EYE.size(m), tones[i], { depth: whole || EYE.depth(m), from: 1, to: 1, dry: 0.05, streak: 0.4, joined: 3, seed, ...touch });
     }
   };
   for (let x = -180; x < 212; x += 24) {

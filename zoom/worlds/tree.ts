@@ -464,8 +464,8 @@ function drop(p: Painter): void {
   ring(0.95, 0.2, 2.95, 1.5, [times(ink("#FFFFF2"), 1.14), ink("#C3DAD4")], { alpha: 0.95 });
   ring(0.99, 0.6, 2.5, 0.35, [ink("#7F8C80"), ink("#22312F")], { alpha: 0.8 });
   p.opening();
-  // The light on it, which lies on its skin, and so slides away as one goes in.
-  const wet: Touch = { depth: 0.93 };
+  // The light on it, which lies on its skin, and so goes as one goes in.
+  const wet: Touch = { skin: true };
   ring(0.84, 3.4, 4.12, 1.15, [times(ink("#FFFFFF"), 1.4), ink("#DDEBE6")], { ...wet, alpha: 0.9 });
   ring(0.8, 0.9, 2.1, 1.6, [ink("#FFF9DC"), ink("#93B2AE")], { ...wet, alpha: 0.34 });
   p.dab(cx - 9.4, cy - 3.6, 1.7, 1.1, -0.9, [times(ink("#FFFFFF"), 1.5), ink("#E6F2EE")], { brush: "disc", streak: 0, ...wet });

@@ -2,7 +2,7 @@
 // puts it at its depth, and the fragment shader draws the bristles, whose streaks are remade at every octave of the
 // zoom, so that a stroke is as sharp a hand's breadth away as it was across a lake.
 
-import { BRUSH, SWAY } from "./paint/brush.ts";
+import { BRUSH, SKIN, SWAY } from "./paint/brush.ts";
 
 // Pieces a stroke is bent from, at most.
 export const BENDS = 6;
@@ -21,7 +21,7 @@ layout(location=5) in vec4 aMove;    // the wind at its start and end; how much 
 uniform vec4 uView;                  // what is left of the way, how far the depths have opened, night, time
 uniform vec4 uEye;                   // home, and how far the eye has moved from it
 uniform vec4 uFrame;                 // units to the edges of the target, and its middle, in view units
-uniform vec4 uWater;                 // the water's far edge on the screen, pixels to a unit, how far the near depths have opened
+uniform vec4 uWater;                 // the water's far edge on the screen, pixels to a unit, how far the near depths have opened, what is left of the light on the opening
 uniform vec4 uMirrorFrame;
 uniform sampler2D uMirror; uniform float uPlain, uBends; uniform vec4 uLights;     // the sun and the moon, in view units
 out vec2 vAt; out vec3 vColour; flat out vec4 vSize; flat out vec4 vHand; flat out ivec2 vBrush; flat out float vStart; out float vAlpha;
@@ -33,6 +33,7 @@ void main() {
   float seed = float(aBrush.y) / 255., seed2 = fract(seed * 57.31);
   float grow = depth / left, px = uWater.y;
   vAlpha = mix(aDay.a, aNight.a, night);
+  if ((aBrush.x & ${SKIN}u) > 0u) vAlpha *= uWater.w;
   gl_Position = vec4(2., 2., 2., 1.);
   if ((aBrush.x & 15u) == ${BRUSH.cell}u) {
     float far = mix(1., aC.z, aC.z < 1. ? uWater.z : uView.y), left2 = far - 1. + e, u = float(gl_VertexID >> 1) / uBends;
@@ -101,7 +102,7 @@ void main() {
   }
 
   // A stroke that runs on from another takes up its streaks where that left them.
-  vec2 way = aC.xy - aAB.xy; vStart = (aBrush.x >> 4) > 0u && dot(way, way) > 1e-9 ? dot(aAB.xy, normalize(way)) : 0.;
+  vec2 way = aC.xy - aAB.xy; vStart = ((aBrush.x >> 4) & 3u) > 0u && dot(way, way) > 1e-9 ? dot(aAB.xy, normalize(way)) : 0.;
 
   // Too thin to see is drawn as wide as can be seen, and fainter by as much.
   float w = wide * px, least = brush == ${BRUSH.line} ? 1.1 : 1.25;
@@ -124,7 +125,7 @@ void main() {
   p += vec2(-t.y, t.x) * side * across;
   vec2 q = (p - uFrame.zw) / uFrame.xy;
   gl_Position = vec4(q.x, -q.y, 0., 1.);
-  vAt = vec2(u, side); vColour = colour; vBrush = ivec2(brush, int(aBrush.x >> 4));
+  vAt = vec2(u, side); vColour = colour; vBrush = ivec2(brush, int((aBrush.x >> 4) & 3u));
   vSize = vec4(w * .5, len, grow * px, swell);
   vHand = vec4(seed, seed2, float(aBrush.z) / 255., float(aBrush.w) / 255.);
 }`;

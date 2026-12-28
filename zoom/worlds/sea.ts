@@ -308,9 +308,11 @@ function flukes(p: Painter): void {
   // The stock, rising, narrow from this side.
   for (let i = 0; i < 26; i++) {
     const t = i / 26;
-    p.stroke(at(lerp(-19, -8, t ** 0.7), 6 - 66 * t), at(lerp(30, 9, t ** 0.6), 6 - 66 * t), 4.4, hand(p, tone(0.1, fx, fy - 60 * t), 0.06), { depth, from: 0.9, to: 0.9, dry: 0.1 });
+    p.stroke(at(lerp(-19, -8, t ** 0.7), 6 - 66 * t), at(lerp(30, 9, t ** 0.6), 6 - 66 * t), 4.4, tone(0.12, fx, fy - 60 * t), { depth, brush: "flat" });
   }
   for (let i = 0; i < 16; i++) p.stroke(at(lerp(-15, -3, i / 16), 4 - 60 * (i / 16)), at(lerp(-14, -3, (i + 1) / 16), 4 - 60 * ((i + 1) / 16)), 3.4, tone(0.85, fx, fy - 40), { depth, dry: 0.3 });
+  // Where the two halves meet, notched at the top.
+  for (let i = 0; i <= 8; i++) p.stroke(at(lerp(-9, 8, i / 8), -32), at(lerp(-5, 4, i / 8), -80 - 4 * Math.abs(i / 4 - 1)), 4.2, tone(0.24 - 0.012 * i, fx, fy - 60), { depth, brush: "flat" });
   for (const s of [-1, 1]) {
     const [edge, wake] = [spline([[8, -34], [22, -54], [54, -74], [94, -88], [136, -90]]), spline([[-1, -82], [17, -102], [54, -109], [96, -106], [136, -90]])];
     const turn = s < 0 ? 1 : 0.86;
@@ -319,7 +321,7 @@ function flukes(p: Painter): void {
     for (let i = 0; i < 60; i++) {
       const t = i / 59;
       const [a, b] = [lead(t), trail(t)];
-      p.stroke(a, b, 4.2, hand(p, tone(0.12 + (s < 0 ? 0.16 : 0.04) + 0.1 * t, a[0], a[1]), 0.03), { depth, from: 1, to: 1, dry: 0.06, streak: 0.3 }, s * 0.1);
+      p.stroke(a, b, 4.2, hand(p, tone(0.12 + (s < 0 ? 0.16 : 0.04) + 0.1 * t, a[0], a[1]), 0.006), { depth, brush: "flat" }, s * 0.1);
     }
     p.line(Array.from({ length: 15 }, (_, i) => lead(i / 14)), (t) => 3.4 * (1 - t * 0.6), tone(s < 0 ? 0.9 : 0.36, fx, fy - 70), { depth, dry: 0.2 });
     p.line(Array.from({ length: 15 }, (_, i) => trail(i / 14)), 1.6, tone(0.95, fx, fy - 70), { depth, dry: 0.4 });
@@ -372,12 +374,13 @@ function whale(p: Painter): void {
   }
   drawn(1078, 1492, mouth, 5, () => [ink("#141A28"), ink("#05061A")]);
   drawn(1090, 1480, (x) => mouth(x) + 5.4, 2, (x, y) => lit(skin(x, y + 5), 1.25), 0.8);
-  // Its rim, where the light runs along the back.
-  p.line(Array.from({ length: 80 }, (_, i): Pt => { const x = lerp(TAIL + 60, NOSE - 8, i / 79); return [x, back(x) + 1.3]; }), (t) => 4.2 * Math.sin(clamp(t * 0.9 + 0.06) * 3.1) ** 0.4, (t) => {
-    const x = lerp(TAIL, NOSE, t);
-    const l = smooth(1420, 700, x);
-    return [stir(ink("#9FB0AE"), times(ink("#FFD79B"), 1.25), l), stir(ink("#3C4A86"), ink("#6A86C8"), l)];
-  }, { depth: 1.02, dry: 0.4 });
+  // Its rim, where the light runs along the back, laid in exact pieces so that it stays on the back as the eye comes near.
+  for (let i = 0; i < 240; i++) {
+    const [x0, x1] = [lerp(TAIL + 60, NOSE - 8, i / 240), lerp(TAIL + 60, NOSE - 8, (i + 1) / 240)];
+    const l = smooth(1420, 700, x0);
+    const wide = 3.4 * Math.sin(clamp((i / 240) * 0.9 + 0.06) * 3.1) ** 0.4 * (0.55 + 0.7 * noise(x0 / 34, 6));
+    p.cell([x0, back(x0) - 0.9], [x0, back(x0) - 0.9 + wide], [x1, back(x1) - 0.9 + wide], hand(p, [stir(ink("#9FB0AE"), times(ink("#FFD79B"), 1.25), l), stir(ink("#3C4A86"), ink("#6A86C8"), l)], 0.03), deep(x0), deep(x1));
+  }
   // A small fin, far down the back.
   for (let i = 0; i < 40; i++) {
     const t = i / 39;
@@ -449,10 +452,15 @@ function garden(p: Painter): void {
     const h = rand.between(5, 13);
     p.curve([x, back(x) + 2], [x + h * 0.1, back(x) - h * 0.6], [x + h * rand.between(0.1, 0.7), back(x) - h], 1.1, hand(p, rand.chance(0.6) ? [ink("#F0CE82"), ink("#4A5A9A")] : wine, 0.1), { depth, brush: "line", from: 1, to: 0.1, sway: [0, 0.4] });
   }
-  const ends = branch(p, x0, back(x0) + 3, -1.42, 32, 6, 4, () => [ink("#3B2E33"), ink("#0B0B22")], { depth, sway: [0, 0.2] }, -0.05);
-  for (const [x, y] of [...ends, [x0 - 22, back(x0) - 62], [x0 + 24, back(x0) - 66], [x0 + 2, back(x0) - 84], [x0 + 40, back(x0) - 50], [x0 - 38, back(x0) - 46]] as Pt[]) leaves(p, {
-    at: [x, y], size: [13, 9], count: 22, leaf: 4.6, clumps: 3, from: [-0.9, -0.4], maples: 0.3, through: 0.3,
-    tone: (l, _x, _y, shone) => [shone ? times(stir(ink("#F0622E"), ink("#FFB84E"), l), 1.2) : stir(stir(ink("#5A2430"), ink("#B9432C"), smooth(0, 0.55, l)), ink("#FFB35E"), smooth(0.5, 1, l)), stir(ink("#0D0B22"), ink("#4F4A82"), l)],
+  branch(p, x0, back(x0) + 3, -1.5, 30, 6, 3, () => [ink("#3B2E33"), ink("#0B0B22")], { depth, sway: [0, 0.2] }, -0.05);
+  // Its crown, round, a little combed by the wind; the light comes in low from the left.
+  const [cx, cy] = [x0 + 5, back(x0) - 62];
+  for (const [x, y, r] of [[-37, 17, 0.9], [-14, 22, 1], [13, 21, 1], [39, 17, 1], [-40, 2, 1], [-12, 5, 1.2], [18, 4, 1.2], [47, 2, 0.9], [-26, -13, 1], [2, -20, 1.1], [29, -14, 1.1], [58, 10, 0.6]] as const) leaves(p, {
+    at: [cx + x, cy + y], size: [21 * r, 16 * r], count: 90, leaf: 5.4, clumps: 8, from: [-0.9, -0.4], maples: 0.3, through: 0.26,
+    tone: (l0, X, Y, shone) => {
+      const l = clamp(l0 - 0.003 * (X - cx) - 0.004 * (Y - cy));
+      return [shone ? times(stir(ink("#F0622E"), ink("#FFB84E"), l), 1.2) : stir(stir(ink("#5A2430"), ink("#B9432C"), smooth(0, 0.55, l)), ink("#FFB35E"), smooth(0.5, 1, l)), stir(ink("#0D0B22"), ink("#4F4A82"), l)];
+    },
     touch: { depth, sway: [0.2, 0.5] },
   });
 }
@@ -491,10 +499,10 @@ function fin(p: Painter): void {
   const { rand } = p;
   const spine = spline([[960, 640], [908, 694], [838, 752], [752, 802], [660, 836], [582, 848]]);
   const wide = (t: number) => 84 * Math.sin(clamp(0.24 + t * 0.75) * 3.1) ** 0.8 * (1 - 0.3 * t);
-  for (const [k, c] of [[1, [ink("#2F8A80"), ink("#174A80")]], [0.62, [ink("#8CCDB8"), ink("#3C9FC0")]]] as const) {
-    p.line(Array.from({ length: 13 }, (_, i) => spine(i / 12) as unknown as Pt), (t) => wide(t) * k, c, { depth: 0.94, alpha: 0.5, alphaNight: 0.22, dry: 0.1, from: 0.6, to: 0.1 });
+  for (const [k, c] of [[1, [ink("#3C8F86"), ink("#174A80")]], [0.8, [ink("#79BBA8"), ink("#2A7AA6")]], [0.5, [ink("#B4DCC6"), ink("#4FA9C2")]]] as const) {
+    p.line(Array.from({ length: 13 }, (_, i) => spine(i / 12) as unknown as Pt), (t) => wide(t) * k, c, { depth: 0.94, alpha: 0.6, alphaNight: 0.26, dry: 0, from: 0.6, to: 0.1 });
   }
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0; i < 1100; i++) {
     const [t, s] = [rand(), rand() * 2 - 1];
     const [x, y] = spine(t);
     const [ax, ay] = spine(Math.min(1, t + 0.02));

@@ -419,7 +419,7 @@ export class Stage {
       const [sun, moon] = world.lights ?? [[0, 0], [0, 0]];
       gl.uniform4f(u.uLights, sun[0] - shot.home[0], sun[1] - shot.home[1], moon[0] - shot.home[0], moon[1] - shot.home[1]);
       gl.uniform1f(u.uPlain, this.plain ? 1 : 0);
-      gl.uniform4f(u.uWater, water, px * region.fine, shot.near, 0);
+      gl.uniform4f(u.uWater, water, px * region.fine, shot.near, 1 - smooth(0.5, 0.8, shot.t));
       this.#texture(0, this.#tools.grain, u.uGrain);
       this.#texture(1, this.#mirror!.texture, u.uMirror);
     };

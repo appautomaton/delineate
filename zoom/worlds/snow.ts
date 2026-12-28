@@ -64,7 +64,7 @@ function snow(x: number, y: number): Tone {
   const [sx, sz] = [(drift(x + s, d) - drift(x - s, d)) / (2 * s * d), (drift(x, d * 1.02) - drift(x, d * 0.98)) / (d * 26)];
   const l = clamp(0.56 - sx * 0.5 + sz * 0.75);
   const c: Tone = [stir(stir(ink("#A7B0C0"), ink("#D5D9E0"), smooth(0.1, 0.55, l)), ink("#F4F3F1"), smooth(0.5, 0.95, l)), stir(stir(ink("#0F1A2D"), ink("#22324C"), smooth(0.1, 0.6, l)), ink("#3A4E6B"), smooth(0.6, 1, l))];
-  const n = [sx * -1.4, -1, sz * 1.2] as const;
+  const n = [sx * -0.7, -1, sz * 0.6] as const;
   return through(air(470), warmed(c, [ink("#F4F3F1"), ink("#F4F3F1")], warm(x, y, d, n) * 1.25), clear(d));
 }
 
@@ -82,22 +82,23 @@ function trunk(p: Painter, x: number, d: number, wide: number, lean = 0): (y: nu
   const top = -480;
   const k = clear(d);
   const kind = rand();
-  const pigment = (s: number, y: number): Tone => {
-    const grain = fbm((x + s * wide * 1.4) / 7 + 3, (y * d) / 70, 3);
+  const pigment = (s: number, y: number, ground = false): Tone => {
+    const grain = ground ? 0.5 : fbm((x + s * wide * 1.4) / 7 + 3, (y * d) / 70, 3);
     const own = mixed(BARK, PALE, clamp(grain * 1.5 - 0.42 + kind * 0.26));
     // It turns from the pale sky behind to the dusk between us and it.
     const round = 0.72 + 0.5 * Math.abs(s) ** 2.4;
     const n = [s, 0, -Math.sqrt(1 - s * s)] as const;
     return through(air(y), warmed(lit(own, round), [ink("#B9A590"), ink("#B9A590")], warm(at(y), y, d, n) * 1.1), k);
   };
-  const steps = d > 3 ? 5 : d > 1.6 ? 12 : 26;
+  const steps = d > 3 ? 26 : d > 1.6 ? 32 : 44;
+  // Shorter pieces at the foot, where it spreads; and cut at no two heights alike, or the wood would show a level line.
+  const cut = 1.6 + rand() * 0.4;
   for (let i = 0; i < steps; i++) {
-    // Shorter pieces at the foot, where it spreads.
-    const [y0, y1] = [lerp(base - 1 / d, top, (i / steps) ** 1.9), lerp(base - 1 / d, top, ((i + 1) / steps) ** 1.9)];
+    const [y0, y1] = [lerp(base - 1 / d, top, (i / steps) ** cut), lerp(base - 1 / d, top, ((i + 1) / steps) ** cut)];
     const cols = d > 3 ? 1 : d > 1.6 ? 4 : 8;
     for (let c = 0; c < cols; c++) {
       const [s0, s1] = [(c / cols) * 2 - 1, ((c + 1) / cols) * 2 - 1];
-      p.cell([at(y0) + (s0 * w(y0)) / 2, y0], [at(y0) + (s1 * w(y0)) / 2, y0], [at(y1) + (s1 * w(y1)) / 2, y1], pigment((s0 + s1) / 2, (y0 + y1) / 2), d);
+      p.cell([at(y0) + (s0 * w(y0)) / 2, y0], [at(y0) + (s1 * w(y0)) / 2, y0], [at(y1) + (s1 * w(y1)) / 2, y1], pigment((s0 + s1) / 2, (y0 + y1) / 2, true), d);
     }
   }
   const px = wide / d;
@@ -236,14 +237,38 @@ function lantern(p: Painter): void {
   for (const x of [-2, 2, 6]) p.stroke(q(x, -h - 20), q(x, -h - 25), 1.6, [times(ink("#FFC067"), 1.2), times(ink("#FFAE50"), 2)], front);
   p.stroke(q(-7, -h - 28), q(12, -h - 28.6), 3.4, iron(0.2), front);
   // Snow on its roof and its cap, and ice from its sill.
-  for (let i = 0; i < 120; i++) {
-    const t = rand();
-    const u = rand() * 2 - 1;
-    const x = 1 + u * lerp(w + 6, 9, t);
-    const y = -h - 3 - 16 * t - 6 * (1 - u * u) * (1 - t * 0.5);
-    p.dab(lx + x, ly + y, rand.between(5, 13), rand.between(2.6, 5), -u * 0.34 + rand.normal() * 0.1, hand(p, [stir(ink("#B4BCCB"), ink("#FAFAF8"), clamp(0.5 - u * 0.4 + rand.normal() * 0.2)), stir(ink("#223049"), ink("#6A7E9C"), clamp(0.5 - u * 0.4 + rand.normal() * 0.2))], 0.02), { ...front, from: 0.5, to: 0.4 });
+  // One soft weight of it: round over the slope, a lip at the eave where it has begun to slide, the lantern's light under that.
+  const lip = (u: number) => 2.2 * noise(u * 3.1 + 5, 4) + 1.1 * Math.sin(u * 5 + 1);
+  const bank = (u: number, v: number): Pt => {
+    // Up from the eave, 0 to 1, over the round of it.
+    const x = 1 + u * lerp(w + 6.4, 9, v);
+    return q(x, -h - 1.6 + lip(u) * (1 - v) - 16.5 * v - (3.4 + 2.4 * (1 - u * u)) * Math.sin(v * 3.1));
+  };
+  const lying = (u: number, v: number): Tone => {
+    const l = clamp(0.3 + 0.62 * smooth(0.02, 0.6, v) - 0.24 * u - 0.3 * smooth(0.72, 1, Math.abs(u)) + (fbm(u * 3 + 2, v * 3, 3) - 0.5) * 0.5);
+    const under = smooth(0.16, 0, v) * (1 - Math.abs(u) * 0.5);
+    return [stir(stir(ink("#9AA6BC"), ink("#FBFAF6"), l), ink("#F3C48C"), under * 0.6), stir(stir(ink("#26324A"), ink("#8C98AE"), l), ink("#C98548"), under * 0.75)];
+  };
+  for (let i = 0; i < 40; i++) for (let j = 0; j < 14; j++) p.cell(bank(i / 20 - 1, j / 14), bank((i + 1) / 20 - 1, j / 14), bank((i + 1) / 20 - 1, (j + 1) / 14), lying((i + 0.5) / 20 - 1, (j + 0.5) / 14), 0.992);
+  for (let i = 0; i < 420; i++) {
+    const [u, v] = [(rand() * 2 - 1) * 0.98, rand() * 0.98];
+    const du = rand.between(0.05, 0.16);
+    p.curve(bank(Math.max(-1, u - du), v), bank(u, clamp(v + rand.normal() * 0.02)), bank(Math.min(1, u + du), v), rand.between(0.8, 2.6), hand(p, lying(u, v), 0.02), { ...front, from: 0.3, to: 0.15, dry: 0.45, streak: 0.25, alpha: 0.8 });
   }
-  for (let i = 0; i < 16; i++) p.dab(...q(2.4 + rand.normal() * 5, -h - 31 - rand() * 3), 9, 3.6, rand.normal() * 0.2, [ink("#F4F5F5"), ink("#5C708E")], { ...front, from: 0.4, to: 0.4 });
+  // Less of it on the slope turned from us, and all of that in shade.
+  const far = (u: number, v: number): Pt => {
+    const [a, b] = [slope(v)[0], slope(v)[1]];
+    return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - 2.4 * Math.sin(clamp(v * 1.1) * 3.1) - 1.2 + 1.4 * noise(u * 4 + 9, 2) * (1 - v)];
+  };
+  const shaded = (u: number, v: number): Tone => lying(0.7 + u * 0.3, 0.14 + v * 0.3 + 0.1 * noise(u * 5, v * 3));
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 8; j++) p.cell(far(i / 12.4, j / 8), far((i + 1) / 12.4, j / 8), far((i + 1) / 12.4, (j + 1) / 8), shaded((i + 0.5) / 12, (j + 0.5) / 8), 0.992);
+  for (let i = 0; i < 90; i++) {
+    const [u, v] = [rand.between(0.06, 0.92), rand() * 0.96];
+    p.stroke(far(u - 0.06, v), far(u + 0.06, v), rand.between(0.7, 1.8), hand(p, shaded(u, v), 0.02), { ...front, from: 0.3, to: 0.15, dry: 0.45, streak: 0.25, alpha: 0.8 });
+  }
+  // The cap has its own.
+  const cap = (u: number, v: number): Pt => q(2.5 + u * lerp(9.4, 5, v), -h - 29.6 - 6 * Math.sin(v * 1.5) * Math.sqrt(1 - u * u * 0.8));
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) p.cell(cap(i / 6 - 1, j / 5), cap((i + 1) / 6 - 1, j / 5), cap((i + 1) / 6 - 1, (j + 1) / 5), lying((i + 0.5) / 6 - 1, 0.2 + j / 6), 0.992);
   for (const [x, l] of [[-22, 9], [-15, 15], [-9, 7], [-1, 11], [6, 18], [13, 8], [20, 13], [30, 7]] as const) {
     p.stroke(q(x, h + 8), q(x + 0.2, h + 8 + l), 2.1, [ink("#C9D3DE"), ink("#5A6C86")], { ...front, to: 0.05, alpha: 0.85 });
     p.stroke(q(x - 0.4, h + 8), q(x, h + 7 + l * 0.8), 0.6, [times(ink("#FFE2B0"), 1.2), times(ink("#FFC47A"), 1.3)], { ...front, to: 0.05 });

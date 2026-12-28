@@ -15,7 +15,7 @@ import type { World } from "./types.ts";
 const LEVEL = 706;
 const foot = (d: number) => LEVEL + 430 / d;
 const SUN: Pt = [1480, -160];
-const MOON: Pt = [1236, 196];
+const MOON: Pt = [1398, 128];
 
 const SEED: Pt = [914, 420];
 
@@ -433,7 +433,7 @@ function seed(p: Painter): void {
       const l = clamp(0.7 + (cloudy - 0.5) * 0.8 - 0.55 * clamp(1 - v * 5) - 0.55 * clamp(1 - u * 4.5) + v * 0.14) * k;
       const rose = smooth(0.34, 0.95, u * 0.75 + v * 0.35 + (cloudy - 0.5) * 0.5) * 0.62;
       const day = stir(stir(stir(ink("#4E6A22"), ink("#A9BE48"), smooth(0, 0.5, l)), ink("#F0F2A6"), smooth(0.4, 1, l)), stir(ink("#B0483E"), ink("#FFC2A0"), l), rose);
-      return [times(day, 1.08), stir(stir(ink("#101C14"), ink("#41553A"), smooth(0, 0.5, l)), stir(ink("#B4C496"), ink("#C9A794"), rose), smooth(0.45, 1, l))];
+      return [times(day, 1.08), stir(stir(ink("#14211A"), ink("#647A56"), smooth(0, 0.5, l)), stir(ink("#B4C496"), ink("#C9A794"), rose), smooth(0.45, 1, l))];
     };
     const [m, w] = [48, 16];
     for (let i = 0; i < m; i++) for (let j = 0; j < w; j++) p.cell(on(i / m, j / w), on((i + 1) / m, j / w), on((i + 1) / m, (j + 1) / w), film((i + 0.5) / m, (j + 0.5) / w));
@@ -468,11 +468,21 @@ function seed(p: Painter): void {
   };
   // The farther, turned a little from us, its nut half hidden.
   wing(spline([[sx + 40, sy + 8], [sx + 66, sy + 52], [sx + 104, sy + 104], [sx + 150, sy + 146], [sx + 196, sy + 166]]), spline([[sx + 60, sy - 12], [sx + 94, sy + 14], [sx + 142, sy + 46], [sx + 190, sy + 86], [sx + 212, sy + 132], [sx + 204, sy + 164]]), 0.86, 900);
-  p.dab(sx + 45, sy - 3, 42, 37, 0.2, [ink("#7F9636"), ink("#26351F")], { brush: "disc", streak: 0.2 });
-  for (let i = 0; i < 900; i++) {
-    const [a, r] = [rand() * 6.283, Math.sqrt(rand())];
-    const l = clamp(0.5 + Math.cos(a + 0.8) * r * 0.5);
-    p.dab(sx + 45 + Math.cos(a) * r * 19, sy - 3 + Math.sin(a) * r * 17, rand.between(3, 9), rand.between(0.5, 1.8), a + 1.57, hand(p, [stir(ink("#40581E"), ink("#C3D062"), l), stir(ink("#101C14"), ink("#6B7E56"), l)], 0.06), { from: 0.4, to: 0.2, dry: 0.3 }, 0.2);
+  const far = (r: number, a: number): Pt => [sx + 45 + Math.cos(a) * r * 21.5, sy - 3 + Math.sin(a) * r * 18.6];
+  const husk = (r: number, a: number): Tone => {
+    const l = clamp(0.56 + Math.cos(a + 0.9) * r * 0.42 - 0.34 * smooth(0.66, 1, r) + (fbm(Math.cos(a) * r * 2.6 + 3, Math.sin(a) * r * 2.6, 3) - 0.5) * 0.4);
+    return [stir(stir(ink("#33481A"), ink("#7E9636"), smooth(0, 0.5, l)), ink("#D6DC7C"), smooth(0.46, 1, l)), stir(stir(ink("#0B140E"), ink("#33432A"), smooth(0, 0.5, l)), ink("#93A674"), smooth(0.5, 1, l))];
+  };
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 40; j++) p.cell(far(1 - i / 10, (j / 40) * 6.2832), far(1 - i / 10, ((j + 1) / 40) * 6.2832), far(0.9 - i / 10, ((j + 1) / 40) * 6.2832), husk(0.95 - i / 10, ((j + 0.5) / 40) * 6.2832));
+  for (let i = 0; i < 1500; i++) {
+    const [a, r] = [rand() * 6.2832, 0.985 * Math.sqrt(rand())];
+    const da = rand.between(0.07, 0.22);
+    p.curve(far(r, a - da), far(r * 1.01, a), far(r * (1 + rand.normal() * 0.02), a + da), rand.between(0.4, 1.5), hand(p, husk(r, a), 0.05), { from: 0.4, to: 0.15, dry: 0.4 });
+  }
+  p.line(Array.from({ length: 24 }, (_, i) => far(0.985, lerp(-1.9, 0.9, i / 23))), (t) => 1.1 * Math.sin(clamp(t * 0.9 + 0.05) * 3.1), [times(ink("#FBFBD0"), 1.1), ink("#B9C896")], { alpha: 0.85, dry: 0.3 });
+  for (let i = 0; i < 170; i++) {
+    const a = lerp(-2.7, 1.5, rand());
+    p.curve(far(0.98, a), far(1.05, a + 0.02), far(rand.between(1.06, 1.15), a + rand.normal() * 0.07), 0.18, [times(ink("#FFFBD6"), 0.95), times(ink("#D6E2B4"), 0.7)], { brush: "line", alpha: 0.6, from: 1, to: 0.1 });
   }
   wing(spline([[sx + 6, sy + 20], [sx - 22, sy + 66], [sx - 66, sy + 122], [sx - 122, sy + 170], [sx - 180, sy + 196]]), spline([[sx - 22, sy - 6], [sx - 66, sy + 20], [sx - 124, sy + 50], [sx - 184, sy + 96], [sx - 212, sy + 152], [sx - 194, sy + 194]]), 1, 1700);
   // The stalk, over the thread and down between the two.
