@@ -131,7 +131,7 @@ export function mountLine(font: Promise<string>): void {
         works: [...track.querySelectorAll<HTMLElement>(".work-art")].map(box).map((o) => ({ x: o.x - strip.x, r: o.r - strip.x })),
       },
       call: box(find(".call")), cut: box(find("[data-cut-stage]")), moments: box(find(".moments-host")), mesh: box(find(".mesh-host")),
-      assembly: box(find(".assembly-host")), garden: box(find("#garden > span")),
+      assembly: box(find(".assembly-host")), cabinet: box(find(".cabinet-host")), garden: box(find("#garden > span")),
     };
     const legs = route(places);
     // The legs are numbered on from one another, so that a hand crosses from one to the next without a seam.

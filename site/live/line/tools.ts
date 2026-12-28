@@ -1,5 +1,5 @@
 // What each hand is held by, its tip at the lower left corner of a 92 px square: a wax crayon, a felt pen, a needle, a
-// burin, a type slug, a glass rod and a pair of scissors.
+// burin, a type slug, a glass rod, a pair of scissors and a long beading needle.
 
 import { HANDS, type HandName } from "./hands.ts";
 
@@ -18,9 +18,11 @@ const TOOLS: Record<HandName, string> = {
     `<defs><linearGradient id="line-glass" x1="0" x2="1"><stop stop-color="#FF8A5C"/><stop offset=".5" stop-color="#B062F0"/><stop offset="1" stop-color="#5B7CFF" stop-opacity=".25"/></linearGradient></defs><g transform="translate(0 92) rotate(-52)"><path d="M0 0C6-8 14-9 24-6H104A6 6 0 0 1 104 6H24C14 9 6 8 0 0Z" fill="url(#line-glass)"/><path d="M12-4C40-5 78-3.6 102-3.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".85"/></g>`,
   paper:
     `<g transform="translate(0 92) rotate(-50)"><path d="M-2 1L60-7L64-1L4 3Z" fill="#C4C8CB"/><path d="M-2-1L60 7L64 1L4-3Z" fill="#E8EAEB"/><circle cx="58" cy="0" r="2.6" fill="#6E7276"/><path d="M60-4C72-8 76-20 90-20S106-6 92-4S72-2 62 3" fill="none" stroke="#7A1E20" stroke-width="6" stroke-linejoin="round"/><path d="M60 4C72 8 76 20 90 20S106 6 92 4S72 2 62-3" fill="none" stroke="#8E2A2B" stroke-width="6" stroke-linejoin="round"/></g>`,
+  beads:
+    `<g transform="translate(0 92) rotate(-52)"><path d="M0 0L104-1.5C109-1.6 109 1.6 104 1.5Z" fill="#AEB2B6"/><path d="M0 0L104-1.5C107-1.6 108-1 108-.4Z" fill="#F4F5F5"/><ellipse cx="101" cy="0" rx="4.5" ry=".7" fill="#4B4335"/><path d="M101 0C110-12 124-4 118 9S100 24 112 34" fill="none" stroke="#2C3A72" stroke-width="1.8" stroke-linecap="round"/><g stroke="#00000022" stroke-width=".6"><ellipse cx="26" cy="0" rx="2" ry="4.4" fill="#B78B3A"/><circle cx="35" cy="0" r="7.4" fill="#E04A33"/><ellipse cx="44" cy="0" rx="2" ry="4.4" fill="#B78B3A"/><circle cx="53" cy="0" r="7" fill="#38A89E"/><ellipse cx="62" cy="0" rx="2" ry="4.4" fill="#B78B3A"/></g><g fill="#fff" opacity=".6"><circle cx="33" cy="-3" r="1.7"/><circle cx="51" cy="-3" r="1.6"/></g></g>`,
 };
 
-/** The seven tools as one element, showing whichever `take` last named. */
+/** The eight tools as one element, showing whichever `take` last named. */
 export function toolbox(): { element: HTMLElement; take(hand: HandName): void } {
   const element = Object.assign(document.createElement("div"), { id: "pen" });
   element.setAttribute("aria-hidden", "true");
