@@ -1,6 +1,7 @@
 // What the page shows as images, painted in Chrome when the site is built. The planes of the portrait are thousands of
 // paths that never move on the page: as SVG each costs the reader up to half a second to paint, as an image nothing.
-// And the bouquet and the Cabinet are drawn live, so stills of them are kept for a browser without WebGL2.
+// And the bouquet, the Cabinet and Cut are drawn live, so stills of them are kept for a browser without WebGL2; Cut's is also
+// what its place on the page shows until it is played.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -63,6 +64,28 @@ export async function paintBouquet(dist: URL): Promise<void> {
       const shot = await bouquet.screenshot({ omitBackground: true });
       const src = `data:image/png;base64,${shot.toString("base64")}`;
       writeFileSync(new URL(`assets/bouquet/${light}.webp`, dist), await webp(page, src, Math.round(width * 1.25), Math.round(height * 1.25), 0.82));
+    }
+  } finally {
+    await browser.close();
+    await served.close();
+  }
+}
+
+/** Cut's still, she, into cut/cut/still/: drawn anew at each width, since its lines are fitted to the picture's size and a
+    picture of them made smaller would shimmer. */
+export async function paintCut(dist: URL): Promise<void> {
+  const out = new URL("cut/cut/still/", dist);
+  mkdirSync(out, { recursive: true });
+  const served = await serve(fileURLToPath(dist));
+  const browser = await launch();
+  try {
+    for (const width of [720, 1080, 1440, 2160]) {
+      const page = await browser.newPage({ viewport: { width, height: Math.round((width * 9) / 16) } });
+      await page.goto(`${served.url}cut/?frame=346&bare`);
+      await page.waitForFunction("window.__cut?.state.drawn === 346");
+      const still = (await page.evaluate("window.__cut.still(0.88)")) as string;
+      writeFileSync(new URL(`veil-${width}.webp`, out), Buffer.from(still.split(",")[1], "base64"));
+      await page.close();
     }
   } finally {
     await browser.close();

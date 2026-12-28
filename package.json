@@ -25,6 +25,7 @@
     "moments:build": "node moments/build.ts",
     "cut": "node cut/dev.ts",
     "cut:build": "node cut/build.ts",
+    "cut:make": "node cut/make/make.ts",
     "mesh": "node mesh/dev.ts",
     "mesh:build": "node mesh/build.ts",
     "patch": "node patch/dev.ts",

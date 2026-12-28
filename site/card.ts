@@ -148,12 +148,12 @@ export const CARDS: Card[] = [
   },
   {
     page: "cut/",
-    render: "cut/?frame=310&paused=1&hud=0",
+    render: "cut/?frame=346&bare",
     title: "Cut · delineate",
-    description: "An eighteen-second film rendered live at 24 frames a second in WebGL2, scored to 134 BPM warehouse techno.",
-    alt: "Cut: a smoked optical crystal prism pierced diagonally by a champagne light beam beside the word Form.",
+    description: "Twenty seconds of one cloth in the dark, drawn in its own threads while you watch.",
+    alt: "Cut: a sleeping face under a veil, drawn in white lines on black, with one red thread along her profile.",
     async prepare(page) {
-      await settle(page, 900);
+      await page.waitForFunction("window.__cut?.state.drawn === 346");
     },
   },
   {
