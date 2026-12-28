@@ -19,6 +19,9 @@ Read `cut/notes.md` first: it has the story, the timing sheet, where everything 
 - **The story is there with the sound off and the words gone.** A word stands only where a picture cannot say it.
 - **Rich where it is loud, one thing where it is quiet.** Many clean, saturated colours, or black with one light in it.
   Nothing is dimmed or greyed to hide weak work; if a picture is weak, its form or its light is at fault.
+- **Dark, and colour in it.** Light one thing and let the rest go black. A face, a wall or a room that is lit all over looks
+  like a model of itself.
+- **delineate's mark keeps its shape** (`cut/film/mark-shape.ts`); only what it is made of may change.
 - **Nothing is laid on top.** No grain, vignette, fringe, scan lines or added blur. Glow, blur, depth and dispersion come
   from the scene's own light, speed, lens and glass.
 - **What is looked at stands being looked at.** Interfaces are designed as real products with real content, never boxes

@@ -3,6 +3,7 @@
 // that world gathered by the dome; the iris is seen through the dome, bent, with its own depth.
 
 import { HEAD, WHOLE, plate, program, type Ask, type Scene } from "./stage.ts";
+import { PIECES, REACH, WINDOW } from "./mark-shape.ts";
 import { type, word } from "./words.ts";
 import { iris } from "./eye-iris.ts";
 import { BODY, CAST, LIGHT, PALE, lids, table } from "./eye-lids.ts";
@@ -13,15 +14,17 @@ import { glances, living, type Glance, type Look } from "./eye-gaze.ts";
 const BENT = 1 / 1.336, CAUGHT = 256, LAMPS = 10;
 /** The half width of the ring that is left when the rest of the eye has gone dark. */
 export const RING = 5.62;
+/** One of the mark's measures in the eye's millimetres: its bracket is cut out of the iris round its window. */
+export const MM = RING / REACH;
 
 const BALL = `${HEAD}${BODY}${CAST}
 uniform mat3 uTurn; uniform ivec2 uNet; out vec3 vAt;
 void main() { int i = gl_VertexID % 6, cell = gl_VertexID / 6; ivec2 c = ivec2(cell % uNet.x, cell / uNet.x) + ivec2(i == 1 || i == 3 || i == 4 ? 1 : 0, i == 2 || i == 4 || i == 5 ? 1 : 0);
   float a = float(c.x) / float(uNet.x) * 6.28318530718, b = float(c.y) / float(uNet.y) * 1.75; vec3 d = vec3(sin(b) * cos(a), sin(b) * sin(a), cos(b)); vAt = uTurn * d * swell(d.z); gl_Position = shown(vAt); }`;
 
-const SEEN = `${HEAD}${NOISE}${BODY}${LIGHT}
+const SEEN = `${HEAD}${NOISE}${BODY}${LIGHT}${PIECES}
 in vec3 vAt; out vec4 c;
-uniform mat3 uTurn; uniform vec3 uCam; uniform float uPupil, uTime, uAll, uWell, uDeep, uBroken, uMild, uMirror, uAlone, uGain, uPale, uEven, uSlit, uMost; uniform vec4 uSaid; uniform float uWide[3], uBreak, uWordEm, uBelow; uniform vec2 uSlide;
+uniform mat3 uTurn; uniform vec3 uCam; uniform float uPupil, uTime, uAll, uWell, uDeep, uBroken, uMild, uMirror, uAlone, uGain, uPale, uEven, uSlit, uMost, uPieced; uniform vec4 uSaid; uniform vec3 uHalo; uniform float uWide[3], uBreak, uWordEm, uBelow; uniform vec2 uSlide;
 uniform sampler2D uRelief, uOwn, uEvery, uCaught, uFrom, uVeins, uOnPale, uMoves, uWhen, uYouDo;
 const float DEEP = .50, LEAD = .92, RING = ${RING.toFixed(3)};
 /** The pupil's edge is not a circle, and it is never still. */
@@ -58,7 +61,7 @@ void main() {
   // Seen down through the dome, for every point, so that the picture knows how fast it changes from one to the next.
   vec3 t = refract(-lv, bulge, ${BENT.toFixed(5)}); vec2 flat_ = (l + t * ((PLANE + .2 - l.z) / t.z)).xy, dx = dFdx(flat_), dy = dFdy(flat_);
   vec3 out_ = vec3(0);
-  vec2 lid = rims(vAt.x); float above = lid.x - vAt.y, below = vAt.y - lid.y; float shade = (1. - .82 * exp(-max(above, 0.) / 1.25)) * (1. - .55 * exp(-max(below, 0.) / .55)) * mix(1., .38, smoothstep(5.5, 11.5, abs(vAt.x)));
+  vec2 lid = rims(vAt.x); float above = lid.x - vAt.y, below = vAt.y - lid.y; float shade = (1. - .94 * exp(-max(above, 0.) / 1.7)) * (1. - .72 * exp(-max(below, 0.) / .8)) * mix(1., .38, smoothstep(5.5, 11.5, abs(vAt.x)));
 
   vec3 threads = vec3(0.), inside = vec3(0.);
   if (white < .999) { vec3 i = iris(l, t, dx, dy, clear); threads = i;
@@ -78,20 +81,25 @@ void main() {
     float rim = smoothstep(EDGE - 1.5, EDGE - .1, edge); i *= mix(1., .55, rim * rim); out_ = mix(i, inside, clear) * mix(1., shade, .72); }
   if (white > .001) {
     vec4 vein = texture(uVeins, l.xy / 26. + .5); float far = smoothstep(EDGE, 12., rad), cloudy = many(l.xy * .55 + 9.);
-    vec3 body = mix(vec3(.97, .93, .87), vec3(.95, .80, .70), far * .45 + .22 * (cloudy - .4)); body = mix(vec3(.07, .12, .24), body, smoothstep(EDGE - .75, EDGE + .45, edge) * .88 + .12 * smoothstep(EDGE, EDGE + 2.4, edge));
+    vec3 body = mix(vec3(.90, .84, .79), vec3(.86, .66, .57), far * .6 + .30 * (cloudy - .4)); body = mix(vec3(.05, .07, .11), body, smoothstep(EDGE - .75, EDGE + .45, edge) * .88 + .12 * smoothstep(EDGE, EDGE + 2.4, edge));
     body *= exp(-vein.r * vec3(.06, .40, .36)) * exp(-vein.g * vec3(.9, .8, .45) * .22);
     vec3 light = texture(uOnPale, spot(uTurn * ball)).rgb;
-    // It is white in the light and blue in the shade: light goes far in it, and what comes back from the shade is the sky's.
+    // Nobody's is white. It is a grey with blood under it, bright only where the lamp stands, and it is a ball: toward the
+    // corners and under the lids it is as dark as the face.
     vec3 in_ = light * 1.05; float much = dot(in_, vec3(.3, .5, .2)) * shade * uPale, one = much / (1. + much); vec3 tint = mix(vec3(1.), in_ / max(max(in_.r, max(in_.g, in_.b)), 1e-4), .30);
-    vec3 lit = body * tint * mix(mix(vec3(.15, .23, .56), vec3(.50, .62, .94), smoothstep(0., .42, one)), vec3(1.02, .97, .90), smoothstep(.22, .72, one)); out_ = mix(out_, lit, white); }
+    vec3 lit = body * tint * mix(vec3(.020, .018, .024), vec3(.60, .555, .52), pow(smoothstep(0., .95, one), 1.5)) * mix(.17, .004, smoothstep(5.6, 9.6, rad));
+    // The iris is the lamp here. Its light goes into the wet white beside it, in its own colours, and is gone a few millimetres on.
+    float far2 = max(edge - EDGE, 0.); lit += body * uHalo * (exp(-far2 / .75) + .22 * exp(-far2 / 2.2)) * (.85 + .15 * sin(ang * 2. + 1.)) * mix(shade, 1., .15); out_ = mix(out_, lit, white); }
 
   // The shine: the world itself, in a wet mirror.
   vec3 dn = uTurn * n, bn = uTurn * ball; if (white < .999) out_ += min(seen(from(vAt, reflect(-v, dn)), 3.4 * smoothstep(EDGE - 1.5, EDGE - .5, rad)), uMost) * mirror(max(dot(dn, v), 0.)) * (1. - smoothstep(0., .45, white)) * uMirror;
   // On the dome the world is sharp. On the white it lies on a thicker film, and of the slit there is one soft bent light.
   vec3 near = from(vAt, reflect(-v, bn)); float f = mirror(max(dot(bn, v), 0.)), turn = atan(near.x, near.z) + 1.30, tall = asin(clamp(near.y, -1., 1.)) + .22, slit = exp(-turn * turn * 190.) * smoothstep(.62, .34, abs(tall)) * uSlit;
-  out_ += (min(min(seen(near, uBroken), 2.) * f * uMild, vec3(uMild)) + vec3(1., .97, .92) * slit * 1.5) * white * uMirror;
+  out_ += (min(min(seen(near, uBroken), 2.) * f * uMild, vec3(uMild)) * smoothstep(9.5, 6.5, rad) + vec3(1., .97, .92) * slit * .20) * white * uMirror;
   if (uAlone > 0.) { // The rest of the eye goes into the dark, from the outside in, and its threads stay: a ring as round as a letter's.
-    float edge2 = smoothstep(RING + .03, RING - .03, length(vAt.xy - uTurn[2].xy * SET)); vec3 only = mix(threads * (1. + .55 * uAlone), inside, clear) * edge2; out_ = mix(out_, only, smoothstep(0., 1., clamp(uAlone * 2.4 - 1.4 + 1.2 * smoothstep(RING - 1.2, 11., rad), 0., 1.))); }
+    vec2 at = vAt.xy - uTurn[2].xy * SET; float in2 = RING - length(at);
+    // And of the ring the mark's bracket stays.
+    if (uPieced > 0.) in2 = mix(in2, bracket(at / ${MM.toFixed(6)} + vec2(${WINDOW.map((x) => x.toFixed(4)).join(", ")})) * ${MM.toFixed(6)}, uPieced); float edge2 = smoothstep(-.03, .03, in2); vec3 only = mix(threads * (1. + .55 * uAlone), inside, clear) * edge2; out_ = mix(out_, only, smoothstep(0., 1., clamp(uAlone * 2.4 - 1.4 + 1.2 * smoothstep(RING - 1.2, 11., rad), 0., 1.))); }
   c = vec4(out_, 1.); }`;
 
 // The light that comes through the dome, traced: for each lamp a sheet of rays is sent in, bent, and laid on the iris. Where
@@ -105,9 +113,10 @@ const LAID = `${HEAD}in vec2 vWas; flat in vec3 vLight; in vec3 vTo; in float vF
 void main() { if (dot(vWas, vWas) > 34.) discard; vec2 a = dFdx(vWas), b = dFdy(vWas); float near = abs(a.x * b.y - a.y * b.x) / ${((13.2 / CAUGHT) ** 2).toExponential(5)}; vec3 e = vLight * min(near, 9.) * vFlux; light = vec4(e, 1.); way_ = vec4(normalize(vTo) * dot(e, vec3(.3, .55, .15)), 1.); }`;
 
 // The slit of light when it has left the eye: a bar along a bend through three places, straight when they are in line.
-const BAR = `${HEAD}in vec2 vUv; uniform vec4 uFrame; uniform vec2 uShift, uAlong[3]; uniform vec3 uBar; out vec4 c;
+const BAR = `${HEAD}${PIECES}
+in vec2 vUv; uniform float uPieced; uniform vec4 uFrame; uniform vec2 uShift, uAlong[3]; uniform vec3 uBar; out vec4 c;
 void main() { vec2 p = (vUv * 2. - 1. + uShift) * uFrame.zw + uFrame.xy, a = uAlong[0], b = uAlong[1], e = uAlong[2]; float u = (b.x - a.x) / (b.y - a.y), v = ((e.x - b.x) / (e.y - b.y) - u) / (e.y - a.y), x = a.x + (p.y - a.y) * (u + v * (p.y - b.y)), lean = u + v * (2. * p.y - a.y - b.y);
-  float in_ = min(uBar.x - abs(p.x - x) / sqrt(1. + lean * lean), p.y - a.y), px = fwidth(p.y), rises = px + .6 * abs(uBar.z), on = smoothstep(-px, px, in_) * smoothstep(-rises, rises, e.y - p.y); c = vec4(vec3(1., .975, .94) * uBar.y * on, on); }`;
+  float in_ = min(uBar.x - abs(p.x - x) / sqrt(1. + lean * lean), p.y - a.y); if (uPieced > 0.) in_ = mix(min(in_, e.y - p.y), stem(p / ${MM.toFixed(6)} + vec2(${WINDOW.map((x) => x.toFixed(4)).join(", ")})) * ${MM.toFixed(6)}, uPieced); float px = fwidth(p.y), rises = px + .6 * abs(uBar.z), on = smoothstep(-px, px, in_) * mix(smoothstep(-rises, rises, e.y - p.y), 1., step(1e-4, uPieced)); c = vec4(vec3(1., .975, .94) * uBar.y * on, on); }`;
 
 // Vessels in the white: they come in from the corners, winding, and fork as they go, thinner each time.
 const VEIN = `${HEAD}uniform sampler2D uPaths; out float vX; flat out vec2 vKind;
@@ -152,6 +161,7 @@ export type State = Look & {
   /** How bright the iris is, and how much the wet surface mirrors, beside what is right for them. */ bright?: number; mirror?: number;
   /** How far all of it but the iris has gone into the dark; and then the light beside it, which no longer lies on the
       eye: three places along its middle, from below, half its width, and how bright. */ alone?: number; line?: { along: [number, number][]; half: number; light: number; /** How far its top goes until the next moment. */ goes: number };
+  /** How far the ring and the light have become the two pieces of the mark. */ pieced?: number;
   /** How far each of the four words is lit. */ said?: [number, number, number, number];
 };
 const LINES = ["moves", "when", "you do."], [EM, ROOM, TRACKING] = [170, 0.25, -0.01];
@@ -245,7 +255,7 @@ async function grow(gl: WebGL2RenderingContext): Promise<Eye> {
       [parts.relief, parts.own, parts.all, caught.texture, way.texture, veins.texture, pale.texture, ...said.map((x) => x.texture)].forEach((x, k) => bind(k + 1, x));
       ["uRelief", "uOwn", "uEvery", "uCaught", "uFrom", "uVeins", "uOnPale", "uMoves", "uWhen", "uYouDo"].forEach((n, k) => gl.uniform1i(seen.at(n), k + 1));
       gl.uniform2i(seen.at("uNet"), 120, 72);
-      gl.uniform1f(seen.at("uPupil"), s.pupil); gl.uniform1f(seen.at("uTime"), t / 24); gl.uniform1f(seen.at("uAll"), s.all); gl.uniform1f(seen.at("uWell"), s.well ?? 0); gl.uniform1f(seen.at("uDeep"), s.deep ?? 1); gl.uniform1f(seen.at("uBroken"), s.before === "flood" ? 4.6 : 4.2); gl.uniform1f(seen.at("uMild"), s.before === "flood" ? 0.25 : 0.20); gl.uniform1f(seen.at("uEven"), s.even ?? 0); gl.uniform1f(seen.at("uPale"), s.before === "flood" ? 4.5 : 5.2); gl.uniform1f(seen.at("uSlit"), s.before === "flood" ? 0 : (s.slit ?? 1)); gl.uniform1f(seen.at("uAlone"), s.alone ?? 0); gl.uniform1f(seen.at("uMost"), s.line ? 5 : 1e4); gl.uniform1f(seen.at("uMirror"), s.mirror ?? 1); gl.uniform1f(seen.at("uGain"), (s.before === "flood" ? 0.27 : 0.16 * (s.bright ?? 1) * 71 / (1 + 70 * (s.slit ?? 1))) / (1 + 0.03 * Math.abs(s.x)));
+      gl.uniform1f(seen.at("uPupil"), s.pupil); gl.uniform1f(seen.at("uTime"), t / 24); gl.uniform1f(seen.at("uAll"), s.all); gl.uniform1f(seen.at("uWell"), s.well ?? 0); gl.uniform1f(seen.at("uDeep"), s.deep ?? 1); gl.uniform1f(seen.at("uBroken"), s.before === "flood" ? 4.6 : 4.2); gl.uniform1f(seen.at("uMild"), s.before === "flood" ? 0.25 : 0.20); gl.uniform1f(seen.at("uEven"), s.even ?? 0); gl.uniform1f(seen.at("uPale"), s.before === "flood" ? 4.5 : 5.2); gl.uniform1f(seen.at("uSlit"), s.before === "flood" ? 0 : (s.slit ?? 1)); gl.uniform1f(seen.at("uAlone"), s.alone ?? 0); gl.uniform3fv(seen.at("uHalo"), s.before === "flood" ? [0.05, 0.15, 0.17] : [0.17, 0.20, 0.66]); gl.uniform1f(seen.at("uPieced"), s.pieced ?? 0); gl.uniform1f(seen.at("uMost"), s.line ? 5 : 1e4); gl.uniform1f(seen.at("uMirror"), s.mirror ?? 1); gl.uniform1f(seen.at("uGain"), (s.before === "flood" ? 0.27 : 0.16 * (s.bright ?? 1) * 71 / (1 + 70 * (s.slit ?? 1))) / (1 + 0.03 * Math.abs(s.x)));
       gl.uniform4f(seen.at("uSaid"), ...(s.said ?? [0, 0, 0, 0])); gl.uniform1fv(seen.at("uWide"), said.map((x) => x.aspect * x.ems)); gl.uniform1f(seen.at("uBreak"), parted); gl.uniform1f(seen.at("uWordEm"), 0.74); gl.uniform1f(seen.at("uBelow"), 2.2); gl.uniform2f(seen.at("uSlide"), ...slide);
       gl.drawArrays(gl.TRIANGLES, 0, 120 * 72 * 6);
       gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -255,7 +265,7 @@ async function grow(gl: WebGL2RenderingContext): Promise<Eye> {
         const { along, half, light, goes } = s.line;
         gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         bar.use(); gl.uniform4f(bar.at("uFrame"), ax, ay, ((s.tall / 2) * w) / h, s.tall / 2); gl.uniform2f(bar.at("uShift"), (2 * shift[0]) / w, (2 * shift[1]) / h);
-        gl.uniform2fv(bar.at("uAlong"), along.flat()); gl.uniform3f(bar.at("uBar"), half, light, goes);
+        gl.uniform1f(bar.at("uPieced"), s.pieced ?? 0); gl.uniform2fv(bar.at("uAlong"), along.flat()); gl.uniform3f(bar.at("uBar"), half, light, goes);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
       gl.depthMask(true); gl.disable(gl.BLEND);
@@ -278,7 +288,7 @@ const SEARCHING: Glance[] = [[0, 0, 0], [405, -12, 4.5], [410, 11, 2.5], [415, 4
 export function film(t: number): State {
   if (t < 300) {
     const s = ease(182, 210, t);
-    return { ...glances(WATCHING, t), pupil: mix(2.3, 1.95, ease(180, 186, t)) + 3.4 * ease(188, 210, t) ** 1.3, aside: [0, mix(-0.9, 0, s)], wide: 3.6 + 2.4 * ease(196, 208, t), even: ease(197, 210, t), tall: mix(10.8, 7.6, s) - 2.3 * ease(198, 210.5, t), before: "flood", light: mix(1.7, 0.9, s), all: 0, well: mix(0.10, 0.34, ease(180, 204, t)) + 0.75 * ease(200, 210, t), deep: mix(1, 4.2, ease(186, 210, t)) };
+    return { ...glances(WATCHING, t), pupil: mix(2.3, 1.95, ease(180, 186, t)) + 3.4 * ease(188, 210, t) ** 1.3, aside: [0, mix(-0.9, 0, s)], wide: 3.6 + 2.4 * ease(196, 208, t), even: ease(197, 210, t), tall: mix(14.6, 7.6, s) - 2.3 * ease(198, 210.5, t), before: "flood", light: mix(1.7, 0.9, s), all: 0, well: mix(0.10, 0.34, ease(180, 204, t)) + 0.75 * ease(200, 210, t), deep: mix(1, 4.2, ease(186, 210, t)) };
   }
   const lit = (at: number) => land(at, at + 3, t);
   return { ...glances(SEARCHING, t), pupil: 0.62 + 1.88 * ease(400, 408, t) + 0.15 * ease(421, 435, t), tall: mix(4.0, 11.0, soft(399.3, 411, t)) - 0.4 * ease(424, 442, Math.min(t, 440)), aside: [0, -0.9 * ease(401, 411, t)], slit: ease(402, 409, t), bright: 1 + 0.6 * (1 - ease(400, 407, t)), mirror: ease(399, 405, t), before: "sky", light: 3, all: 1, well: 0, said: [lit(406), lit(411), lit(413), lit(416)] };

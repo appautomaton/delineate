@@ -94,6 +94,7 @@ export default async (gl: WebGL2RenderingContext): Promise<Scene> => {
     },
     moments: (f) => (f >= 360 ? MANY.sky : f >= 340 ? MANY.glass : f >= 320 && f < 334 ? MANY.turning : MANY.still),
     // The glass stands against the dark, so little spills there until the light is held.
-    taken: (f) => ({ spill: f >= 340 && f < 360 ? mix(0.02, 0.045, held(f)) : 0.07 }),
+    // The room is a dark one, and stays dark but where the slit reaches.
+    taken: (f) => ({ exposure: f >= 320 && f < 340 ? mix(1, 0.36, heavy((f - 324) / 6)) : 1, spill: f >= 340 && f < 360 ? mix(0.02, 0.045, held(f)) : 0.07 }),
   };
 };
