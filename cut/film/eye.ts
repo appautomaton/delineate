@@ -48,11 +48,12 @@ vec3 iris(vec3 l, vec3 t, vec2 dx, vec2 dy, out float clear) {
   // What stands higher toward the light keeps it off.
   float shade = 1.; vec2 go = to.xy / max(to.z, .25) * DEEP; for (int i = 1; i <= 4; i++) { float f = float(i) * .075; Bed w = bed(p.xy + go * f); float h = textureLod(uRelief, w.st, 1.5).z; shade = min(shade, 1. - smoothstep(.0, .16, h - s.z - f) * .85); }
   float lit = one * 2.4 * pow(max(0., (dot(n, to) + .10) / 1.10), 1.4) * shade + (1. - one) * .45; float gloss = pow(max(dot(n, normalize(to - t)), 0.), 70.) * .55 * shade;
-  // Light also goes through the strands, and comes out in their own colour, deeper.
-  vec3 through = own * own * .45 * (1. - s.z * .5);
+  // Light also goes through the strands, and comes out in their own colour, deeper; and what lies between them is no hole
+  // but clear tissue, full of the light that its neighbours let go.
+  vec3 haze = mix(textureLod(uOwn, b.st, 4.6).rgb, textureLod(uEvery, b.st, 4.6).rgb, uAll), through = own * own * .45 * (1. - s.z * .5) + haze * .34 * (.5 + .5 * s.w);
   // Until the dome shines its hem is as black as the pupil, and the threads end where they end.
   all_ = .30 + 1.15 * smoothstep(-.9, 1., dot(p.xy, vec2(.42, -.90)) / ROOT);
-  float ends = mix(smoothstep(.035, .062, b.st.y + (s.z - .45) * .11), 1., uMirror); return ((own * lit + through) * s.w + gloss * s.w * (.25 + own)) * e * uGain * ends * mix(all_, 1., smoothstep(0., .6, uAlone)); }
+  float ends = mix(smoothstep(.035, .062, b.st.y + (s.z - .45) * .11), 1., uMirror); return (own * lit * s.w + through + gloss * s.w * (.25 + own)) * e * uGain * ends * mix(all_, 1., smoothstep(0., .6, uAlone)); }
 
 void main() {
   mat3 back = transpose(uTurn); vec3 l = back * vAt, v = normalize(uCam - vAt), lv = back * v; float len = length(l), cs = l.z / len;
