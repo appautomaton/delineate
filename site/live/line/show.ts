@@ -94,10 +94,11 @@ export function mountLine(font: Promise<string>, met: (name: string, x: number, 
   const measure = () => {
     [width, screen] = [root.clientWidth, innerHeight];
     const art = (name: string) => box(find(`[data-work="${name}"]`));
+    const [low, ...others] = rows([...work.querySelectorAll<HTMLElement>(".small > .work")]);
     const places: Places = {
       width, margin: parseFloat(getComputedStyle(work).getPropertyValue("padding-left")), stacked: !beside.matches,
-      call: box(find(".call")), cut: art("cut"), moments: art("moments"), mesh: art("mesh"), assembly: art("assembly"), cabinet: art("cabinet"),
-      rows: rows([...work.querySelectorAll<HTMLElement>(".pair > .work")]), garden: box(find("#garden > span")),
+      call: box(find(".call")), cut: art("cut"), low, assembly: art("assembly"), cabinet: art("cabinet"),
+      rows: others, garden: box(find("#garden > span")),
     };
     run = new Run(route(places), run?.head ?? 0);
     page.resize(width, Math.round(screen * 1.7));

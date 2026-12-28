@@ -88,7 +88,8 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
     as anything moves in view, for slow motion is where a missing picture is seen most, and sleeps completely
     off-screen via `IntersectionObserver` + `document.hidden` (`0`
     off-screen draws).
-  - On `delineate`'s landing card (`card.ts`), all 4 live plates share ONE `MeshRenderer` WebGL2 context via
+  - On `delineate`'s landing card (`card.ts`), one or two of the 4 plates are out at a time, each dealt a palette and a shape
+    the page has, and come and go at random; they share ONE `MeshRenderer` WebGL2 context via
     `gl.scissor` + `gl.viewport` with `ResizeObserver`-cached rects (zero `getBoundingClientRect` in RAF),
     drawing at **60 fps**, or 24 while the page itself scrolls (`0` off-screen draws).
 
@@ -105,8 +106,8 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
   tuples; inspect every tile in both lights for zero clipped noise or muddy mid-tones.
 - **Adjusting bento grid layout, vertical Lantern auto-scroll, or variable typography**: edit `mesh/physics.ts`,
   `mesh/show.ts`, `mesh/main.ts`, `mesh/stage.css`, and `mesh/style.css`.
-- **Updating the landing-page card**: edit `mesh/card.ts` and `mesh/card.css`, keeping all 4 live plates in
-  one shared WebGL2 canvas, zero-race `:root` `--paper`/`--ink` ground math, and `data-theme` sync.
+- **Updating the landing-page card**: edit `mesh/card.ts` and `mesh/card.css`, keeping every plate in
+  one shared WebGL2 canvas, its bare parts exactly the page's `--paper`, and `data-theme` sync.
 
 ## Done means
 

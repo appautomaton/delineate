@@ -11,10 +11,10 @@
 // goes the work each section opens: Cut at cut/ (its still, drawn at four widths, holds its place on this page), the Garden at garden/, the Footers' demo at footers/, Characters at
 // characters/, Collage at collage/ (its card, which this page also shows, and the drawings npm run collage:draw makes),
 // Paprika Girl's separation page at portraits/paprika-girl/, Assembly at assembly/ (its sheet, show.js, is what this
-// page shows of it), Moments at moments/ (its card, moments/card.js, is a rotating preview of all twenty
-// controls on this page), Mesh Gradient at mesh/, Cabinet at cabinet/ (its card, cabinet/card.js, is four of its openings,
+// page shows of it), Moments at moments/ (its card, moments/card.js, deals all twenty controls on this page,
+// a few at a time), Mesh Gradient at mesh/, Cabinet at cabinet/ (its card, cabinet/card.js, is four of its openings,
 // and a still of each is kept in cabinet/still/), Patch at patch/, and Zoom at zoom/ (their cards, patch/card.js and
-// zoom/card.js, are the first pair of small works). Monoline has no page of its own here: its card (monoline/show.js and
+// zoom/card.js, are the first of the small works). Monoline has no page of its own here: its card (monoline/show.js and
 // card.css) is the last of them. The studies, small pieces the page does not show and the footer lists, each go at their own path with
 // their own page: Rain at rain/, Glass at glass/ and Sideshow at sideshow/. Flotsam is the page for every address that leads nowhere:
 // 404.html, which GitHub Pages serves for those, with its scripts under flotsam/.

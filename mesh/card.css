@@ -1,63 +1,28 @@
-/* Mesh Gradient landing-page entry card: wears delineate's own --paper and --ink tokens, rendering
-   all four live optical plates inside one shared WebGL2 canvas (4×1 desktop, 2×2 below 560px) paired
-   with tabular numerals (01-04) and plate names, in delineate's sans. */
+/* Mesh Gradient's card on the landing page: a row of windows on delineate's own --paper, with one of the four live plates
+   in each but one, or in all where there are only one or two, all inside one shared WebGL2 canvas, over tabular numerals
+   (01-04) and plate names in delineate's sans. They come and go one at a time (card.ts). */
 
 .mesh-host {
   display: block;
   min-width: 0;
   color: inherit;
   text-decoration: none;
-  border-radius: 20px;
+  border-radius: 14px;
 }
 
 .mesh-host:focus-visible {
   outline: 2px solid var(--ink, #1B1B19);
-  outline-offset: 4px;
-}
-
-.mg-tray {
-  --mg-paper: var(--paper, #F8F7F2);
-  --mg-ink: var(--ink, #1B1B19);
-  --mg-soft: var(--soft, #62625C);
-  --mg-sans: var(--sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
-
-  display: grid;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-  padding: clamp(10px, 1.4vw, 14px);
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--mg-ink) 3.2%, var(--mg-paper));
-  border: 1px solid color-mix(in srgb, var(--mg-ink) 11%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #ffffff 60%, transparent),
-    0 22px 52px -32px color-mix(in srgb, var(--mg-ink) 28%, transparent);
-  transition: background-color 280ms ease, border-color 220ms ease, transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 280ms ease;
-}
-
-.mesh-host:hover .mg-tray {
-  border-color: color-mix(in srgb, var(--mg-ink) 24%, transparent);
-  transform: translateY(-2px);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #ffffff 66%, transparent),
-    0 28px 60px -30px color-mix(in srgb, var(--mg-ink) 34%, transparent);
-}
-
-.mg-tray[data-light="night"] {
-  background: color-mix(in srgb, var(--mg-ink) 4.5%, var(--mg-paper));
-  border-color: color-mix(in srgb, var(--mg-ink) 13%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--mg-ink) 9%, transparent),
-    0 24px 56px -30px rgba(5, 7, 16, 0.72);
-}
-
-.mesh-host:hover .mg-tray[data-light="night"] {
-  border-color: color-mix(in srgb, var(--mg-ink) 28%, transparent);
+  outline-offset: 6px;
 }
 
 .mg-stage {
+  --mg-paper: var(--paper, #F8F7F2);
+  --mg-ink: var(--ink, #1B1B19);
+  --mg-soft: var(--soft, #62625C);
+
   position: relative;
   width: 100%;
+  height: 100%;
   min-width: 0;
 }
 
@@ -75,28 +40,31 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(6px, 1vw, 10px);
+  grid-template-columns: repeat(var(--places, 3), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: clamp(8px, 1vw, 12px);
+  height: 100%;
 }
 
 .mg-slot {
   min-width: 0;
+  min-height: 0;
   display: grid;
+  grid-template-rows: minmax(0, 1fr) 12px;
   gap: 7px;
 }
+.mg-slot[hidden] { display: none; }
+.mg-slot.is-bare { visibility: hidden; }
 
 .mg-window {
   position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 5;
   border-radius: 13px;
-  overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--mg-ink) 9.5%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 28%, transparent);
   transition: border-color 180ms ease;
 }
 
-.mg-tray[data-light="night"] .mg-window {
+.mg-stage[data-light="night"] .mg-window {
   border-color: color-mix(in srgb, var(--mg-ink) 13%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent);
 }
@@ -104,6 +72,23 @@
 .mg-slot.is-hot .mg-window {
   border-color: color-mix(in srgb, var(--mg-ink) 34%, transparent);
 }
+
+/* A plate comes out of the paper from the top, where the page's line runs, as light runs into a sheet, and goes back into
+   it the same way: a sheet of the page's paper lies over the window, and a soft hole in it opens and closes. */
+@property --mg-open { syntax: "<number>"; inherits: true; initial-value: 1; }
+.mg-slot:is(.is-coming, .is-leaving) .mg-window::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background: var(--mg-paper);
+  mask: radial-gradient(ellipse 120% 150% at 50% -12%, transparent calc(var(--mg-open) * 150% - 50%), #000 calc(var(--mg-open) * 150%));
+}
+.mg-slot.is-coming { animation: mg-open 1.5s cubic-bezier(0.18, 0.4, 0.3, 1) both; }
+.mg-slot.is-leaving { animation: mg-open 0.52s cubic-bezier(0.4, 0, 0.8, 0.6) reverse both; }
+.mg-slot.is-coming .mg-label { animation: mg-name 0.9s ease 0.3s both; }
+.mg-slot.is-leaving .mg-label { animation: mg-name 0.4s ease reverse both; }
+@keyframes mg-open { from { --mg-open: 0; } }
+@keyframes mg-name { from { opacity: 0; } }
 
 .mg-label {
   display: flex;
@@ -117,7 +102,7 @@
 }
 
 .mg-num {
-  font-family: var(--mg-sans);
+  font-family: var(--sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
   font-size: 10px;
   line-height: 1;
   font-weight: 400;
@@ -127,7 +112,7 @@
 }
 
 .mg-name {
-  font-family: var(--mg-sans);
+  font-family: var(--sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
   font-size: 12px;
   line-height: 1;
   font-weight: 540;
@@ -144,96 +129,23 @@
   font-weight: 620;
 }
 
-/* On delineate's page the tray takes the height the page gives it, and the windows fill it. */
-.mesh-host .mg-tray { height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
-.mesh-host :is(.mg-stage, .mg-grid, .mg-slot) { height: 100%; min-height: 0; }
-.mesh-host .mg-grid { grid-auto-rows: minmax(0, 1fr); }
-.mesh-host .mg-slot { grid-template-rows: minmax(0, 1fr) auto; }
-.mesh-host .mg-window { aspect-ratio: auto; height: 100%; }
-
 /* Graceful static gradient preview if WebGL2 is unavailable. */
-.mg-tray.is-fallback .mg-window[data-plate="veil"] {
+.mg-stage.is-fallback .mg-window[data-plate="veil"] {
   background: radial-gradient(circle at 46% 50%, rgba(230, 228, 250, 0.85) 22%, rgba(84, 114, 255, 0.74) 48%, transparent 74%);
 }
-.mg-tray.is-fallback .mg-window[data-plate="plume"] {
+.mg-stage.is-fallback .mg-window[data-plate="plume"] {
   background: linear-gradient(15deg, rgba(244, 144, 148, 0.72), rgba(253, 236, 194, 0.55) 48%, rgba(178, 210, 226, 0.4));
 }
-.mg-tray.is-fallback .mg-window[data-plate="prism"] {
+.mg-stage.is-fallback .mg-window[data-plate="prism"] {
   background: radial-gradient(circle at 50% 50%, rgba(34, 246, 255, 0.45) 0%, rgba(242, 30, 255, 0.35) 36%, transparent 66%);
 }
-.mg-tray.is-fallback .mg-window[data-plate="lantern"] {
+.mg-stage.is-fallback .mg-window[data-plate="lantern"] {
   background: radial-gradient(circle at 50% 48%, #f4793e 10%, #f2605f 36%, #cdd2fb 56%, #090c14 72%);
 }
 
-/* Quiet single-line footer inside the tray, matching Moments' card footer. */
-.mg-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 1px 3px 0;
-  font: 500 10.5px/1 var(--mg-sans);
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  color: var(--mg-soft);
-}
-
-.mg-counter {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.72;
-}
-
-.mg-cta {
-  color: var(--mg-ink);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-  flex: none;
-  opacity: 0.74;
-  transition: opacity 160ms ease;
-}
-
-.mesh-host:hover .mg-cta {
-  opacity: 1;
-}
-
-.mg-arrow {
-  display: inline-block;
-  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.mesh-host:hover .mg-arrow {
-  transform: translateX(3px);
-}
-
-@media (max-width: 560px) {
-  .mg-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .mg-window {
-    aspect-ratio: 1 / 1.06;
-  }
-}
-
-@media (max-width: 460px) {
-  .mg-counter-sub {
-    display: none;
-  }
-  .mg-foot {
-    font-size: 9.5px;
-    letter-spacing: 0.03em;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .mg-tray,
   .mg-window,
-  .mg-label,
-  .mg-cta,
-  .mg-arrow {
+  .mg-label {
     transition: none;
   }
 }

@@ -527,7 +527,7 @@ export class MeshRenderer {
     const frame = given.compact > 0.5 ? { ...given, night: 1 } : given;
     const lantern = this.#lantern!;
     const vertical = frame.compact < 0.5 && isVerticalLantern(vp.w, vp.h);
-    const slots = frame.compact > 0.5 ? getLanternCardRects(frame.time, vp.w, vp.h) : getLanternSlotRects(frame.scroll, vp.w, vp.h);
+    const slots = frame.compact > 0.5 ? getLanternCardRects(frame.scroll, frame.time, vp.w, vp.h) : getLanternSlotRects(frame.scroll, vp.w, vp.h);
     const rects = this.#lanternRectsBuf, dists = this.#lanternDistsBuf;
     let middle = slots[0];
     for (const s of slots) {

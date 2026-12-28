@@ -56,12 +56,14 @@ own, gliding on by one when left alone), grounded by one frameless bare-ground c
   `IntersectionObserver` GPU culling (`0%` off-screen draws), vessel names that thin out of focus,
   drawn `.plume-rule` rules, bare-ground colophon controls synced to `delineate-theme`, and deep-link query params (`?plate=`,
   `?light=`, `?palette=`, `?shape=`, `?still`).
-- `card.ts` & `card.css`: the four-window landing-page preview card (`.mesh-host`), filling the height the page gives it, slowing to a stop while another
-  work has the reader (`rest()`), and giving its context back in `destroy()`, sharing ONE WebGL2 canvas
-  across a `4 × 1` desktop (`2 × 2` narrow) grid on delineate's `--paper`/`--ink` tokens (`01`–`04` tabular
-  numerals and names), syncing hovered slots to `mesh/?plate=<plate>`, caching
-  rects strictly inside `ResizeObserver`, drawing at 60 fps (24 while the page scrolls), and sleeping completely
-  off-screen. Its windows stand in the order of the page, and Lantern's room is dark there by day too.
+- `card.ts` & `card.css`: the landing-page preview card (`.mesh-host`): one to three windows in a row, as many as there is
+  room for, with one of the four plates in each but one, or in all where there are only one or two. Every few seconds one goes
+  back into the paper and another comes out of it from the top, where the page's line runs, in the bare place. The first are
+  as they stand on `mesh/`; after that each is dealt a palette and a shape of its own (another solid, another vessel in the
+  middle), always one the page has. It fills the height the page gives it, slows to a stop while another work has the reader
+  (`rest()`), gives its context back in `destroy()`, shares ONE WebGL2 canvas on delineate's `--paper` (`01`–`04` tabular
+  numerals and names), syncs hovered windows to `mesh/?plate=<plate>`, caches rects strictly inside `ResizeObserver`, draws at
+  60 fps (24 while the page scrolls), and sleeps completely off-screen. Lantern's room is dark there by day too.
 - `npm run mesh`: serves Mesh Gradient at http://localhost:5400/, rebuilding on save.
 
 ## Rules

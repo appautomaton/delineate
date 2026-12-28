@@ -2,9 +2,10 @@
 // the last title, in one piece. Everything is measured from the works themselves, so it follows whatever size and shape
 // they are laid out in: beside their words, or stacked, when it keeps to the margins.
 //
-// The large works come first, each with a way round it of its own. The small ones stand in rows, and the line reads them
-// as a page is read: across the top of each work from left to right, down the right-hand margin, and back over the bare
-// paper to the start of the next row.
+// The first five works have a way of their own: round the film, over Moments and Mesh Gradient, which share a row, and round
+// the sheet and the cabinet. The other small ones stand in rows too, two or three to each, and the line reads them as a page
+// is read: across the top of each work from left to right, down the right-hand margin, and back over the bare paper to the
+// start of the next row.
 
 import type { Box } from "../place.ts";
 import { Path, type Walk } from "./path.ts";
@@ -19,8 +20,7 @@ export type Places = {
   stacked: boolean; // whether the works lie under their words, as wide as the page
   call: Box;
   cut: Box;
-  moments: Box;
-  mesh: Box;
+  low: Row; // Moments and Mesh Gradient
   assembly: Box;
   cabinet: Box;
   rows: readonly Row[];
@@ -52,9 +52,7 @@ export function route(places: Places): Route {
   const rise = stacked ? 13 : 24; // how far over a small work the line passes
 
   const path = new Path(places.call.r + 5, places.call.b + 2);
-  // Beads are as wide as a narrow margin: where the first small work lies under its words, they end above those.
-  const first = rows[0].works[0].box.y - rise - 70;
-  down(path, places, sheet, stacked ? Math.min(first, rows[0].top - 44) : first);
+  down(path, places, sheet, lane.right, rows[0].top - rise - 70);
   const strung = along(path, rows, lane, rise, garden.b - 60);
   home(path, garden, v);
 
@@ -74,8 +72,8 @@ export function route(places: Places): Route {
     hands.push({ hand, from, to: walk.length, stitched: hand === "thread", ...(folds && { folds: folds.map((f) => walk.marks[f]) }) });
   }
 
-  const { cut, moments, mesh, assembly, cabinet } = places;
-  const works = [...Object.entries({ cut, moments, mesh, assembly, cabinet }).map(([name, box]) => ({ name, box })), ...rows.flatMap((row) => row.works)];
+  const { cut, low, assembly, cabinet } = places;
+  const works = [...Object.entries({ cut, assembly, cabinet }).map(([name, box]) => ({ name, box })), ...[low, ...rows].flatMap((row) => row.works)];
   const touches = works.map(({ name, box }): Touch => {
     const o = grown(box, NEAR);
     const { s, x, y } = walk.steps.find((p) => p.x > o.x && p.x < o.r && p.y > o.y && p.y < o.b) ?? walk.steps.at(-1)!;
@@ -84,13 +82,14 @@ export function route(places: Places): Route {
   return { walk, stretches: hands, touches: touches.sort((a, b) => a.s - b.s) };
 }
 
-// Down the large works: crayon, a graver round the film, a thread the tiles hang from, blown glass, crayon again round the
-// sheet, and beads along the openings of the cabinet, let down at the left as far as `end`.
-function down(path: Path, { width, stacked, margin, ...works }: Places, sheet: Box, end: number): void {
-  const { call, moments } = works;
+// The first five: crayon, a graver round the film, a thread the controls hang from, blown glass over the plates and down the
+// right-hand side at `right`, crayon again round the sheet, and beads along the openings of the cabinet, let down at the
+// left as far as `end`.
+function down(path: Path, { width, stacked, margin, call, low, ...works }: Places, sheet: Box, right: number, end: number): void {
+  const [{ box: moments }, { box: mesh }] = low.works;
   const v = width / 100;
   const inset = margin * 0.45;
-  const [cut, mesh] = [grown(works.cut, stacked ? inset : 14), grown(works.mesh, stacked ? inset : 16)];
+  const cut = grown(works.cut, stacked ? inset : 14);
 
   // The way to the film's corner, and round it.
   if (stacked) {
@@ -109,32 +108,27 @@ function down(path: Path, { width, stacked, margin, ...works }: Places, sheet: B
       .curve(cut.x, cut.b - 6 * v, cut.x - 5 * v, cut.b - 5 * v, cut.x - 7 * v, cut.b - v);
   }
 
-  // To the tiles, which hang from it: pinned at each one's corner, it sags a little between them.
-  const hang = moments.y - (stacked ? 12 : 20);
-  const sag = stacked ? 6 : 10;
+  // To the controls, which hang from it: pinned between each place and the next, it sags a little over each. There are as many
+  // places as moments/card.ts finds room for.
+  const over = stacked ? 12 : 18;
+  const hang = moments.y - over;
+  const pins = Math.max(1, Math.min(4, Math.round(moments.w / (moments.h * 0.9))));
   path.mark("thread");
   if (stacked) path.corners([[cut.x, hang], [moments.x + 24, hang]], 18);
-  else path.curve(cut.x - 11 * v, cut.b + 6 * v, moments.x - 5 * v, moments.y - 9 * v, moments.x - 2.2 * v, hang);
-  for (let k = 0; k < 3; k++) {
-    const from = k ? moments.x + (moments.w * k) / 3 : path.at[0];
-    const to = moments.x + (moments.w * (k + 1)) / 3 - (stacked && k === 2 ? 24 : 0);
+  else path.curve(cut.x - 11 * v, cut.b + 6 * v, moments.x - 5 * v, moments.y - 9 * v, moments.x - 1.4 * v, hang);
+  for (let k = 0; k < pins; k++) {
+    const from = path.at[0];
+    const to = moments.x + (moments.w * (k + 1)) / pins;
+    const sag = Math.min(10, (to - from) * 0.05);
     path.curve(from + (to - from) * 0.3, hang + sag, to - (to - from) * 0.3, hang + sag, to, hang);
   }
 
-  // Down the right-hand side and round the glass.
-  if (stacked) {
-    path.corners([[mesh.r, hang], [mesh.r, moments.y + 30]], 18).mark("glass").corners([[mesh.r, mesh.y], [mesh.x, mesh.y], [mesh.x, mesh.b], [mesh.r, mesh.b], [mesh.r, mesh.b + 70]], 26);
-  } else {
-    const drop = Math.max(5.4 * v, 80);
-    const edge = Math.min(width - 26, Math.max(cut.r, mesh.r) + 30);
-    path
-      .curve(moments.r + 9 * v, moments.y - 34, edge - 5 * v, moments.y - 30, edge - 1.4 * v, moments.y + 3 * v)
-      .mark("glass")
-      .curve(edge + 0.6 * v, moments.y + 9 * v, edge, mesh.y - 12 * v, edge, mesh.y - 6 * v)
-      .curve(edge, mesh.y - 1.2 * v, mesh.r - v, mesh.y, mesh.r - 5 * v, mesh.y)
-      .corners([[mesh.x, mesh.y], [mesh.x, mesh.b], [mesh.r - 60, mesh.b]], 34)
-      .curve(mesh.r + 2.4 * v, mesh.b, mesh.r + 2.4 * v, mesh.b + drop, mesh.r - 7 * v, mesh.b + drop);
-  }
+  // Down between the two, over the plates in glass, and down past their words.
+  const middle = (moments.r + mesh.x) / 2;
+  const y = mesh.y - over;
+  const turn = Math.min(26, (mesh.x - moments.r) / 2);
+  const past = low.bottom - 40;
+  path.corners([[middle, hang], [middle, (hang + y) / 2]], turn).mark("glass").corners([[middle, y], [mesh.x + 1, y]], turn).corners([[right, y], [right, past]], 26);
 
   path.mark("crayon");
   const cabinet = grown(works.cabinet, stacked ? inset : 17);
@@ -145,7 +139,7 @@ function down(path: Path, { width, stacked, margin, ...works }: Places, sheet: B
       .corners([[cabinet.r, cabinet.y], [cabinet.x, cabinet.y], [cabinet.x, end]], 26);
   } else {
     path
-      .curve(mesh.r - 16 * v, path.at[1], sheet.r + 7 * v, sheet.y, sheet.r - 20, sheet.y)
+      .curve(right, past + (sheet.y - past) * 0.8, sheet.r + 14 * v, sheet.y, sheet.r - 20, sheet.y)
       .corners([[sheet.x, sheet.y], [sheet.x, sheet.b], [sheet.r, sheet.b]], 26)
       .curve(sheet.r + 9 * v, sheet.b, cabinet.r - 20 * v, sheet.b + 6, cabinet.r - 7 * v, sheet.b + 6)
       .mark("beads")
@@ -196,7 +190,7 @@ function along(path: Path, rows: readonly Row[], lane: { left: number; right: nu
     if (next) {
       const { left, right } = lane;
       const gap = next.top - bottom;
-      const from = Math.max(works.at(-1)!.box.b + 8, bottom - 40);
+      const from = Math.max(works.at(-1)!.box.b + 8, bottom - 6);
       const to = bottom + gap * (next.works[0].box.y > next.top + 40 ? 0.85 : 0.62);
       path.corners([[right, y], [right, from]], 26).curve(right, from + gap * 0.6, left, bottom + gap * 0.22, left, to);
     } else {

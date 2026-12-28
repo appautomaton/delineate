@@ -49,8 +49,12 @@ const MOST = 3;
 // come, in ms.
 const FIRST = 2800;
 const PATIENCE = 1500;
-// How much nearer another must be to take over, as a share of the window: or two side by side would pass it to and fro.
+// How much nearer another must be to take over, as a share of the window.
 const HOLD = 0.06;
+// Works side by side are as near as one another. Those within this much of the nearest, as a share of the window, have the
+// page in turn, each for so long, in ms.
+const ROW = 0.1;
+const TURN = 6000;
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -61,6 +65,8 @@ export class Works {
   #lead: Work | null = null;
   #under: Work | null = null; // the pointer is on it
   #until = 0; // the lead is not to change before this
+  #since = 0; // when it became the lead
+  #turned = 0; // the timer of the next turn in a row
   #asked = 0;
 
   /** `turn` lets a frame go by, between two heavy pieces of work. */
@@ -195,34 +201,38 @@ export class Works {
     const bottom = top + screen;
     const away = (work: Work) => Math.max(work.top - bottom, top - work.bottom) / screen;
     const kept = new Set([...this.#works.values()].filter((work) => work.gpu).sort((a, b) => away(a) - away(b)).slice(0, MOST));
-    let best: Work | null = null;
-    let least = Infinity;
+    const seen: Work[] = [];
+    const far = (work: Work) => Math.abs(work.middle - (top + screen * 0.5)) - (work === this.#lead ? screen * HOLD : 0);
     for (const work of this.#works.values()) {
       if (work.gpu && (!kept.has(work) || away(work) > FAR)) work.wanted = false;
       else if (away(work) < NEAR) work.wanted = true;
       void this.#see(work);
 
-      const seen = Math.min(bottom, work.bottom) - Math.max(top, work.top);
-      if (!work.met && seen > (work.bottom - work.top) * 0.4) {
+      const shown = Math.min(bottom, work.bottom) - Math.max(top, work.top);
+      if (!work.met && shown > (work.bottom - work.top) * 0.4) {
         work.since ||= now;
         const { left, width } = work.el.getBoundingClientRect();
         if (now - work.since > PATIENCE) this.meet(work.name, left + width / 2, work.top);
         else setTimeout(this.#ask, PATIENCE - (now - work.since) + 20);
       }
-      if (!work.met || work.still || seen <= 0) continue;
-      const far = Math.abs(work.middle - (top + screen * 0.5)) - (work === this.#lead ? screen * HOLD : 0);
-      if (far < least) [best, least] = [work, far];
+      if (work.met && !work.still && shown > 0) seen.push(work);
     }
     const lead = this.#lead;
+    let best = seen.length ? seen.reduce((a, b) => (far(b) < far(a) ? b : a)) : null;
+    const row = seen.filter((work) => best && Math.abs(work.middle - best.middle) < screen * ROW);
+    if (lead && row.length > 1 && row.includes(lead)) best = now - this.#since < TURN ? lead : row[(row.indexOf(lead) + 1) % row.length];
     const gone = !lead || lead.bottom < top || lead.top > bottom;
     if (this.#under?.met && !this.#under.still) this.#pass(this.#under);
     else if (gone || now >= this.#until) this.#pass(best);
+    clearTimeout(this.#turned);
+    if (row.length > 1 && !calm && !this.#under?.met) this.#turned = window.setTimeout(this.#ask, Math.max(200, this.#since + TURN - now + 20));
   };
 
   #pass(lead: Work | null): void {
     if (lead === this.#lead || calm) return;
     this.#lead?.card?.rest?.(true);
     this.#lead = lead;
+    this.#since = performance.now();
     lead?.card?.rest?.(false);
   }
 }

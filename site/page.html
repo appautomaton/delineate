@@ -300,40 +300,45 @@
   :root[data-theme="night"] .field { --leaf: #A9C48E; }
   .field canvas { position: absolute; inset: 0; width: 100%; height: 100%; mask-image: radial-gradient(closest-side, #000 62%, transparent); }
 
-  /* The works. They keep one measure down the whole sheet: a large work is sixteen by nine beside its words, left and
-     right in turn; the small ones stand in pairs, exactly as high (--art), over theirs, the second of each a step
-     lower; and between any two lies the same breath of bare paper (--beat). On a screen too narrow for words beside
-     a work, the works stack, each under its words, at heights within a third of one another. */
-  #work { --beat: clamp(6rem, 16svh, 11rem); --beside: clamp(1.75rem, 4vw, 3rem); --art: 78vw; --step: 0rem;
+  /* The works. A large one is sixteen by nine beside its words, left and right in turn. A small one stands over its words
+     and shares its row: two to a row on a narrow screen, three on a wide one, every other a little lower, so the line has
+     a way down between them. All in a row are equally high (--art), and between any two rows lies the same breath of bare
+     paper (--beat). On a screen too narrow for words beside a work the large ones lie under theirs. */
+  #work { --beat: clamp(5.5rem, 16svh, 11rem); --beside: clamp(1.75rem, 4vw, 3rem); --between: clamp(1.125rem, 4.4vw, 4rem); --step: clamp(1.75rem, 5svh, 3.5rem);
     display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--beat); padding: var(--beat) var(--margin) clamp(1rem, 3vw, 2rem); }
   .show { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--beside); }
   .show > [data-work] { display: block; min-width: 0; aspect-ratio: 16 / 9; }
   .show > a { text-decoration: none; color: inherit; }
   .show > a > div { height: 100%; }
-  .pair { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--beat); }
-  .pair > .work { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: clamp(1.25rem, 2.5vw, 2rem); }
+  .small { --cols: 2; --col: calc((100vw - 2 * var(--margin) - (var(--cols) - 1) * var(--between)) / var(--cols)); --art: var(--col);
+    display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--beat) var(--between); }
+  .small > .work { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: clamp(1rem, 2.2vw, 1.75rem); }
+  .small > .work:nth-child(2n) { padding-top: var(--step); }
+  .small .piece-text { order: 2; }
+  /* What Moments and Mesh Gradient show is small itself, and comes and goes: they take a low row to themselves. */
+  .small--low { --art: max(min(var(--col), 11rem), var(--col) * .285); }
+  .small--low p { max-width: 32rem; }
   .work-art { position: relative; height: var(--art); }
+  .work-art > a { text-decoration: none; color: inherit; }
+  .work-art > a:is(.moments-host, .mesh-host), .work-art > a > :is([data-moments-card], [data-mesh-card]) { height: 100%; }
   /* A link to a work brings the work into view, not only its name. */
   .work h2 { scroll-margin-top: 6rem; }
+  .small h2 { scroll-margin-top: calc(var(--art) + 9rem); }
   .bed h2 { scroll-margin-top: 36svh; }
   .work-art .stage { --h: var(--art); }
   .bed { margin-inline: calc(-1 * var(--margin)); }
   @media (max-width: 39.99rem) {
-    .show > :is(.moments-host, .assembly-host) { aspect-ratio: 4 / 3; }
-    .show > .mesh-host { aspect-ratio: 1; }
+    .show > .assembly-host { aspect-ratio: 4 / 3; }
     .show > .cabinet-host { aspect-ratio: 1 / 1.12; }
+    .small h2 { font-size: min(1.375rem, 5.6vw); }
+    .small p { margin-top: .6rem; font-size: .8125rem; line-height: 1.55; }
+    .small .take { gap: .8rem 1rem; margin-top: 1rem; font-size: .625rem; }
   }
-  @media (min-width: 40rem) {
-    #work { --art: calc((100vw - 2 * var(--margin) - 4.4vw) * 5 / 12); --step: clamp(3rem, 11svh, 7rem); }
-    .pair { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(2rem, 4.4vw, 4rem); }
-    .pair--turned { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-    .pair > .work:last-child { padding-top: var(--step); }
-    .pair .piece-text { order: 2; }
-    .pair h2 { scroll-margin-top: calc(var(--art) + 9rem); }
+  @media (min-width: 48rem) {
+    .small:not(.small--low) { --cols: 3; --art: calc(var(--col) * .84); }
   }
   @media (min-width: 64rem) {
-    #work { --art: calc((100vw - 2 * var(--margin) - var(--beside)) * 1.8 / 2.8 * 9 / 16); }
-    .show { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); }
+    .show { --art: calc((100vw - 2 * var(--margin) - var(--beside)) * 1.8 / 2.8 * 9 / 16); grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); }
     .show--turned { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
     .show--turned .piece-text { order: 2; }
     .show h2 { scroll-margin-top: calc(var(--art) / 2 + 3rem); }
@@ -367,13 +372,6 @@
   @media (max-width: 40rem) { #pen svg { width: 56px; height: 56px; } }
 
   .cabinet-host:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
-  /* The trays of Moments and Mesh Gradient, until their cards are in them (moments/card.css, mesh/card.css). */
-  :is(.moments-host, .mesh-host) { border-radius: 20px; }
-  :is([data-moments-card], [data-mesh-card]):empty {
-    border-radius: 20px; background: color-mix(in srgb, var(--ink) 3.2%, var(--paper));
-    border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
-  }
-
   /* Patch: one dealt embroidered badge resting at a slight angle on this page's paper, peeling to <svg> under the pointer. */
   .patch-host { display: block; width: 100%; height: 100%; text-decoration: none; border-radius: .5rem; }
   .patch-host > [data-patch-card] { width: 100%; height: 100%; }
@@ -533,23 +531,24 @@
         </div>
       </article>
 
-      <article class="work show show--turned" aria-labelledby="moments">
-        <div class="piece-text">
-          <h2 id="moments"><span>Moments</span></h2>
-          <p>Twenty monochrome controls driven by nonlinear spring, surface tension, gravity, and fluid slosh rather than flat easing. Open the sheet to touch, drag, pluck, or hear them all.</p>
-          <div class="take"><a class="link" href="moments/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/moments">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/ui-moments">Skill</a></div>
-        </div>
-        <a class="moments-host" data-work="moments" href="moments/" aria-label="Open Moments"><div data-moments-card aria-hidden="true"></div></a>
-      </article>
-
-      <article class="work show" aria-labelledby="mesh">
-        <div class="piece-text">
-          <h2 id="mesh"><span>Mesh Gradient</span></h2>
-          <p>Four studies in how colour moves through a medium: a frosted ring with one sharp rim, warm plumes rising into clean paper, cut glass standing in the light it throws, and backlit glass vessels smearing as they slide.</p>
-          <div class="take"><a class="link" href="mesh/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/mesh">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/optical-mesh">Skill</a></div>
-        </div>
-        <a class="mesh-host" data-work="mesh" href="mesh/" aria-label="Open Mesh Gradient"><div data-mesh-card aria-hidden="true"></div></a>
-      </article>
+      <div class="small small--low">
+        <article class="work" aria-labelledby="moments">
+          <div class="piece-text">
+            <h2 id="moments"><span>Moments</span></h2>
+            <p>Twenty monochrome controls driven by nonlinear spring, surface tension, gravity, and fluid slosh rather than flat easing. Open the sheet to touch, drag, pluck, or hear them all.</p>
+            <div class="take"><a class="link" href="moments/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/moments">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/ui-moments">Skill</a></div>
+          </div>
+          <div class="work-art" data-work="moments"><a class="moments-host" href="moments/" aria-label="Open Moments"><div data-moments-card aria-hidden="true"></div></a></div>
+        </article>
+        <article class="work" aria-labelledby="mesh">
+          <div class="piece-text">
+            <h2 id="mesh"><span>Mesh Gradient</span></h2>
+            <p>Four studies in how colour moves through a medium: a frosted ring with one sharp rim, warm plumes rising into clean paper, cut glass standing in the light it throws, and backlit glass vessels smearing as they slide.</p>
+            <div class="take"><a class="link" href="mesh/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/mesh">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/optical-mesh">Skill</a></div>
+          </div>
+          <div class="work-art" data-work="mesh"><a class="mesh-host" href="mesh/" aria-label="Open Mesh Gradient"><div data-mesh-card aria-hidden="true"></div></a></div>
+        </article>
+      </div>
 
       <article class="work show show--turned" aria-labelledby="assembly">
         <div class="piece-text">
@@ -569,7 +568,7 @@
         <a class="cabinet-host" data-work="cabinet" href="cabinet/" aria-label="Open Cabinet"><div data-cabinet-card aria-hidden="true"></div></a>
       </article>
 
-      <div class="pair">
+      <div class="small">
         <article class="work" aria-labelledby="patch">
           <div class="piece-text">
             <h2 id="patch"><span>Patch</span></h2>
@@ -586,9 +585,6 @@
           </div>
           <div class="work-art" data-work="zoom"><a class="zoom-host" href="zoom/" aria-label="Open Zoom"><div data-zoom-card aria-hidden="true"></div></a></div>
         </article>
-      </div>
-
-      <div class="pair pair--turned">
         <article class="work" aria-labelledby="characters">
           <div class="piece-text">
             <h2 id="characters"><span>Characters</span></h2>
@@ -605,9 +601,6 @@
           </div>
           <div class="work-art" data-work="collage"><a class="collage-card" href="collage/" aria-label="Open Collage"><div data-collage></div></a></div>
         </article>
-      </div>
-
-      <div class="pair pair--turned">
         <article class="work" aria-labelledby="portraits">
           <div class="piece-text">
             <h2 id="portraits"><span>Portraits</span></h2>
@@ -820,7 +813,7 @@
   works.add("characters", { load: async () => {
     const [{ mount }] = await Promise.all([import("./characters/field.js"), loadStyle(NERD_FONT)]);
     try { await document.fonts.load('400 16px "VictorMono NF Obl"'); } catch {}
-    return () => mount(document.querySelector("[data-field] canvas"), { cell: 11, gather: 0.6 });
+    return () => mount(document.querySelector("[data-field] canvas"), { cell: document.querySelector("[data-field]").clientWidth < 240 ? 7.5 : 11, gather: 0.6 });
   } });
   works.add("collage", { load: async () => {
     const [{ mountCard }, { GROUNDS, MOTIFS }] = await Promise.all([import("./collage/card.js"), import("./collage/motifs.js"), loadStyle("collage/card.css")]);

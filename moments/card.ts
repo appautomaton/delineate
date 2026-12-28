@@ -1,13 +1,20 @@
-// Moments as a preview card for delineate's landing page: six live slots, three to a row, go one slot at a
-// time through all twenty nonlinear controls on the host page's own paper and ink; clicking the card opens
-// the full playable sheet.
+// Moments as a preview card for delineate's landing page: a few places in a row, and in them, now here and now there, one
+// after another of the twenty nonlinear controls, dealt at random on the host page's own paper and ink. Where there is room
+// one place is always bare, and the next control comes there. Clicking the card opens the full playable sheet.
 
-import type { TileInstance, TileSpec } from "./tile.ts";
+import type { TileInstance } from "./tile.ts";
 import { TILES } from "./tiles/index.ts";
 
-const SLOTS = 6;
-const SWAP_INTERVAL_MS = 2200;
-const EXIT_MS = 230;
+// The most places there are, and how wide one is to its height.
+const MOST = 4;
+const SHAPE = 0.9;
+// How long until the next one comes, in ms: never twice the same, and longer where one has to stand alone. The first after
+// a rest comes sooner.
+const pause = (places: number): number => (1500 + Math.random() * 1700) * (places > 1 ? 1 : 1.8);
+const SOON = 700;
+// How long one takes to go, and how long its place is bare where there is no other.
+const EXIT_MS = 420;
+const BARE_MS = 260;
 // What answers the reader is drawn at 60 a second, or on every refresh where the page asks for it (site/live/pace.ts).
 const interactiveMs = (): number => (document.documentElement.dataset.pace === "full" ? 0 : 1000 / 60);
 const STEP_24_MS = 1000 / 24;
@@ -16,16 +23,17 @@ const VSYNC_SLACK_MS = 3.5;
 const isHostScrolling = (now: number): boolean =>
   (((window as { __delineateScrollUntil?: number }).__delineateScrollUntil ?? 0) > now);
 
+const pick = <T>(list: readonly T[]): T | undefined => list[Math.floor(Math.random() * list.length)];
+
 type Slot = {
   el: HTMLElement;
   inner: HTMLElement;
   numEl: HTMLElement;
-  matEl: HTMLElement;
   stageEl: HTMLElement;
   titleEl: HTMLElement;
-  spec: TileSpec;
-  posterIndex: number;
-  instance: TileInstance;
+  /** Which control hangs here, or none. */
+  shown: number | null;
+  instance: TileInstance | null;
   demoTime: number;
   awake: boolean;
 };
@@ -34,29 +42,10 @@ export function mountCard(host: HTMLElement): { touch(): void; rest(on: boolean)
   const calm = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const readTheme = (): "night" | "day" => (document.documentElement.dataset.theme === "night" ? "night" : "day");
 
-  const tray = document.createElement("div");
-  tray.className = "mc-tray";
-  tray.dataset.light = readTheme();
-
-  const wrap = document.createElement("div");
-  wrap.className = "moments mc-strip";
-  wrap.dataset.light = readTheme();
-
   const row = document.createElement("div");
-  row.className = "mc-row";
-  wrap.append(row);
-
-  const foot = document.createElement("div");
-  foot.className = "mc-foot";
-  const counterEl = document.createElement("span");
-  counterEl.className = "mc-counter";
-  const ctaEl = document.createElement("span");
-  ctaEl.className = "mc-cta";
-  ctaEl.innerHTML = `Open all ${TILES.length} <span class="mc-arrow" aria-hidden="true">→</span>`;
-  foot.append(counterEl, ctaEl);
-
-  tray.append(wrap, foot);
-  host.replaceChildren(tray);
+  row.className = "moments mc-row";
+  row.dataset.light = readTheme();
+  host.replaceChildren(row);
 
   let rafId = 0;
   let lastNow = 0;
@@ -68,29 +57,50 @@ export function mountCard(host: HTMLElement): { touch(): void; rest(on: boolean)
   // How fast the showing runs: down to nothing while the page has it rest, and up again after.
   let resting = false;
   let run = 1;
-  let nextTileCursor = SLOTS;
-  let nextSlotCursor = 0;
-  const slots: Slot[] = [];
+  let places = 0;
+  let last: Slot | null = null; // the one that came last: it is not the next to go
 
   const isRunning = () => visible && !document.hidden;
 
-  const updateCounter = () => {
-    const nums = slots.map((s) => String(s.posterIndex).padStart(2, "0")).join(" · ");
-    counterEl.textContent = `${nums}  /  ${TILES.length}`;
+  // All twenty are dealt before any comes a second time.
+  let deck: number[] = [];
+  const deal = (): number => {
+    const hanging = new Set(slots.map((s) => s.shown));
+    for (;;) {
+      if (!deck.length) deck = TILES.map((_, i) => i).sort(() => Math.random() - 0.5);
+      const next = deck.pop()!;
+      if (!hanging.has(next)) return next;
+    }
   };
 
-  const mountIntoSlot = (slot: Slot, specIdx: number) => {
-    slot.instance?.destroy?.();
-    const spec = TILES[specIdx % TILES.length];
-    const posterIndex = (specIdx % TILES.length) + 1;
-    slot.spec = spec;
-    slot.posterIndex = posterIndex;
-    slot.demoTime = 0.25 + (posterIndex % 3) * 0.2;
-    slot.awake = true;
-    slot.numEl.textContent = String(posterIndex).padStart(2, "0");
-    slot.matEl.textContent = spec.material;
-    slot.titleEl.textContent = spec.name;
+  const slots: Slot[] = Array.from({ length: MOST }, () => {
+    const el = document.createElement("div");
+    el.className = "mc-slot";
+    el.hidden = true;
+    el.innerHTML =
+      `<div class="moment-card mc-tile"><div class="moment-head"><span class="moment-idx"></span></div>` +
+      `<div class="moment-stage mc-stage"></div><p class="moment-title"></p></div>`;
+    row.append(el);
+    const find = (name: string) => el.querySelector<HTMLElement>(`.${name}`)!;
+    return { el, inner: find("mc-tile"), numEl: find("moment-idx"), stageEl: find("mc-stage"), titleEl: find("moment-title"), shown: null, instance: null, demoTime: 0, awake: false };
+  });
 
+  const clear = (slot: Slot) => {
+    slot.instance?.destroy?.();
+    slot.instance = null;
+    slot.shown = null;
+    slot.awake = false;
+    slot.stageEl.replaceChildren();
+    slot.el.className = "mc-slot is-bare";
+  };
+
+  const hang = (slot: Slot, index: number) => {
+    clear(slot);
+    const spec = TILES[index];
+    slot.shown = index;
+    slot.demoTime = 0.25 + (index % 3) * 0.2;
+    slot.numEl.textContent = String(index + 1).padStart(2, "0");
+    slot.titleEl.textContent = spec.name;
     const instance = spec.mount({
       wake() {
         slot.awake = true;
@@ -104,72 +114,56 @@ export function mountCard(host: HTMLElement): { touch(): void; rest(on: boolean)
     // Render one poised frame immediately so reduced-motion or first paint is crisp.
     slot.awake = instance.step(0.016, elapsed);
     if (slot.awake) anyAwake = true;
+    slot.el.className = "mc-slot";
   };
 
-  for (let i = 0; i < SLOTS; i++) {
-    const el = document.createElement("div");
-    el.className = "mc-slot";
-
-    const inner = document.createElement("div");
-    inner.className = "moment-card mc-tile";
-
-    const head = document.createElement("div");
-    head.className = "moment-head";
-    const numEl = document.createElement("span");
-    numEl.className = "moment-idx";
-    const matEl = document.createElement("span");
-    matEl.className = "moment-mat";
-    head.append(numEl, matEl);
-
-    const stageEl = document.createElement("div");
-    stageEl.className = "moment-stage mc-stage";
-
-    const titleEl = document.createElement("p");
-    titleEl.className = "moment-title";
-
-    inner.append(head, stageEl, titleEl);
-    el.append(inner);
-    row.append(el);
-
-    const slot: Slot = {
-      el,
-      inner,
-      numEl,
-      matEl,
-      stageEl,
-      titleEl,
-      spec: TILES[i],
-      posterIndex: i + 1,
-      instance: null as unknown as TileInstance,
-      demoTime: i * 0.45,
-      awake: true,
-    };
-    mountIntoSlot(slot, i);
-    slots.push(slot);
-  }
-  updateCounter();
-
   const pendingTimeouts = new Set<number>();
-
-  const rotateOne = () => {
-    if (!isRunning() || calm) return;
-    const slot = slots[nextSlotCursor % SLOTS];
-    nextSlotCursor = (nextSlotCursor + 1) % SLOTS;
-    const incomingIdx = nextTileCursor % TILES.length;
-    nextTileCursor = (nextTileCursor + 1) % TILES.length;
-
-    slot.inner.classList.remove("is-entering");
-    slot.inner.classList.add("is-leaving");
-
+  const after = (ms: number, what: () => void) => {
     const id = window.setTimeout(() => {
       pendingTimeouts.delete(id);
-      mountIntoSlot(slot, incomingIdx);
-      updateCounter();
-      slot.inner.classList.remove("is-leaving");
-      void slot.inner.offsetWidth;
-      slot.inner.classList.add("is-entering");
-    }, EXIT_MS);
+      what();
+    }, ms);
     pendingTimeouts.add(id);
+  };
+
+  // As many places as there is room for, each about as wide as it is high; from three on, one of them stays bare. The
+  // front page's line sags once over each (site/live/line/route.ts), so it counts them the same way.
+  const lay = () => {
+    const { clientWidth: w, clientHeight: h } = row;
+    const n = Math.max(1, Math.min(MOST, Math.round(w / (h * SHAPE)) || 1));
+    if (!w || n === places) return;
+    places = n;
+    for (const id of pendingTimeouts) clearTimeout(id);
+    pendingTimeouts.clear();
+    row.style.setProperty("--places", String(n));
+    const bare = n > 2 && !calm ? 1 + Math.floor(Math.random() * (n - 1)) : -1;
+    slots.forEach((slot, i) => {
+      slot.el.hidden = i >= n;
+      if (i >= n || i === bare) clear(slot);
+      else if (slot.shown === null || slot.el.classList.contains("is-leaving")) hang(slot, deal());
+    });
+  };
+
+  // One comes off the line, and another is hung: in the bare place, or in its own where there is no other.
+  const change = () => {
+    swapTimer = 0;
+    if (!isRunning() || resting || calm) return;
+    const here = slots.slice(0, places);
+    const hung = here.filter((s) => s.shown !== null);
+    const free = here.find((s) => s.shown === null);
+    const going = pick(hung.filter((s) => !s.el.matches(":hover") && (s !== last || hung.length < 2)));
+    if (going) {
+      going.el.className = "mc-slot is-leaving";
+      after(EXIT_MS, () => clear(going));
+      const to = free ?? going;
+      after(free ? EXIT_MS * 0.6 : EXIT_MS + BARE_MS, () => {
+        hang((last = to), deal());
+        void to.el.offsetWidth;
+        to.el.classList.add("is-hung");
+        startLoop();
+      });
+    }
+    swapTimer = window.setTimeout(change, pause(places));
   };
 
   const frame = (now: number) => {
@@ -191,6 +185,7 @@ export function mountCard(host: HTMLElement): { touch(): void; rest(on: boolean)
 
     let stillAwake = false;
     for (const s of slots) {
+      if (!s.instance) continue;
       if (!resting || run > 0.01) {
         s.demoTime += shown;
         s.instance.demo(s.demoTime, shown);
@@ -213,9 +208,7 @@ export function mountCard(host: HTMLElement): { touch(): void; rest(on: boolean)
       nextDue = 0;
       rafId = requestAnimationFrame(frame);
     }
-    if (!swapTimer && !resting && isRunning()) {
-      swapTimer = window.setInterval(rotateOne, SWAP_INTERVAL_MS);
-    }
+    if (!swapTimer && !resting && isRunning()) swapTimer = window.setTimeout(change, SOON);
   };
 
   const stopLoop = () => {
@@ -224,7 +217,7 @@ export function mountCard(host: HTMLElement): { touch(): void; rest(on: boolean)
       rafId = 0;
     }
     if (swapTimer) {
-      clearInterval(swapTimer);
+      clearTimeout(swapTimer);
       swapTimer = 0;
     }
   };
@@ -241,13 +234,14 @@ export function mountCard(host: HTMLElement): { touch(): void; rest(on: boolean)
     },
     { threshold: 0.05 },
   );
-  observer.observe(tray);
+  observer.observe(row);
+  const size = new ResizeObserver(lay);
+  size.observe(row);
+  lay();
   document.addEventListener("visibilitychange", syncRun);
 
   const themeObserver = new MutationObserver(() => {
-    const next = readTheme();
-    tray.dataset.light = next;
-    wrap.dataset.light = next;
+    row.dataset.light = readTheme();
   });
   themeObserver.observe(document.documentElement, {
     attributes: true,
@@ -255,14 +249,14 @@ export function mountCard(host: HTMLElement): { touch(): void; rest(on: boolean)
   });
 
   return {
-    // It hangs from the line, and swings a little as that is let down on it.
+    // They hang from the line, and swing a little as that is let down on them.
     touch() {
-      if (!calm) for (const s of slots) s.el.classList.add("is-hung");
+      if (!calm) for (const s of slots) if (s.shown !== null) s.el.classList.add("is-touched");
     },
     rest(on) {
       resting = on;
       if (on && swapTimer) {
-        clearInterval(swapTimer);
+        clearTimeout(swapTimer);
         swapTimer = 0;
       }
       startLoop();
@@ -272,9 +266,10 @@ export function mountCard(host: HTMLElement): { touch(): void; rest(on: boolean)
       for (const id of pendingTimeouts) clearTimeout(id);
       pendingTimeouts.clear();
       observer.disconnect();
+      size.disconnect();
       themeObserver.disconnect();
       document.removeEventListener("visibilitychange", syncRun);
-      for (const s of slots) s.instance.destroy?.();
+      for (const s of slots) s.instance?.destroy?.();
       host.replaceChildren();
     },
   };

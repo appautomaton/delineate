@@ -10,8 +10,8 @@ region maps, which are media and stay local.
 
 - **`page.html`**: the page, with `{{NAME}}` holes for what is drawn. In order: the opening, a headline beside a
   crayon bouquet that draws itself, comes off the paper under the pointer, and parts as the page scrolls; Cut, a film of twenty seconds, resting as a
-  still of its street of windows until played; Moments, Mesh Gradient, Assembly and Cabinet, alternating left and right across the sheet; the
-  small works in three pairs (Patch and Zoom, Characters and Collage, Portraits and Monoline), the second of each a step lower; Garden, plants from six gardens round its
+  still of its street of windows until played; Moments and Mesh Gradient, side by side in a low row; Assembly and Cabinet, alternating left and right across the
+  sheet; the small works (Patch, Zoom, Characters, Collage, Portraits, Monoline), three to a row, or two on a narrow screen; Garden, plants from six gardens round its
   words, growing as the bed crosses the screen directly above the horizon; and at the foot of the page, the real
   Footers component itself as `delineate`'s own footer — opening on
   the Crayon world as its first pill (on the page's own paper) and switching across all seven worlds. Both the
@@ -64,7 +64,7 @@ is the browser's own and is never held back.
   the tiles of Moments swing on the thread, the things in the Cabinet notice in turn. What the reader has seen before the
   line sets out stays as it is, and a work kept waiting 1.5 s, or pointed at, wakes without it.
 - **One work moves at a time.** It is the one nearest the middle of the window, or the one under the pointer; the others are
-  told to `rest()`, and slow to a stop where they are. Portraits moves only with the scroll and stands aside.
+  told to `rest()`, and slow to a stop where they are. Those side by side in a row have the page in turn, six seconds each. Portraits moves only with the scroll and stands aside.
 - **What holds the GPU is let go.** Mesh Gradient, Cabinet, Patch and Zoom are made within 0.9 of a window and let go past
   1.2, at most three at once; with the bouquet's three contexts and the line's one that is seven, under the eight that
   Chrome keeps on Android. A context is given back only by `WEBGL_lose_context`: a dropped canvas holds it for a long while.
@@ -73,11 +73,16 @@ is the browser's own and is never held back.
 
 ## One measure
 
-- **Every large work is sixteen by nine beside its words, and the small ones are exactly as high (`--art`).** Between any two
-  lies `--beat` of bare paper, and nothing else on the page sets a height of its own above the foot, except the Garden's bed.
-  Moments and Mesh Gradient were once two thirds as high as their neighbours, and the page limped.
-- On a phone the film keeps its shape and the others are between four by three and a little taller than square.
-- A card fills the height the page gives it: the rule is in its own stylesheet, under its host's class (`.mesh-host`).
+- **A large work is sixteen by nine beside its words; the small ones stand over theirs and share a row.** Two to a row on a
+  narrow screen, three from 48rem on, every other a step lower, so the line has a way down between them. A small work never
+  has a row to itself, on a phone either.
+- **All in a row are equally high (`--art`),** and between any two rows lies `--beat` of bare paper. Nothing else on the page
+  sets a height of its own above the foot, except the Garden's bed.
+- **A work is as large as what it shows.** Moments and Mesh Gradient show small things, and have a low row to themselves,
+  about eleven rem high. They were once made as high as the film, and six controls and four tall windows stood in a great
+  deal of nothing. Now a few are out at a time, dealt at random, with one place bare for the next.
+- On a phone the film keeps its shape, and Assembly and Cabinet are between four by three and a little taller than square.
+- A card fills the height the page gives it: the rule is in its own stylesheet.
 
 ## For search engines and AI
 
@@ -92,8 +97,8 @@ articles, `sitemap.xml` and `robots.txt`.
 - **A line has one medium at a time, and it comes from the work it passes.** The bouquet draws itself without a pen:
   the page has one pen, and it belongs to the line.
 - **The page goes one way.** The small works once lay in a row that slid sideways while the page was pinned. By the end of
-  2026 every reader had met that many times, and it held them for three screens. In pairs the works need no trick, and the
-  line, which had to be laid on three canvases, is one again.
+  2026 every reader had met that many times, and it held them for three screens. In rows of two or three the works need no
+  trick, and the line, which had to be laid on three canvases, is one again.
 - **A line that turns back needs room.** Brought back level, just over the next row, it read as a double line. It falls all
   the way across, and only comes near where it turns.
 - **Colour along the form, letters too.** The headline was once outlined and hatched at one angle, like type with a texture

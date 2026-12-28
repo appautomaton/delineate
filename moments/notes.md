@@ -27,11 +27,14 @@ for subtle procedural cues synthesized per material.
   automatic sleep when settled in Play mode or off-screen, keeps per-tile Loop clocks so
   user interaction never causes a phase jump on resume, pauses out of view or when hidden, and honors
   `prefers-reduced-motion`.
-- `card.ts` & `card.css`: the rotating preview card (`3 × 2`) mounted on delineate's landing page
-  (`.moments-host`), which takes the height the page gives it, swings from the page's line (`touch()`) and slows to a
-  stop while another work has the reader (`rest()`), cycling slot-by-slot through all 20 controls on the host page's own
-  `--paper` and `--ink` in Day and Night at `24 / 60 fps` (`24 fps` idle or during host-page scroll, `60 fps`
-  during active spring beats, `0 fps` off-screen), opening the full interactive sheet on click.
+- `card.ts` & `card.css`: the preview card on delineate's landing page (`.moments-host`): one to four places in a row, as
+  many as there is room for, with a control in each but one, or in all where there are only one or two. Every two or three
+  seconds one lets go of the page's line at a corner and drops, and another, dealt at random, is hung in the bare place and
+  swings; all twenty come before one comes again. The page's line sags once over each place, so `site/live/line/route.ts`
+  counts them as the card does. It takes the height the page gives it, swings as the line first reaches it (`touch()`), slows
+  to a stop while another work has the reader (`rest()`), wears the host page's own `--paper` and `--ink` by Day and Night,
+  runs at `24 / 60 fps` (`24 fps` idle or during host-page scroll, `60 fps` during active spring beats, `0 fps` off-screen),
+  and opens the full interactive sheet on click.
 - `main.ts`: the standalone page, syncing light with delineate's `delineate-theme` key, syncing the header
   grid dimensions across breakpoints, and supporting `?light=day|night`, `?mode=play|loop`, `?tile=<slug>`,
   and `?sound=on`.

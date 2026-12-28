@@ -239,9 +239,9 @@ export function getLanternSlotRects(scroll: number, w: number, h: number): Lante
   ));
 }
 
-/** On the front page's card: Tangent in the middle, swaying a little, and its neighbours looking in from the sides. */
-export function getLanternCardRects(time: number, w: number, h: number): LanternSlotRect[] {
-  return rowRects(0.02 * Math.sin(time * 0.45), w, h, Math.min(h * 0.52, w * 0.46));
+/** On the front page's card: vessel `scroll` in the middle, swaying a little, and its neighbours looking in from the sides. */
+export function getLanternCardRects(scroll: number, time: number, w: number, h: number): LanternSlotRect[] {
+  return rowRects(scroll + 0.02 * Math.sin(time * 0.45), w, h, Math.min(h * 0.52, w * 0.46));
 }
 
 /** The vessels side by side, each cardH high, going round. */
