@@ -92,6 +92,9 @@ in place of `whole`. `bar.ts` and `bar.css` are the controls, on both pages. `sc
 - **An interface that is looked at must be designed, not indicated.** Each window is a page with real content, set by hand.
 - **The page is part of the picture.** While the film is a white page (`paper` in `film.ts`), what lies round it and on it is
   paper and ink too; on the kick at 20 all of the window is night.
+- **A release meets half-kept files.** Browsers keep files for ten minutes, and one old module beside new ones stops the
+  film without a word. So `build.ts` stamps every import with the build's own number, and a page whose film does not come
+  fetches its files anew, once.
 - **Thin bright lines need more moments, not more brightness**; `taken().most` caps what one moment may give.
 
 ## Credits

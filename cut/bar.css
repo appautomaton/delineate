@@ -10,18 +10,19 @@
   font: 500 .875rem/1 var(--sans, "General Sans", system-ui, sans-serif);
   background: linear-gradient(to top, rgb(var(--ground) / .9) 20%, rgb(var(--ground) / .55) 55%, rgb(var(--ground) / 0)); transition: opacity .35s ease;
 }
-.cut-film.is-playing:not(.is-awake, :has(:focus-visible)) .cut-bar { opacity: 0; }
+.cut-film.is-playing:not(.is-awake, :has(:focus-visible, .is-waiting)) .cut-bar { opacity: 0; }
 .cut-film.is-playing:not(.is-awake) canvas { cursor: none; }
 .cut-bar :is(button, a) {
   flex: none; padding: .55rem 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; white-space: nowrap;
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; text-decoration-color: transparent; transition: text-decoration-color .2s ease;
 }
 .cut-bar :is(button, a):hover { text-decoration-color: currentColor; }
-.cut-bar button:first-child { min-width: 2.75rem; text-align: left; }
+.cut-bar button:first-child { min-width: 3.6rem; text-align: left; }
 .cut-bar button:nth-child(2) { min-width: 4.4rem; text-align: left; }
 .cut-film :focus-visible { outline: 1px solid; outline-offset: 4px; }
 .cut-thread { flex: 1; min-width: 2rem; height: 2rem; position: relative; cursor: pointer; touch-action: none; }
 .cut-thread::before, .cut-thread i { content: ""; position: absolute; inset: calc(50% - .5px) 0 auto; height: 1px; background: rgb(var(--mark) / .4); }
 .cut-thread i { height: 1.5px; background: #D9391F; transform-origin: 0 50%; transform: scaleX(var(--run, 0)); }
+.cut-thread::after { content: ""; position: absolute; inset: calc(50% - .75px) 0 auto; height: 1.5px; background: rgb(var(--mark)); transform-origin: 0 50%; transform: scaleX(var(--made, 0)); }
 .cut-bar.is-waiting .cut-thread::before { animation: cut-wait 1.2s ease-in-out infinite alternate; }
 @keyframes cut-wait { to { opacity: .25; } }

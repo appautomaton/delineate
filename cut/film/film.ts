@@ -50,7 +50,7 @@ export class Film implements Scene {
   async ready(draw: (frame: number) => void, told: (share: number) => void = () => {}): Promise<void> {
     const names = [...new Set(PARTS.map(([, name]) => name))];
     // All the files at once; making them takes turns.
-    for (const name of names) void FROM[name]();
+    for (const name of names) FROM[name]().catch(() => {});
     let done = 0;
     const all = names.length + names.reduce((n, name) => n + WARM[name].length, 0);
     for (const name of names) {
