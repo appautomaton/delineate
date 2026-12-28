@@ -10,7 +10,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FACES } from "./faces/index.ts";
+import { FACES, SETS } from "./faces/index.ts";
 import { compile } from "./src/compile/compile.ts";
 import { woff2 } from "./woff2.ts";
 
@@ -26,7 +26,7 @@ export function type(): string {
   const changed = Math.max(...[...parts, join(HERE, "type.ts"), join(HERE, "type.css"), join(HERE, "woff2.ts")].map(saved));
   if (saved(join(MADE, "type.css")) <= changed) {
     mkdirSync(MADE, { recursive: true });
-    for (const [key, face] of Object.entries(FACES)) writeFileSync(join(MADE, `${key}.woff2`), woff2(compile(face, face.design, face.targets.web).bytes));
+    for (const key of SETS[0]) writeFileSync(join(MADE, `${key}.woff2`), woff2(compile(FACES[key], FACES[key].design, FACES[key].targets.web).bytes));
     // Last, so that a folder with a stylesheet is always whole.
     copyFileSync(join(HERE, "type.css"), join(MADE, "type.css"));
   }

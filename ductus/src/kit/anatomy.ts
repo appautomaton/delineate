@@ -607,9 +607,11 @@ export function serpentine(p: Pen, box: Box, side: number, thin: number, spineW:
     ribs: [
       end(p, upI, upO, up, { at: [1, 1], side, innerLeft: true }),
       { l: S(topCx, top - thin, 180, tiCrown, p.ti), r: S(topCx, top, 180, tCrown, p.t) },
-      { l: S(cx + shiftU - rxU + (side * o.upperSide) / 2, yLi, 270, 0.55, 0.64), r: S(cx + shiftU - rxU - (side * o.upperSide) / 2, yLo, 270, 0.56, 0.64) },
-      { l: { ...sp.l, tin: 0.52, tout: 0.52 }, r: { ...sp.r, tin: 0.52, tout: 0.52 } },
-      { l: S(cx + rx + side / 2, yRo, 270, 0.64, 0.56), r: S(cx + rx - side / 2, yRi, 270, 0.64, 0.55) },
+      { l: S(cx + shiftU - rxU + (side * o.upperSide) / 2, yLi, 270, 0.6, 0.62), r: S(cx + shiftU - rxU - (side * o.upperSide) / 2, yLo, 270, 0.58, 0.62) },
+      // Long handles through the middle: the curve is nearly straight where it changes sides, so the bowls run into the
+      // spine and no plank shows between them.
+      { l: { ...sp.l, tin: 0.78, tout: 0.78 }, r: { ...sp.r, tin: 0.78, tout: 0.78 } },
+      { l: S(cx + rx + side / 2, yRo, 270, 0.62, 0.58), r: S(cx + rx - side / 2, yRi, 270, 0.62, 0.6) },
       { l: S(botCx, bot, 180, p.t, tCrown), r: S(botCx, bot + thin, 180, p.ti, tiCrown) },
       end(p, loI, loO, down, { at: [-1, -1], side, cw: true, innerLeft: false }),
     ],

@@ -34,7 +34,7 @@
     "cabinet": "node cabinet/dev.ts",
     "cabinet:build": "node cabinet/build.ts",
     "ductus": "node ductus/dev.ts",
-    "ductus:check": "node ductus/check/fidelity.ts serif && node ductus/check/fidelity.ts sans",
+    "ductus:check": "node ductus/check/fidelity.ts serif && node ductus/check/fidelity.ts sans && node ductus/check/fidelity.ts renocrypt",
     "sideshow": "node sideshow/dev.ts",
     "sideshow:build": "node sideshow/build.ts",
     "build": "npm run check && node garden/build.ts",

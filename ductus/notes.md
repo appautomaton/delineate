@@ -28,7 +28,7 @@ and what draws by hand can write with the same strokes: the landing page's headl
 - **`src/glyph/`**: a stroke is a run of ribs, each a pair of outline points across it with their own directions and
   tensions. Each stroke says what it is (`stem`, `bowl`, `arch`…) and what each end meets.
 - **`src/kit/`**: shapes and anatomy the faces share, spacing, kerning. **`src/face.ts`**: what a face has to provide.
-- **`faces/serif/`, `faces/sans/`**: the drawings. `space.ts` has the axes and every measure a letter reads; `sides.ts`,
+- **`faces/serif/`, `faces/sans/`, `faces/renocrypt/`**: the drawings. `space.ts` has the axes and every measure a letter reads; `sides.ts`,
   `kerning.ts` and `braces.ts` are measured from the drawings and written by the checks, never by hand.
 - **`src/compile/`, `src/sfnt/`, `src/variation/`, `src/outline/`**: the compiler, from strokes to a variable TrueType
   font with kerning and OpenType features. **`woff2.ts`** packs it for the web. No package is used.
@@ -40,6 +40,12 @@ and what draws by hand can write with the same strokes: the landing page's headl
 
 In the faces, `400T`, `600T` and `600H` are the three places a letter is fixed at: weight 400 and 600 at text size, and 600
 at headline size. Everything else is drawn between them.
+
+## Renocrypt
+
+A neo-grotesque of its own, from Thin to Black, in `faces/renocrypt/`; `DESIGN.md` there is its brief. No page is set in it, so
+the site does not carry it: `type.ts` compiles the first set in `faces/index.ts` alone. The bench shows it at `?face=renocrypt`,
+and `check/space.ts` leaves it out, because its sides are written by hand in its `spacing.ts`.
 
 ## Rules
 
