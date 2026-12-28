@@ -43,7 +43,7 @@ keep.
    edges: tall windows see from -350 to 1350, wide ones from -350 to 1950. Every colour is a pair, day and night. Begin
    with `Painter`, `kit.ts` for land, trees and leaves, `solid.ts` for a room or anything turned in the round.
 4. **Give each stroke its depth**: 1 beside the opening, above 1 beyond it, below 1 nearer. What stands on one wall or is
-   one object keeps one depth, or its pieces part as the eye comes near. Long things that go away from the eye are laid
+   one object keeps one depth, or its pieces part as the eye comes near (in a room, `Eye.upright` and `Eye.hold` see to it). Long things that go away from the eye are laid
    in `cell`s, which have a depth at each end.
 5. **Call `opening()`** where the next world shows. What is laid after it covers the next world: keep it outside `clear`,
    or nearer than depth 0.978 so it has gone by, or mark it `skin` if it is a light on the surface itself.
@@ -60,6 +60,11 @@ most faults show: a line that comes off its form, a highlight that floats, a har
 - A colour mixed past its ends turns to lava. Clamp what is mixed.
 - Large soft marks look like fog, and small even ones like fur. Mix three sizes, and let the smallest gather where the
   light turns.
+- A thing under water, or seen in an eye or a drop, reads as a cut-out when it has its own edge and its own marks. Lay it
+  in the strokes of what holds it, let those run over it, and let it be lost on one side.
+- Two faces of one thing made each from its own corners leave a gap where they should meet. Make the edge once and give
+  it to both, as the lantern's hip is, and lay the last strokes across it.
+- Where pieces laid edge to edge may show what is behind them, lay their own colour behind them first.
 - Glow used to make something feel lit. Paint the light on what it falls on, then add the least glow a lamp has.
 
 ## Done means

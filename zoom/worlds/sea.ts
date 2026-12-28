@@ -4,7 +4,7 @@
 // other. By night there is no moon. The stars are in the water, and the water lights up of itself where it is touched.
 // Someone small has sailed out to look, with a lantern, and is being looked at.
 
-import { Painter, type Painting, type Pt } from "../paint/brush.ts";
+import { Painter, type Painting, type Pt, type Touch } from "../paint/brush.ts";
 import { add, fade, ink, run, stir, times, under, type RGB, type Tone } from "../paint/colour.ts";
 import { branch, clamp, cumulus, fox, hand, leaves, lerp, lit, mist, mixed, plus, smooth, through } from "../paint/kit.ts";
 import { fbm, noise } from "../paint/noise.ts";
@@ -298,35 +298,61 @@ function seaItself(p: Painter): void {
   }
 }
 
-// Far off, where the light is, the other end of it.
+// Far off, where the light is, the other end of it: another of its kind, going down. The low sun is behind it and to the
+// left, so its edges are lit, its underside is in shade, and the water it has lifted runs off it.
 function flukes(p: Painter): void {
   const { rand } = p;
   const [fx, fy] = [232, 372];
   const depth = 1.75;
-  const tone = (l: number, x: number, y: number): Tone => through(haze(x, y), [stir(ink("#2B3A4A"), ink("#E2A866"), l), stir(ink("#0D0E2A"), ink("#46518A"), l)], 0.66);
   const at = (x: number, y: number): Pt => [fx + x, fy + y];
-  // The stock, rising, narrow from this side.
-  for (let i = 0; i < 26; i++) {
-    const t = i / 26;
-    p.stroke(at(lerp(-19, -8, t ** 0.7), 6 - 66 * t), at(lerp(30, 9, t ** 0.6), 6 - 66 * t), 4.4, tone(0.12, fx, fy - 60 * t), { depth, brush: "flat" });
+  const tone = (l: number, x: number, y: number): Tone => through(haze(x, y), [stir(stir(ink("#1C2D3D"), ink("#6E6C68"), smooth(0, 0.55, l)), times(ink("#FFD08A"), 1.1), smooth(0.5, 1, l)), stir(stir(ink("#0A0B24"), ink("#2A3168"), smooth(0, 0.55, l)), ink("#8C9CDA"), smooth(0.5, 1, l))], 0.76);
+  const place = (q: Pt, l: number): Tone => tone(l, q[0], q[1]);
+  const touch: Touch = { depth, dry: 0.12, streak: 0.3 };
+  // The stock, rising, narrow from this side, keeled: lit on the left of the keel, dark on the right.
+  const stock = (u: number, v: number): Pt => at(lerp(lerp(-20, -7, v ** 0.7), lerp(27, 8, v ** 0.6), u) + 2.4 * Math.sin(v * 3), 7 - 62 * v);
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 12; j++) p.cell(stock(i / 10, j / 12), stock((i + 1) / 10, j / 12), stock((i + 1) / 10, (j + 1) / 12), place(stock((i + 0.5) / 10, j / 12), i < 3 ? 0.5 - i * 0.1 : 0.2 - 0.014 * i), depth);
+  for (let i = 0; i < 70; i++) {
+    const [u, v] = [rand(), rand.between(0, 0.8)];
+    p.stroke(stock(u, v), stock(clamp(u + rand.normal() * 0.05), v + 0.2), rand.between(1, 2.6), hand(p, place(stock(u, v), clamp((u < 0.34 ? 0.56 - u * 0.7 : 0.2) + rand.normal() * 0.06)), 0.03), { ...touch, from: 0.3, to: 0.2 });
   }
-  for (let i = 0; i < 16; i++) p.stroke(at(lerp(-15, -3, i / 16), 4 - 60 * (i / 16)), at(lerp(-14, -3, (i + 1) / 16), 4 - 60 * ((i + 1) / 16)), 3.4, tone(0.85, fx, fy - 40), { depth, dry: 0.3 });
-  // Where the two halves meet, notched at the top.
-  for (let i = 0; i <= 8; i++) p.stroke(at(lerp(-9, 8, i / 8), -32), at(lerp(-5, 4, i / 8), -80 - 4 * Math.abs(i / 4 - 1)), 4.2, tone(0.24 - 0.012 * i, fx, fy - 60), { depth, brush: "flat" });
+  // Where the halves grow from it.
+  for (let i = 0; i <= 12; i++) p.stroke(at(lerp(-10, 9, i / 12), -40), at(lerp(-4, 3, i / 12), -80 + 5 * Math.abs(i / 6 - 1)), 3.4, place(at(0, -60), 0.26 - 0.012 * i), { depth, brush: "flat" });
   for (const s of [-1, 1]) {
-    const [edge, wake] = [spline([[8, -34], [22, -54], [54, -74], [94, -88], [136, -90]]), spline([[-1, -82], [17, -102], [54, -109], [96, -106], [136, -90]])];
-    const turn = s < 0 ? 1 : 0.86;
-    const lead = (t: number): Pt => { const [x, y] = edge(t); return at(s * x * turn, y + s * x * 0.07); };
-    const trail = (t: number): Pt => { const [x, y] = wake(t); return at(s * x * turn, y + s * x * 0.07 + 2.4 * Math.sin(t * 15) * (1 - t)); };
-    for (let i = 0; i < 60; i++) {
-      const t = i / 59;
-      const [a, b] = [lead(t), trail(t)];
-      p.stroke(a, b, 4.2, hand(p, tone(0.12 + (s < 0 ? 0.16 : 0.04) + 0.1 * t, a[0], a[1]), 0.006), { depth, brush: "flat" }, s * 0.1);
+    // Each half: its leading edge, thick, sweeping out and over; its trailing one thin, notched where the two meet.
+    const [edge, wake] = [spline([[6, -36], [22, -55], [54, -75], [94, -89], [130, -93], [146, -88]]), spline([[0, -80], [14, -99], [44, -110], [84, -112], [122, -103], [146, -88]])];
+    const turn = s < 0 ? 1 : 0.84;
+    const blade_ = (t: number, v: number): Pt => {
+      const [[x0, y0], [x1, y1]] = [edge(t), wake(t)];
+      const x = lerp(x0, x1, v);
+      return at(s * x * turn, lerp(y0, y1, v) + s * x * 0.07 + v * 2 * Math.sin(t * 13 + s) * (1 - t));
+    };
+    // From beneath it is dark by the leading edge and along the root, and thins to where the light comes through.
+    const l = (t: number, v: number) => clamp(0.1 + 0.34 * smooth(0.35, 1, v) + 0.16 * smooth(0.3, 1, t) + (s < 0 ? 0.1 : 0) - 0.08 * smooth(0.3, 0, t));
+    for (let i = 0; i < 30; i++) for (let j = 0; j < 6; j++) {
+      const q = blade_((i + 0.5) / 30, (j + 0.5) / 6);
+      p.cell(blade_(i / 30, j / 6), blade_((i + 1) / 30, j / 6), blade_((i + 1) / 30, (j + 1) / 6), place(q, l((i + 0.5) / 30, (j + 0.5) / 6)), depth);
     }
-    p.line(Array.from({ length: 15 }, (_, i) => lead(i / 14)), (t) => 3.4 * (1 - t * 0.6), tone(s < 0 ? 0.9 : 0.36, fx, fy - 70), { depth, dry: 0.2 });
-    p.line(Array.from({ length: 15 }, (_, i) => trail(i / 14)), 1.6, tone(0.95, fx, fy - 70), { depth, dry: 0.4 });
+    for (let i = 0; i < 90; i++) {
+      const [t, v] = [rand() * 0.9, rand.between(0.06, 0.9)];
+      p.stroke(blade_(t, v), blade_(Math.min(1, t + rand.between(0.08, 0.2)), clamp(v + rand.between(0, 0.2))), rand.between(1, 2.8), hand(p, place(blade_(t, v), clamp(l(t, v) + rand.normal() * 0.05)), 0.03), { ...touch, from: 0.3, to: 0.1 });
+    }
+    const run = (v: number, n = 24) => Array.from({ length: n }, (_, i) => blade_((i / (n - 1)) * 0.995, v));
+    p.line(run(1), (t) => 1.1 + 1.6 * Math.sin(t * 3), place(at(s * 60, -100), 1), { ...touch, alpha: 0.95 });
+    p.line(run(0.03), (t) => 3.2 * (1 - t * 0.75), place(at(s * 60, -70), s < 0 ? 0.86 : 0.42), touch);
+    // The water it has lifted: sheets from the hollow of each half, then strings of drops, falling straight.
+    for (let i = 0; i < 26; i++) {
+      const t = rand() ** 1.2 * 0.92;
+      const [x, y] = blade_(t, rand.between(0, 0.16));
+      const long = rand.between(12, 58) * (1 - t * 0.35);
+      const wet: Tone = [stir(ink("#D9C79C"), times(ink("#FFF1CC"), 1.15), rand()), stir(ink("#4F5FA6"), ink("#B9C8F6"), rand())];
+      p.stroke([x, y], [x + 1.5, Math.min(fy + 2, y + long)], rand.between(0.5, 1.5), wet, { depth, brush: "line", alpha: rand.between(0.25, 0.7), from: 0.5, to: 0.05 });
+      for (let k = 0; k < 3; k++) p.dab(x + 1.6 + rand.normal() * 1.4, Math.min(fy + 2, y + long + rand() * 16), rand.between(1, 2.2), rand.between(0.8, 1.7), 1.57, wet, { depth, brush: "disc", alpha: rand.between(0.3, 0.8), streak: 0 });
+    }
   }
-  for (let i = 0; i < 90; i++) p.dab(fx + 6 + rand.normal() * 44, fy + 8 + rand.normal() * 5, rand.between(8, 34), rand.between(1, 2.6), 0, rand.chance(0.55) ? [ink("#FFF0CF"), ink("#63D6D2")] : tone(0.1, fx, fy), { depth: off(fy + 8), alpha: 0.7, from: 0.1, to: 0.1 });
+  // Where it goes in: white water round it, and its own dark on the sea.
+  for (let i = 0; i < 60; i++) p.dab(fx + 4 + rand.normal() * 26, fy + 13 + rand() * 26, rand.between(10, 34), rand.between(1, 2.4), 0, hand(p, tone(0.12, fx, fy), 0.05), { depth: off(fy + 14), alpha: 0.5, from: 0.1, to: 0.1 });
+  for (let i = 0; i < 130; i++) p.dab(fx + 5 + rand.normal() * 34, fy + 7 + rand.normal() * 4, rand.between(5, 26), rand.between(0.8, 2.6), rand.normal() * 0.1, rand.chance(0.7) ? [ink("#FFF0CF"), ink("#63D6D2")] : tone(0.1, fx, fy), { depth: off(fy + 8), alpha: 0.7, from: 0.1, to: 0.1 });
+  for (let i = 0; i < 40; i++) p.dab(fx + 4 + rand.normal() * 26, fy - 2 - 14 * rand() ** 2, rand.between(1, 3.4), rand.between(1, 2.6), 0, [ink("#FFEFCB"), ink("#8FD9E0")], { depth, brush: "disc", alpha: rand.between(0.2, 0.7), streak: 0 });
 }
 
 function whale(p: Painter): void {
@@ -455,7 +481,7 @@ function garden(p: Painter): void {
   branch(p, x0, back(x0) + 3, -1.5, 30, 6, 3, () => [ink("#3B2E33"), ink("#0B0B22")], { depth, sway: [0, 0.2] }, -0.05);
   // Its crown, round, a little combed by the wind; the light comes in low from the left.
   const [cx, cy] = [x0 + 5, back(x0) - 62];
-  for (const [x, y, r] of [[-37, 17, 0.9], [-14, 22, 1], [13, 21, 1], [39, 17, 1], [-40, 2, 1], [-12, 5, 1.2], [18, 4, 1.2], [47, 2, 0.9], [-26, -13, 1], [2, -20, 1.1], [29, -14, 1.1], [58, 10, 0.6]] as const) leaves(p, {
+  for (const [x, y, r] of [[-37, 17, 0.9], [-14, 22, 1], [13, 21, 1], [39, 17, 1], [-40, 2, 1], [-12, 5, 1.2], [18, 4, 1.2], [6, -4, 1.3], [47, 2, 0.9], [-26, -13, 1], [2, -20, 1.1], [29, -14, 1.1], [58, 10, 0.6]] as const) leaves(p, {
     at: [cx + x, cy + y], size: [21 * r, 16 * r], count: 90, leaf: 5.4, clumps: 8, from: [-0.9, -0.4], maples: 0.3, through: 0.26,
     tone: (l0, X, Y, shone) => {
       const l = clamp(l0 - 0.003 * (X - cx) - 0.004 * (Y - cy));
@@ -494,38 +520,6 @@ function breath(p: Painter): void {
   }
 }
 
-// What lies under the surface: one long white fin, let down like an oar.
-function fin(p: Painter): void {
-  const { rand } = p;
-  const spine = spline([[960, 640], [908, 694], [838, 752], [752, 802], [660, 836], [582, 848]]);
-  const wide = (t: number) => 84 * Math.sin(clamp(0.24 + t * 0.75) * 3.1) ** 0.8 * (1 - 0.3 * t);
-  for (const [k, c] of [[1, [ink("#3C8F86"), ink("#174A80")]], [0.8, [ink("#79BBA8"), ink("#2A7AA6")]], [0.5, [ink("#B4DCC6"), ink("#4FA9C2")]]] as const) {
-    p.line(Array.from({ length: 13 }, (_, i) => spine(i / 12) as unknown as Pt), (t) => wide(t) * k, c, { depth: 0.94, alpha: 0.6, alphaNight: 0.26, dry: 0, from: 0.6, to: 0.1 });
-  }
-  for (let i = 0; i < 1100; i++) {
-    const [t, s] = [rand(), rand() * 2 - 1];
-    const [x, y] = spine(t);
-    const [ax, ay] = spine(Math.min(1, t + 0.02));
-    const l = Math.hypot(ax - x, ay - y) || 1;
-    const edge = s > 0 ? 1 + 0.16 * Math.abs(Math.sin(t * 17)) : 1;
-    const [px, py] = [x - ((ay - y) / l) * wide(t) * s * edge * 0.5, y + ((ax - x) / l) * wide(t) * s * edge * 0.5];
-    const shake = Math.sin(py / 7 + t * 4) * 5;
-    const sunk = 1 - 0.66 * t;
-    const h = high(px, py);
-    const pale = clamp(0.5 + (h - 0.45) * 0.8 + rand.normal() * 0.12 - Math.abs(s) * 0.2);
-    p.dab(px + shake, py, rand.between(10, 34), rand.between(2, 6), rand.normal() * 0.06, [stir(ink("#3B9A8C"), ink("#D9F2DC"), pale), stir(ink("#1A4A86"), ink("#6FDDDD"), pale)], { depth: off(py), alpha: 0.62 * sunk, alphaNight: 0.46 * sunk, from: 0.1, to: 0.1, dry: 0.3, sway: [0.3, 0.3] });
-  }
-  // The surface, over it.
-  for (let i = 0; i < 420; i++) {
-    const [t, s] = [rand(), rand.normal()];
-    const [x, y] = spine(t);
-    const [px, py] = [x + s * 70, y + s * 34];
-    const { tone, h } = water(px, py);
-    if (h > 0.5 || py < line(px) + 8) continue;
-    p.dab(px, py, rand.between(18, 60), rand.between(2, 6), 0.05, hand(p, tone, 0.04), { depth: off(py), alpha: 0.7, from: 0.1, to: 0.1, dry: 0.3, sway: [0.14, 0.14] });
-  }
-}
-
 /** The sea along its side: a dark of it in the water, then the white the water makes against it. */
 function wash(p: Painter): void {
   const { rand } = p;
@@ -547,15 +541,54 @@ function wash(p: Painter): void {
   }
 }
 
-// A small boat, and who has sailed it here. It looks up.
+const oak = (l: number): Tone => [stir(ink("#3A2427"), ink("#D9905A"), l), stir(ink("#0B0A1E"), ink("#C98A52"), l * 0.8)];
+const cloth = (l: number): Tone => [stir(ink("#A8503A"), times(ink("#FFB676"), 1.12), l), stir(ink("#2A1830"), ink("#C9683C"), l)];
+
+/** The boat itself: its sails, its hull, and who has sailed it here. `q` puts a place on it into the picture and `s` is
+    its size there, for it is seen twice, on the sea and in the eye. */
+function boat(p: Painter, q: (x: number, y: number) => Pt, s: number, touch: Touch): void {
+  const { rand } = p;
+  const swell = (u: number) => Math.sin(clamp(u, 0.001, 0.999) * Math.PI);
+  const rim = (u: number): Pt => q(lerp(-34, 38, u), -10 + 5 * swell(u) - 5 * u ** 3);
+  const keel = (u: number): Pt => q(lerp(-29, 32, u), 0.6 + 2.6 * swell(u));
+  // The mast, its sail full, the light coming through.
+  p.stroke(q(3, -6), q(0.6, -92), 1.7 * s, oak(0.4), { ...touch, from: 1, to: 0.7 });
+  const [head, foot]: [Pt, Pt] = [[1, -88], [2.4, -19]];
+  for (let i = 0; i < 40; i++) {
+    const t = (i + 0.5) / 40;
+    const full = Math.sin(clamp(t * 0.8 + 0.14) * 3.14);
+    const [a, b] = [q(lerp(head[0], foot[0], t), lerp(head[1], foot[1], t)), q(2 - 5 - 26 * t ** 0.7 - 8 * full, lerp(-88, -14, t) + 4 * full)];
+    p.curve(a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2.7 * s], b, 2.6 * s, hand(p, cloth(clamp(0.44 + 0.5 * full - 0.3 * t + rand.normal() * 0.05)), 0.03), { ...touch, from: 1, to: 1, sway: [0.03, 0.12] });
+  }
+  for (const t of [0.24, 0.45, 0.66, 0.85]) {
+    const full = Math.sin(clamp(t * 0.8 + 0.14) * 3.14);
+    p.stroke(q(1.2, lerp(-88, -19, t)), q(-3 - 26 * t ** 0.7 - 8 * full, lerp(-88, -14, t) + 4 * full), 0.54 * s, cloth(0), { ...touch, brush: "line", alpha: 0.6 });
+  }
+  for (let i = 0; i < 20; i++) {
+    const t = i / 19;
+    p.stroke(q(3 + t * 1.4, -78 + t * 62), q(3.6 + 27 * t, -76 + 60 * t), 3.2 * s, hand(p, cloth(0.94 - 0.5 * t), 0.03), { ...touch, from: 1, to: 0.9, alpha: 0.96 });
+  }
+  p.stroke(q(2, -92), q(12, -94.5), 2.3 * s, [ink("#F4D28A"), ink("#6E6CA8")], { ...touch, brush: "leaf", sway: [0.02, 0.4] });
+  // The hull.
+  const [n, m] = [24, 5];
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+    const f = (u: number, v: number): Pt => { const [a, b] = [rim(u), keel(u)]; return [lerp(a[0], b[0], v), lerp(a[1], b[1], v)]; };
+    p.cell(f(i / n, j / m), f((i + 1) / n, j / m), f((i + 1) / n, (j + 1) / m), oak(0.62 - 0.34 * (i / n) - 0.06 * j), touch.depth);
+  }
+  for (const v of [0.34, 0.66]) p.line(Array.from({ length: 11 }, (_, i): Pt => { const [a, b] = [rim(i / 10), keel(i / 10)]; return [lerp(a[0], b[0], v), lerp(a[1], b[1], v)]; }), 0.62 * s, oak(0), { ...touch, alpha: 0.7 });
+  fox(p, ...q(20, -6.4), 27 * s, (l) => [stir(ink("#5A251C"), stir(ink("#D2652B"), ink("#FFC07A"), smooth(0.5, 1, l)), smooth(-0.3, 0.6, l)), stir(ink("#0B0A1E"), stir(ink("#8A4526"), ink("#FFB264"), smooth(0.5, 1, l)), smooth(-0.1, 0.8, l))], (l) => [stir(ink("#B9AFA8"), ink("#FFF4DE"), l), stir(ink("#3A3350"), ink("#FFD9A0"), l)], { depth: touch.depth }, -1, 0.5);
+  p.line(Array.from({ length: 13 }, (_, i) => rim(i / 12)), 1.8 * s, oak(0.95), touch);
+  p.line(Array.from({ length: 13 }, (_, i): Pt => { const [x, y] = keel(i / 12); return [x, y + 0.6 * s]; }), 1.2 * s, [ink("#F1F3DC"), ink("#58E0D2")], { ...touch, alpha: 0.8 });
+}
+
+// A small boat on the open sea. It looks up.
 function sail(p: Painter): void {
+
   const { rand } = p;
   const depth = off(BOAT[1]);
   const [bx, by] = BOAT;
   const s = 1.12;
   const q = (x: number, y: number): Pt => [bx + x * s, by + y * s];
-  const oak = (l: number): Tone => [stir(ink("#3A2427"), ink("#D9905A"), l), stir(ink("#0B0A1E"), ink("#C98A52"), l * 0.8)];
-  const cloth = (l: number): Tone => [stir(ink("#A8503A"), times(ink("#FFB676"), 1.12), l), stir(ink("#2A1830"), ink("#C9683C"), l)];
   const touch = { depth, dry: 0.1 } as const;
   // In the water under it.
   for (let i = 0; i < 190; i++) {
@@ -564,37 +597,7 @@ function sail(p: Painter): void {
     const x = sail_ ? 4 + rand.normal() * 13 * (1.2 - t) : rand.normal() * 20;
     p.dab(...q(x + Math.sin(t * 20) * 3, 4 + t * 84), rand.between(6, 22) * s, rand.between(1, 2.8), 0, hand(p, sail_ ? lit(cloth(0.4), 0.62, 0.55) : oak(0.06), 0.1), { depth, alpha: 0.62 * (1 - t * 0.75), from: 0.08, to: 0.08, sway: [0.2, 0.2] });
   }
-  const swell = (u: number) => Math.sin(clamp(u, 0.001, 0.999) * Math.PI);
-  const rim = (u: number): Pt => q(lerp(-34, 38, u), -10 + 5 * swell(u) - 5 * u ** 3);
-  const keel = (u: number): Pt => q(lerp(-29, 32, u), 0.6 + 2.6 * swell(u));
-  // The mast, its sail full, the light coming through.
-  p.stroke(q(3, -6), q(0.6, -92), 1.7, oak(0.4), { ...touch, from: 1, to: 0.7 });
-  const [head, foot]: [Pt, Pt] = [[1, -88], [2.4, -19]];
-  for (let i = 0; i < 40; i++) {
-    const t = (i + 0.5) / 40;
-    const full = Math.sin(clamp(t * 0.8 + 0.14) * 3.14);
-    const [a, b] = [q(lerp(head[0], foot[0], t), lerp(head[1], foot[1], t)), q(2 - 5 - 26 * t ** 0.7 - 8 * full, lerp(-88, -14, t) + 4 * full)];
-    p.curve(a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 3], b, 2.9, hand(p, cloth(clamp(0.44 + 0.5 * full - 0.3 * t + rand.normal() * 0.05)), 0.03), { ...touch, from: 1, to: 1, sway: [0.03, 0.12] });
-  }
-  for (const t of [0.24, 0.45, 0.66, 0.85]) {
-    const full = Math.sin(clamp(t * 0.8 + 0.14) * 3.14);
-    p.stroke(q(1.2, lerp(-88, -19, t)), q(-3 - 26 * t ** 0.7 - 8 * full, lerp(-88, -14, t) + 4 * full), 0.6, cloth(0), { ...touch, brush: "line", alpha: 0.6 });
-  }
-  for (let i = 0; i < 20; i++) {
-    const t = i / 19;
-    p.stroke(q(3 + t * 1.4, -78 + t * 62), q(3.6 + 27 * t, -76 + 60 * t), 3.6, hand(p, cloth(0.94 - 0.5 * t), 0.03), { ...touch, from: 1, to: 0.9, alpha: 0.96 });
-  }
-  p.stroke(q(2, -92), q(12, -94.5), 2.6, [ink("#F4D28A"), ink("#6E6CA8")], { ...touch, brush: "leaf", sway: [0.02, 0.4] });
-  // The hull.
-  const [n, m] = [24, 5];
-  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
-    const f = (u: number, v: number): Pt => { const [a, b] = [rim(u), keel(u)]; return [lerp(a[0], b[0], v), lerp(a[1], b[1], v)]; };
-    p.cell(f(i / n, j / m), f((i + 1) / n, j / m), f((i + 1) / n, (j + 1) / m), oak(0.62 - 0.34 * (i / n) - 0.06 * j), depth);
-  }
-  for (const v of [0.34, 0.66]) p.line(Array.from({ length: 11 }, (_, i): Pt => { const [a, b] = [rim(i / 10), keel(i / 10)]; return [lerp(a[0], b[0], v), lerp(a[1], b[1], v)]; }), 0.7, oak(0), { ...touch, alpha: 0.7 });
-  fox(p, ...q(20, -6.4), 27 * s, (l) => [stir(ink("#5A251C"), stir(ink("#D2652B"), ink("#FFC07A"), smooth(0.5, 1, l)), smooth(-0.3, 0.6, l)), stir(ink("#0B0A1E"), stir(ink("#8A4526"), ink("#FFB264"), smooth(0.5, 1, l)), smooth(-0.1, 0.8, l))], (l) => [stir(ink("#B9AFA8"), ink("#FFF4DE"), l), stir(ink("#3A3350"), ink("#FFD9A0"), l)], { depth }, -1, 0.5);
-  p.line(Array.from({ length: 13 }, (_, i) => rim(i / 12)), 2, oak(0.95), touch);
-  p.line(Array.from({ length: 13 }, (_, i): Pt => { const [x, y] = keel(i / 12); return [x, y + 0.7]; }), 1.3, [ink("#F1F3DC"), ink("#58E0D2")], { ...touch, alpha: 0.8 });
+  boat(p, q, s, touch);
   // Its lantern, on a pole at the stern.
   const [lx, ly] = q(-31, -26);
   p.stroke(q(-32, -8), q(-31, -27), 1.1, oak(0.3), touch);
@@ -642,8 +645,9 @@ function eye(p: Painter): void {
       const r0 = lerp(9, R - 0.4, rand());
       const r1 = Math.min(R - 0.2, r0 + long * rand.between(0.5, 1.3));
       const m = (r0 + r1) / 2;
+      // One cut short at the rim is made thin as well, or it would stand out past it.
       const l = glow(a, m) + rand.normal() * 0.2;
-      p.stroke(at(r0, a), at(r1, a + rand.normal() * 0.06), w * rand.between(0.6, 1.3), hand(p, iris(l, m), 0.1), { from: 0.5, to: 0.2, dry: 0.3 }, rand.normal() * 0.07);
+      p.stroke(at(r0, a), at(r1, a + rand.normal() * 0.06), Math.min(w * rand.between(0.6, 1.3), (r1 - r0) * 0.36), hand(p, iris(l, m), 0.1), { from: 0.5, to: 0.2, dry: 0.3 }, rand.normal() * 0.07);
     }
   }
   // Where the fibres part and meet again, half way out; and freckles, as old eyes have.
@@ -653,32 +657,61 @@ function eye(p: Painter): void {
     p.stroke(at(r - 0.4, a), at(r + 0.5 + rand.normal() * 0.6, a + 0.05), 0.34, hand(p, iris(glow(a, r) + 0.26, r), 0.1), { from: 0.5, to: 0.2, alpha: 0.8 }, rand.normal() * 0.2);
   }
   for (let i = 0; i < 34; i++) {
-    const [r, a] = [rand.between(12, 23), rand() * 6.28];
+    const [r, a] = [rand.between(12, 20.5), rand() * 6.28];
     p.dab(...at(r, a), rand.between(0.5, 1.7), rand.between(0.4, 1.1), rand() * 3, [ink("#2A140E"), ink("#0A060C")], { alpha: 0.75 });
   }
   // The lid's shade on it.
   for (let i = 0; i < 26; i++) p.dab(ex + rand.normal() * 20, ey - 17 + rand() * 6, 34, 13, 0, [ink("#0C0C16"), ink("#03030C")], { brush: "air", alpha: 0.4 });
   p.opening();
-  // What it sees of the sky, the horizon, and the boat; all of it on the wet of the eye, so it slides off as one comes in.
+  // What it sees: the evening, the edge of the sea, and the boat. It lies on the wet of the eye, so it is bent as the ball
+  // is, it is laid in the same short strokes, the iris shows through it, and it slides off as one comes in.
   const wet = { depth: 0.982 } as const;
-  const [wx, wy] = [ex - 10.5, ey - 9.5];
-  p.dab(wx + 0.8, wy - 0.5, 17.6, 10.8, -0.03, [ink("#EFE9CC"), ink("#4A5AA8")], { ...wet, brush: "disc", streak: 0.1, alpha: 0.95, alphaNight: 0.7 });
-  for (let i = 0; i < 60; i++) {
-    const t = (i + 0.5) / 60;
-    const half = 8.3 * Math.sqrt(1 - (2 * t - 1) ** 2);
-    const c: Tone = t > 0.76 ? [stir(ink("#7FB3A6"), ink("#2F6F70"), smooth(0.76, 1, t)), ink("#141B4E")] : [stir(ink("#CFE3D8"), times(ink("#FFE2A6"), 1.25), t / 0.76), stir(ink("#2A3372"), ink("#7F95D6"), t / 0.76)];
-    p.stroke([wx + 0.8 - half, wy - 5.6 + 10.2 * t], [wx + 0.8 + half, wy - 5.7 + 10.2 * t], 0.34, c, { ...wet, from: 0.6, to: 0.6, dry: 0, alpha: 0.9, alphaNight: 0.62 });
+  const [wx, wy] = [ex - 9.6, ey - 8.6];
+  const [wide, tall] = [9.6, 6.9];
+  // A place in what is seen, -1 to 1 each way, put on the ball: level things bow, and all of it leans to the left.
+  const ball = (x: number, y: number): Pt => {
+    const [a, b] = [x * wide * (1 - 0.1 * x * x), y * tall * (1 - 0.06 * y * y) + 1.7 * x * x];
+    const lean = -0.2;
+    return [wx + a * Math.cos(lean) - b * Math.sin(lean), wy + a * Math.sin(lean) + b * Math.cos(lean)];
+  };
+  const EDGE = 0.22;
+  const view = (x: number, y: number): Tone => {
+    if (y < EDGE) {
+      const t = clamp((y + 1) / (1 + EDGE));
+      const cloud = smooth(0.5, 0.66, fbm(x * 1.6 + 7, y * 3.4 + 2, 3)) * smooth(-0.3, 0.6, x);
+      return [stir(stir(ink("#A9C6B8"), times(ink("#FFE0A0"), 1.22), t), ink("#FBE9CC"), cloud * 0.6), stir(stir(ink("#232A66"), ink("#7C92D4"), t), ink("#A4B2E4"), cloud * 0.35)];
+    }
+    // The sea turns gold where it leans to the light, as it does out there.
+    const gold = smooth(0.46, 0.6, fbm(x * 5 + 3, (y - EDGE) * 26 + 1, 3)) * smooth(0.9, -0.6, x);
+    return [stir(ink("#2C6F6C"), ink("#F2CF94"), gold), stir(ink("#121A4C"), ink("#5C74BC"), gold)];
+  };
+  for (const [n, long, thick, alpha] of [[150, 5.4, 1.4, 0.34], [420, 3.2, 0.8, 0.42], [760, 1.8, 0.4, 0.5]] as const) for (let i = 0; i < n; i++) {
+    const [a, r] = [rand() * 6.2832, Math.sqrt(rand()) * 1.12];
+    const [x, y] = [Math.cos(a) * r, Math.sin(a) * r];
+    // Its edge is no line: it goes as the wet goes.
+    const there = smooth(1.12, 0.6, r + (fbm(x * 2.4 + 5, y * 2.4, 2) - 0.5) * 0.5);
+    if (there < 0.05) continue;
+    const half = (long * rand.between(0.5, 1.2)) / wide / 2;
+    p.curve(ball(x - half, y), ball(x, y), ball(x + half, y), thick * rand.between(0.7, 1.3), hand(p, view(x, y), 0.05), { ...wet, from: 0.2, to: 0.1, dry: 0.35, streak: 0.3, alpha: alpha * there, alphaNight: alpha * there * 0.72 });
   }
-  const little = (x: number, y: number): Pt => [wx + 1.4 + x, wy + 2.5 + y];
-  const [ink_, warm]: [Tone, Tone] = [[ink("#33434A"), ink("#0A0B22")], [ink("#B9512F"), times(ink("#FF9C4A"), 1.3)]];
-  p.curve(little(-1.5, -0.3), little(0, 0.7), little(1.6, -0.4), 0.7, ink_, { ...wet, from: 0.4, to: 0.3, dry: 0 });
-  p.stroke(little(0, -0.3), little(0, -4.2), 0.12, ink_, { ...wet, brush: "line" });
-  p.curve(little(-0.1, -4), little(-1.7, -2), little(-1.3, -0.7), 1.1, warm, { ...wet, from: 0.1, to: 1, dry: 0 });
-  p.stroke(little(0.2, -3.4), little(1.2, -0.8), 0.7, warm, { ...wet, from: 0.1, to: 1, dry: 0 });
-  p.dab(...little(1.05, -0.95), 0.5, 0.8, 0, [ink("#C8602C"), ink("#C8602C")], { ...wet, brush: "leaf" });
-  p.dab(...little(-1.5, -1.1), 0.34, 0.34, 0, [[1.4, 1.1, 0.6], [4, 2.5, 1]], { ...wet, brush: "disc" });
-  p.dab(...little(-1.5, -1.1), 5, 5, 0, [[0, 0, 0], times(ink("#FF9C3E"), 0.7)], { ...wet, brush: "glow", from: 1, to: 1 });
-  for (const [r, a0, a1, w] of [[20.6, 0.36, 1.05, 1.3], [18.4, 0.5, 0.86, 0.6], [21.2, 1.3, 1.62, 0.7]] as const) p.line(Array.from({ length: 9 }, (_, i) => at(r, lerp(a0, a1, i / 8))), (t) => w * Math.sin(clamp(t * 0.9 + 0.05) * 3.1), [ink("#FFE9C4"), ink("#8FA8E8")], { ...wet, alpha: 0.42, alphaNight: 0.26, dry: 0.2 });
+  const k = 0.062;
+  const seen_ = (x: number, y: number): Pt => ball(0.1 + (x * k) / wide, EDGE + 0.13 + (y * k) / tall);
+  for (let i = 0; i < 40; i++) {
+    const t = rand();
+    p.dab(...seen_(2 + rand.normal() * 13, 5 + t * 34), rand.between(0.5, 1.6), rand.between(0.1, 0.24), -0.2, hand(p, lit(cloth(0.4), 0.7, 0.6), 0.08), { ...wet, alpha: 0.55 * (1 - t), from: 0.1, to: 0.1 });
+  }
+  boat(p, seen_, k, { ...wet, dry: 0.1 });
+  p.dab(...seen_(-31, -26), 0.34, 0.4, 0, [times(ink("#FFD48A"), 1.3), times(ink("#FFC878"), 3.2)], { ...wet, brush: "disc" });
+  p.dab(...seen_(-31, -26), 5, 5, 0, [[0, 0, 0], times(ink("#FF9C3E"), 0.6)], { ...wet, brush: "glow", from: 1, to: 1 });
+  // The iris again, over the edge of it.
+  for (let i = 0; i < 420; i++) {
+    const [a, r] = [rand.between(-3.05, -1.35), rand.between(11.5, 21)];
+    const [x, y] = at(r, a);
+    const near_ = Math.hypot((x - wx) / wide, (y - wy) / tall);
+    if (near_ < 0.46) continue;
+    const l = glow(a, r) + rand.normal() * 0.2;
+    p.stroke(at(r - 1.6, a), at(r + rand.between(1, 3), a + rand.normal() * 0.05), rand.between(0.2, 0.5), hand(p, iris(l, r), 0.1), { ...wet, from: 0.5, to: 0.15, dry: 0.3, alpha: 0.24 + 0.3 * smooth(0.5, 0.9, near_) }, rand.normal() * 0.07);
+  }
 
   // The lids and the folds round them: a ground in rings, then the brush along the folds, finer and finer.
   const tone = (x: number, y: number, close: number): Tone => {
@@ -736,7 +769,6 @@ export function paintSea(): Painting {
   whale(p);
   garden(p);
   breath(p);
-  fin(p);
   wash(p);
   sail(p);
   eye(p);

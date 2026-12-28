@@ -56,8 +56,16 @@ export class Eye {
     if (middle) this.#whole = this.depth(middle);
   }
 
+  #level: number | null = null;
+
+  /** From here on, whatever stands upright lies as far off all the way up as it does at this height, so that a wall and
+      what hangs on it move as one. Without a height, each place lies where it is. */
+  upright(level: number | null = null): void {
+    this.#level = level;
+  }
+
   depth(p: V3): number {
-    const own = Math.max(0.05, this.away(p) / this.far);
+    const own = Math.max(0.05, this.away(this.#level === null ? p : [p[0], this.#level, p[2]]) / this.far);
     return this.#whole === null ? own : this.#whole + (own - this.#whole) * this.#keep;
   }
 

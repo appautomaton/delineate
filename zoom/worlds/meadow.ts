@@ -5,7 +5,7 @@
 // By night it is one of those nights that never get quite dark, and the light goes about by itself in the grass.
 
 import { Painter, type Painting, type Pt, type Touch } from "../paint/brush.ts";
-import { add, ink, run, stir, times, type Tone } from "../paint/colour.ts";
+import { add, fade, ink, run, stir, times, type Tone } from "../paint/colour.ts";
 import { blade, clamp, cumulus, forest, hand, hills, leaves, lerp, lit, mixed, plus, smooth, through } from "../paint/kit.ts";
 import { fbm, noise } from "../paint/noise.ts";
 import { through as spline } from "../paint/solid.ts";
@@ -419,109 +419,132 @@ function seed(p: Painter): void {
   };
   thread(line, 1.3);
 
-  // Its two wings, green still, and rosy where the sun has been longest. Along one 0 to 1; across it from the stout edge,
-  // which is turned from the stalk, to the thin one.
-  const wing = (stout: (t: number) => readonly number[], thin: (t: number) => readonly number[], k: number, n: number): void => {
+  // A pair, joined where the stalk ends. Each is one piece: a flat nut whose back runs on, without a break, as the stout
+  // edge of its wing, on the side of the stalk; from that edge the veins leave, bend, and fan out over a skin as thin as
+  // paper, which ends in a loose edge on the side where the two wings face each other.
+  type Half = { stout: (t: number) => readonly number[]; thin: (t: number) => readonly number[]; nut: Pt; k: number; glow: number; fine: number };
+  const STOUT = [[24, -16], [7, -23], [-11, -19], [-26, -5], [-39, 12], [-61, 33], [-93, 60], [-130, 90], [-168, 123], [-201, 158], [-217, 190]] as const;
+  const THIN = [[24, 6], [18, 15], [7, 22], [-4, 27], [-13, 40], [-23, 71], [-41, 110], [-75, 153], [-120, 191], [-166, 215], [-206, 213]] as const;
+  // The farther of the two is turned a little from us.
+  const mirrored = (pts: readonly (readonly [number, number])[]) => spline(pts.map(([x, y]) => [sx + 22 + (22 - x) * 0.86, sy + y * 0.93 - x * 0.02 - 1]));
+  const straight = (pts: readonly (readonly [number, number])[]) => spline(pts.map(([x, y]) => [sx + x, sy + y]));
+  const half = ({ stout, thin, nut: [nx, ny], k, glow, fine }: Half): void => {
+    // `u` runs from the join to the tip of the wing, `v` from the stout edge to the thin one.
     const on = (u: number, v: number): Pt => {
-      const [a, b] = [stout(u), thin(u)];
-      const curl = Math.sin(v * 3.14) * 4 * Math.sin(u * 3.14);
-      const torn = 1 + 0.022 * Math.sin(u * 37) * smooth(0.3, 0.8, u);
-      return [lerp(a[0], b[0], v * torn) + curl, lerp(a[1], b[1], v * torn) - curl];
+      // And its end is round.
+      const w = clamp(u) * (1 - 0.045 * Math.abs(2 * v - 1) ** 3 * smooth(0.8, 1, u));
+      const [a, b] = [stout(w), thin(w)];
+      // The loose edge is never quite even.
+      const loose = 1 + (0.012 * Math.sin(u * 41) + 0.014 * Math.sin(u * 23 + 1)) * smooth(0.36, 0.6, u) * smooth(0.5, 1, v);
+      return [lerp(a[0], b[0], v * loose), lerp(a[1], b[1], v * loose)];
+    };
+    const [ax, ay] = [on(0.4, 0.3)[0] - nx, on(0.4, 0.3)[1] - ny];
+    const l0 = Math.hypot(ax, ay);
+    // How far a place lies from the middle of the nut, 1 at its rim: it is longer along the wing than across.
+    const out = (x: number, y: number): number => {
+      const [a, b] = [((x - nx) * ax + (y - ny) * ay) / l0, ((y - ny) * ax - (x - nx) * ay) / l0];
+      return Math.hypot(a / 31, b / 21);
+    };
+    // Its thickness, for the light: the nut, the rib that runs on from its back, and the low ridges between.
+    const thick = (u: number, v: number): number => {
+      const [x, y] = on(u, v);
+      const r = out(x, y);
+      const rib = Math.exp(-((v / lerp(0.3, 0.085, smooth(0.1, 0.5, u))) ** 2)) * (1 - 0.72 * u);
+      const ridges = Math.abs(Math.sin(v * 15 + u * 5 + fbm(u * 5, v * 4, 2) * 3)) ** 2 * (0.5 * smooth(1.5, 0.7, r) + 0.13);
+      return 11 * Math.sqrt(clamp(1 - r * r * 0.8)) + 5 * rib + ridges;
     };
     const film = (u: number, v: number): Tone => {
-      const cloudy = fbm(u * 9 + v * 2, v * 6 - u * 3 + k, 3);
-      const l = clamp(0.7 + (cloudy - 0.5) * 0.8 - 0.55 * clamp(1 - v * 5) - 0.55 * clamp(1 - u * 4.5) + v * 0.14) * k;
-      const rose = smooth(0.34, 0.95, u * 0.75 + v * 0.35 + (cloudy - 0.5) * 0.5) * 0.62;
-      const day = stir(stir(stir(ink("#4E6A22"), ink("#A9BE48"), smooth(0, 0.5, l)), ink("#F0F2A6"), smooth(0.4, 1, l)), stir(ink("#B0483E"), ink("#FFC2A0"), l), rose);
-      return [times(day, 1.08), stir(stir(ink("#14211A"), ink("#647A56"), smooth(0, 0.5, l)), stir(ink("#B4C496"), ink("#C9A794"), rose), smooth(0.45, 1, l))];
+      const [x, y] = on(u, v);
+      const e = 0.012;
+      const slope = (du: number, dv: number): [number, number, number] => { const [p0, p1] = [on(u - du, v - dv), on(u + du, v + dv)]; return [p1[0] - p0[0], p1[1] - p0[1], thick(Math.min(1, u + du), Math.min(1, v + dv)) - thick(Math.max(0, u - du), Math.max(0, v - dv))]; };
+      const [A, B] = [slope(e, 0), slope(0, e * 3)];
+      let n = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]];
+      const m = Math.hypot(n[0], n[1], n[2]) * (n[2] < 0 ? -1 : 1) || 1;
+      n = [n[0] / m, n[1] / m, n[2] / m];
+      // The sun is high on the right and a little behind: it rakes what stands up, and comes through what is thin.
+      const rake = clamp(0.46 + n[0] * 0.42 - n[1] * 0.5 + (n[2] - 1) * 0.2);
+      const r = out(x, y);
+      const body = clamp(smooth(1.28, 0.86, r) + 0.85 * Math.exp(-((v / lerp(0.24, 0.09, smooth(0.1, 0.5, u))) ** 2)) * (1 - 0.5 * u));
+      const cloudy = fbm(u * 8 + v * 2, v * 5 - u * 3 + k * 4, 3);
+      const rose = smooth(0.62, 1.12, u * 0.72 + v * 0.36 + (cloudy - 0.5) * 0.7);
+      const paper: Tone = [
+        stir(stir(stir(ink("#9DBB48"), ink("#DDE57C"), smooth(0.2, 0.75, cloudy + (v - 0.4) * 0.34)), ink("#F7F3B4"), smooth(0.4, 1.05, v + (cloudy - 0.5) * 0.4) * 0.7), stir(ink("#D9925E"), ink("#FAD79A"), cloudy), rose * 0.5),
+        stir(stir(stir(ink("#2C4135"), ink("#7F9671"), smooth(0.2, 0.75, cloudy + (v - 0.4) * 0.3)), ink("#C3D0AE"), smooth(0.4, 1.05, v + (cloudy - 0.5) * 0.4) * 0.6), stir(ink("#5E5448"), ink("#B7A688"), cloudy), rose * 0.4),
+      ];
+      const flesh: Tone = [
+        stir(stir(ink("#33501F"), ink("#7F9C3C"), smooth(0.12, 0.56, rake)), ink("#D9DF8C"), smooth(0.55, 0.95, rake)),
+        stir(stir(ink("#0C1A14"), ink("#3A5138"), smooth(0.12, 0.56, rake)), ink("#A9BC8C"), smooth(0.55, 0.95, rake)),
+      ];
+      const c = mixed(lit(paper, 0.84 + 0.34 * rake), flesh, body);
+      // And there is a light inside, which the shell lets through where it is thinnest, over the seed.
+      // The two turn into shade where they press together.
+      const near_ = k * (0.62 + 0.38 * smooth(0, 0.055, u));
+      const g = glow * Math.exp(-((r / 0.66) ** 2)) * (0.72 + 0.5 * cloudy);
+      return [times(fade(c[0], times(ink("#F6EE92"), 1.1), clamp(g * 0.78)), near_), times(fade(c[1], times(ink("#DDE69C"), 1.05), clamp(g * 0.74)), near_)];
     };
-    const [m, w] = [48, 16];
-    for (let i = 0; i < m; i++) for (let j = 0; j < w; j++) p.cell(on(i / m, j / w), on((i + 1) / m, j / w), on((i + 1) / m, (j + 1) / w), film((i + 0.5) / m, (j + 0.5) / w));
-    for (let i = 0; i < n; i++) {
-      const [u, v] = [rand() ** 0.9, rand()];
-      const du = rand.between(0.008, 0.03);
-      p.stroke(on(clamp(u - du), clamp(v - du * 2.4)), on(clamp(u + du * 0.8), clamp(v + du * 3)), rand.between(0.7, 2.6), hand(p, film(u, v), 0.04), { from: 0.4, to: 0.2, dry: 0.4, alpha: 0.75 });
+    const [m, w] = [96, 20];
+    // Close together over the nut, for that is what is passed closest.
+    const at = (i: number) => (i / m) ** 1.35;
+    for (let i = 0; i < m; i++) for (let j = 0; j < w; j++) p.cell(on(at(i), j / w), on(at(i + 1), j / w), on(at(i + 1), (j + 1) / w), film((at(i) + at(i + 1)) / 2, (j + 0.5) / w));
+    // The brush goes the way the veins go: along the nut, along the rib, and out across the paper.
+    const bend = (u: number, v: number, by: number): Pt => on(clamp(u + by * (0.5 - 0.18 * v)), clamp(v + by * 2.1 * smooth(0.16, 0.4, u) * (0.12 + v) + by * 0.1));
+    for (const [n, long, wide] of [[1500 * fine, 0.05, 2.3], [2600 * fine, 0.034, 1.1], [3000 * fine, 0.022, 0.5]] as const) for (let i = 0; i < n; i++) {
+      const [u, v] = [rand() ** 1.5, rand()];
+      const by = long * rand.between(0.5, 1.4) * (0.5 + u);
+      p.curve(bend(u, v, -by), on(u, v), bend(u, v, by), wide * rand.between(0.6, 1.3) * Math.min(1, 0.25 + 14 * Math.min(v, 1 - v)), hand(p, film(u, v), 0.045, 0.03), { from: 0.35, to: 0.12, dry: 0.4, streak: 0.4, alpha: 0.8 });
     }
-    // The veins leave the stout edge close together, run along it, and bend away across the film, parting as they go.
-    const sap = (l: number): Tone => [stir(ink("#5E7424"), ink("#B9C65C"), l), stir(ink("#17241A"), ink("#6E8060"), l)];
+    // Veins: many, close, leaving the stout edge at a slant and forking before they reach the other.
+    const sap = (l: number): Tone => [times(stir(ink("#6E8432"), ink("#C9CF78"), l), k), times(stir(ink("#1D2E22"), ink("#8A9C76"), l), k)];
     const vein = (u0: number, v0: number, u1: number, v1: number, wide: number, order: number): void => {
-      const at = (t: number): Pt => on(clamp(lerp(u0, u1, t ** 0.8)), clamp(lerp(v0, v1, t ** 1.7)));
-      const pts = Array.from({ length: 10 }, (_, i) => at(i / 9));
-      p.line(pts, (t) => wide * (1 - t * 0.7), sap(order * 0.2 + rand() * 0.25), { brush: "line", alpha: 0.8, from: 1, to: 0.3 });
-      p.line(pts.map(([x, y]): Pt => [x + wide * 0.6, y - wide * 0.5]), wide * 0.4, [times(ink("#FFFBD0"), 1.12), ink("#C9D6AC")], { brush: "line", alpha: 0.42, from: 1, to: 0.2 });
+      const pts = Array.from({ length: 11 }, (_, i): Pt => { const t = i / 10; return on(lerp(u0, u1, t ** 0.86), lerp(v0, v1, t ** 1.6)); });
+      p.line(pts, (t) => wide * (1 - t * 0.72), sap(0.16 + rand() * 0.2), { brush: "line", alpha: 0.62, from: 1, to: 0.2 });
+      p.line(pts.map(([x, y]): Pt => [x + wide * 0.5, y - wide * 0.55]), wide * 0.36, [times(ink("#FFFBD6"), 1.1), ink("#C9D6AC")], { brush: "line", alpha: 0.36, from: 1, to: 0.2 });
       if (order > 1) return;
-      for (const t of [0.4, 0.62, 0.8]) {
-        const [u, v] = [lerp(u0, u1, t ** 0.8), lerp(v0, v1, t ** 1.7)];
-        vein(u, v, u + (u1 - u0) * 0.34 * (1.2 - t), Math.min(1, v + (1 - v) * rand.between(0.5, 1)), wide * 0.55, order + 1);
+      for (const t of order ? [0.6] : [0.42, 0.66, 0.84]) {
+        const [u, v] = [lerp(u0, u1, t ** 0.86), lerp(v0, v1, t ** 1.6)];
+        vein(u, v, u + (u1 - u0) * 0.4 * (1.25 - t), Math.min(0.985, v + (1 - v) * rand.between(0.55, 1)), wide * 0.6, order + 1);
       }
     };
-    for (let i = 0; i < 20; i++) {
-      const u = 0.02 + 0.86 * (i / 20);
-      vein(u, 0.04, Math.min(1, u + 0.3 * (1.15 - u) + 0.05), 1, 0.95 - 0.35 * u, 0);
+    for (let i = 0; i < 26; i++) {
+      const u = 0.29 + 0.62 * (i / 26) ** 0.95;
+      vein(u, 0.07, Math.min(0.995, u + 0.2 * (1.2 - u) + 0.05 + rand.normal() * 0.01), rand.between(0.93, 0.985), 1.05 - 0.5 * u, 0);
     }
-    const rib = (v: number, wide: number, c: Tone, alpha = 1): void => p.line(Array.from({ length: 26 }, (_, i) => on(i / 25, v)), (t) => wide * (1.15 - 0.8 * t), c, { alpha, dry: 0.12, streak: 0.5 });
-    rib(0.015, 7, sap(0.05));
-    rib(0.05, 2, sap(0.8), 0.9);
-    rib(-0.01, 1.5, [times(ink("#FBFFD0"), 1.15), ink("#C6D6A8")], 0.8);
-    p.line(Array.from({ length: 44 }, (_, i) => on(i / 43, 1)), 1.1, [times(ink("#FFF1DC"), 1.25), ink("#D6D8BC")], { dry: 0.2, alpha: 0.9 });
-    p.line(Array.from({ length: 9 }, (_, i) => on(1, i / 8)), 1.1, [times(ink("#FFE3CC"), 1.2), ink("#D6D8BC")], { dry: 0.2, alpha: 0.9 });
+    // Over the nut they are ridges, drawn together at the join and again where the wing begins.
+    for (let i = 0; i < 9; i++) {
+      const v = 0.1 + 0.8 * (i / 8);
+      const pts = Array.from({ length: 14 }, (_, n): Pt => { const t = n / 13; return on(0.015 + 0.3 * t, lerp(lerp(0.5, v, Math.sin(Math.min(1, t * 1.5 + 0.1) * 1.57)), 0.1 + v * 0.36, smooth(0.62, 1, t))); });
+      p.line(pts, (t) => 0.9 * Math.sin(clamp(t * 0.86 + 0.1) * 3.1), sap(0.05), { brush: "line", alpha: 0.5 });
+      p.line(pts.map(([x, y]): Pt => [x + 0.5, y - 0.6]), (t) => 0.5 * Math.sin(clamp(t * 0.86 + 0.1) * 3.1), [times(ink("#F4F2B4"), k), times(ink("#A8BA88"), k)], { brush: "line", alpha: 0.45 });
+    }
+    // The stout edge, one stroke from the join over the back of the nut to the tip; its light, and the dark below it.
+    const run = (v: number, u0 = 0, u1 = 1) => Array.from({ length: 48 }, (_, i) => on(lerp(u0, u1, i / 47), v));
+    p.line(run(0.045, 0.12), (t) => 5.4 * (1 - 0.8 * t) * smooth(0, 0.12, t), [times(ink("#7E9440"), k), times(ink("#2B3D2C"), k)], { alpha: 0.75, dry: 0.15, streak: 0.5, from: 0 });
+    p.line(run(0.1, 0.16), (t) => 1.7 * (1 - 0.7 * t) * smooth(0, 0.2, t), [times(ink("#4C6426"), k), times(ink("#101E16"), k)], { alpha: 0.5, dry: 0.3, from: 0 });
+    p.line(run(0.004), (t) => 1.4 * (1 - 0.5 * t) * smooth(0, 0.07, t), [times(ink("#F6F6C0"), 1.04 * k), times(ink("#C6D6A8"), k)], { dry: 0.35, alpha: 0.85, from: 0 });
+    // The thin one takes the light, all along; under the nut it is in its own shade.
+    p.line(run(0.996, 0.32), 1, [times(ink("#FFF6DC"), 1.2 * k), times(ink("#D6D8BC"), k)], { dry: 0.35, alpha: 0.85 });
+    p.line(run(0.985, 0.02, 0.32), (t) => 2 * Math.sin(clamp(t * 0.9 + 0.06) * 3.1), [times(ink("#36511F"), k), times(ink("#0B1712"), k)], { alpha: 0.7, dry: 0.2 });
   };
-  // The farther, turned a little from us, its nut half hidden.
-  wing(spline([[sx + 40, sy + 8], [sx + 66, sy + 52], [sx + 104, sy + 104], [sx + 150, sy + 146], [sx + 196, sy + 166]]), spline([[sx + 60, sy - 12], [sx + 94, sy + 14], [sx + 142, sy + 46], [sx + 190, sy + 86], [sx + 212, sy + 132], [sx + 204, sy + 164]]), 0.86, 900);
-  const far = (r: number, a: number): Pt => [sx + 45 + Math.cos(a) * r * 21.5, sy - 3 + Math.sin(a) * r * 18.6];
-  const husk = (r: number, a: number): Tone => {
-    const l = clamp(0.56 + Math.cos(a + 0.9) * r * 0.42 - 0.34 * smooth(0.66, 1, r) + (fbm(Math.cos(a) * r * 2.6 + 3, Math.sin(a) * r * 2.6, 3) - 0.5) * 0.4);
-    return [stir(stir(ink("#33481A"), ink("#7E9636"), smooth(0, 0.5, l)), ink("#D6DC7C"), smooth(0.46, 1, l)), stir(stir(ink("#0B140E"), ink("#33432A"), smooth(0, 0.5, l)), ink("#93A674"), smooth(0.5, 1, l))];
-  };
-  for (let i = 0; i < 10; i++) for (let j = 0; j < 40; j++) p.cell(far(1 - i / 10, (j / 40) * 6.2832), far(1 - i / 10, ((j + 1) / 40) * 6.2832), far(0.9 - i / 10, ((j + 1) / 40) * 6.2832), husk(0.95 - i / 10, ((j + 0.5) / 40) * 6.2832));
-  for (let i = 0; i < 1500; i++) {
-    const [a, r] = [rand() * 6.2832, 0.985 * Math.sqrt(rand())];
-    const da = rand.between(0.07, 0.22);
-    p.curve(far(r, a - da), far(r * 1.01, a), far(r * (1 + rand.normal() * 0.02), a + da), rand.between(0.4, 1.5), hand(p, husk(r, a), 0.05), { from: 0.4, to: 0.15, dry: 0.4 });
-  }
-  p.line(Array.from({ length: 24 }, (_, i) => far(0.985, lerp(-1.9, 0.9, i / 23))), (t) => 1.1 * Math.sin(clamp(t * 0.9 + 0.05) * 3.1), [times(ink("#FBFBD0"), 1.1), ink("#B9C896")], { alpha: 0.85, dry: 0.3 });
-  for (let i = 0; i < 170; i++) {
-    const a = lerp(-2.7, 1.5, rand());
-    p.curve(far(0.98, a), far(1.05, a + 0.02), far(rand.between(1.06, 1.15), a + rand.normal() * 0.07), 0.18, [times(ink("#FFFBD6"), 0.95), times(ink("#D6E2B4"), 0.7)], { brush: "line", alpha: 0.6, from: 1, to: 0.1 });
-  }
-  wing(spline([[sx + 6, sy + 20], [sx - 22, sy + 66], [sx - 66, sy + 122], [sx - 122, sy + 170], [sx - 180, sy + 196]]), spline([[sx - 22, sy - 6], [sx - 66, sy + 20], [sx - 124, sy + 50], [sx - 184, sy + 96], [sx - 212, sy + 152], [sx - 194, sy + 194]]), 1, 1700);
-  // The stalk, over the thread and down between the two.
   const stem = (l: number): Tone => [stir(ink("#6E3A34"), ink("#D88A70"), l), stir(ink("#141C16"), ink("#7D8468"), l)];
-  p.line([[sx + 40, sy - 92], [sx + 25, sy - 84], [sx + 20, sy - 58], [sx + 22, sy - 32], [sx + 24, sy - 12]], (t) => 3 + 2.4 * t, stem(0.3), { dry: 0.1 });
-  p.line([[sx + 41, sy - 93], [sx + 26.4, sy - 84.6], [sx + 21.6, sy - 58], [sx + 23.6, sy - 32]], 1, stem(1), { dry: 0.2, alpha: 0.9 });
+  // The stalk, over the thread and down to them, widening where it holds.
+  p.line([[sx + 40, sy - 92], [sx + 25, sy - 86], [sx + 19, sy - 62], [sx + 20, sy - 36], [sx + 22, sy - 10]], (t) => 2.8 + 1.6 * t + 5 * smooth(0.7, 0.95, t), stem(0.3), { dry: 0.1 });
+  p.line([[sx + 41, sy - 93], [sx + 26.4, sy - 86.8], [sx + 20.6, sy - 62], [sx + 21.6, sy - 36], [sx + 23.4, sy - 18]], 1, stem(1), { dry: 0.2, alpha: 0.9 });
   p.dab(sx + 42, sy - 92, 6, 5, -0.4, stem(0.5), { brush: "disc" });
-
-  // The nut, seen against the light: a shell one can nearly see through.
-  const at = (r: number, a: number): Pt => {
-    // It draws in towards the wing it bears, down to the left.
-    const pull = 1 + 0.16 * Math.max(0, Math.cos(a - 2.3)) ** 3;
-    return [sx + Math.cos(a) * r * 19.6 * pull, sy + Math.sin(a) * r * 16.8 * pull];
-  };
-  const shell = (r: number, a: number): Tone => {
-    const l = clamp(0.62 + 0.26 * Math.cos(a + 0.8) - 0.5 * smooth(0.8, 1.36, r) + (fbm(Math.cos(a) * 3 + 7, Math.sin(a) * 3 + r * 2, 3) - 0.5) * 0.5 + 0.3 * smooth(0.95, 0.7, r));
-    return [times(stir(stir(ink("#3C5218"), ink("#93AA38"), smooth(0, 0.45, l)), ink("#F4F2A0"), smooth(0.42, 1, l)), 1.06), stir(stir(ink("#0B150D"), ink("#435630"), smooth(0, 0.5, l)), ink("#CFDA92"), smooth(0.5, 1, l))];
-  };
-  const [rings, turns] = [20, 64];
-  const R = (i: number) => 1.4 * (1 - i / rings);
-  for (let i = 0; i < rings; i++) for (let j = 0; j < turns; j++) p.cell(at(R(i), (j / turns) * 6.2832), at(R(i), ((j + 1) / turns) * 6.2832), at(R(i + 1), ((j + 1) / turns) * 6.2832), shell((R(i) + R(i + 1)) / 2, ((j + 0.5) / turns) * 6.2832));
-  for (let i = 0; i < 4600; i++) {
-    const [r, a] = [1.39 - rand() ** 1.5 * 1.2, rand() * 6.2832];
-    const fine = rand() < 0.66;
-    const da = (fine ? 0.08 : 0.18) * rand.between(0.5, 1.2);
-    // Its fibres run from the stalk round to the foot.
-    p.curve(at(r, a - da), at(r * 1.004, a), at(r * (1 + rand.normal() * 0.02), a + da), fine ? rand.between(0.12, 0.46) : rand.between(0.7, 1.6), hand(p, lit(shell(r, a), rand.between(0.84, 1.18)), 0.05), { from: 0.4, to: 0.15, dry: 0.4 });
-  }
+  half({ stout: mirrored(STOUT), thin: mirrored(THIN), nut: [sx + 41, sy], k: 0.88, glow: 0.22, fine: 0.6 });
+  half({ stout: straight(STOUT), thin: straight(THIN), nut: SEED, k: 1, glow: 1, fine: 1.2 });
+  // Where they join: a seam, and at its foot what is left of the flower.
+  p.line([[sx + 22, sy - 17], [sx + 23.2, sy - 6], [sx + 22.6, sy + 6]], (t) => 1.3 * Math.sin(clamp(t * 0.9 + 0.06) * 3.1), [ink("#40571F"), ink("#0D1912")], { alpha: 0.6, dry: 0.3, from: 0.1, to: 0.1 });
+  for (const s of [-1, 1]) p.line([[sx + 22.4, sy + 4], [sx + 22.4 + s * 1.2, sy + 8], [sx + 22.6 + s * 3.2, sy + 10.4 + s * 0.8], [sx + 22.8 + s * 4.2, sy + 9.6 + s * 1.2]], (t) => 0.55 - 0.35 * t, [ink("#6B4A2C"), ink("#171A14")], { brush: "line", alpha: 0.85 });
   p.opening();
-  // Over it, only at its edge: the light on the shell's round, its shade, and hairs with the sun in them.
-  for (let i = 0; i < 520; i++) {
-    const a = rand() * 6.2832;
-    const r = rand.between(1.33, 1.41);
-    const l = rand.between(0.04, 0.17);
-    const c = clamp(0.5 + 0.5 * Math.cos(a + 0.8));
-    p.curve(at(r, a), at(r + l * 0.6, a + 0.02), at(r + l, a + rand.normal() * 0.07), 0.16, [times(ink("#FFFBD6"), 0.6 + c * 0.7), times(ink("#D6E2B4"), 0.35 + c * 0.7)], { brush: "line", alpha: 0.75, from: 1, to: 0.1 });
+  // Over the light, while it is still only a light: the ridges of the shell it comes through.
+  for (let i = 0; i < 7; i++) {
+    const v = (i / 6) * 2 - 1;
+    const across = (t: number): Pt => {
+      const [a, b] = [lerp(-23, 21, t), v * 12.5 * Math.sin(lerp(0.5, 2.6, t))];
+      return [sx - a * 0.72 - b * 0.69, sy + a * 0.69 - b * 0.72];
+    };
+    p.line(Array.from({ length: 12 }, (_, n) => across(n / 11)), (t) => 0.9 * Math.sin(clamp(t * 0.9 + 0.05) * 3.1), [ink("#B08A2E"), ink("#6E7A3E")], { brush: "line", skin: true, alpha: 0.42 });
   }
-  p.line(Array.from({ length: 30 }, (_, i) => at(1.38, lerp(-1.6, 1.2, i / 29))), (t) => 1.3 * Math.sin(clamp(t * 0.9 + 0.05) * 3.1), [times(ink("#FFFDD8"), 1.25), ink("#DDE8BE")], { alpha: 0.9, dry: 0.3 });
-  p.line(Array.from({ length: 24 }, (_, i) => at(1.39, lerp(2.7, 4.2, i / 23))), (t) => 1.3 * Math.sin(clamp(t * 0.9 + 0.05) * 3.1), [ink("#3A4E18"), ink("#0A120C")], { alpha: 0.8 });
   // Dew, left on the thread from the morning.
   for (const [t, r] of [[0.12, 2.6], [0.16, 1.5], [0.3, 2], [0.42, 3], [0.45, 1.6], [0.72, 2.2], [0.78, 3.2], [0.81, 1.6], [0.93, 2.3]] as const) {
     const [x, y] = line(t);

@@ -5,7 +5,7 @@
 
 import { Painter, type Painting, type Pt, type Touch } from "../paint/brush.ts";
 import { add, ink, run, stir, times, type Tone } from "../paint/colour.ts";
-import { branch, clamp, forest, fox, hand, hills, leaves, lerp, lit, mist, mixed, plus, smooth, through } from "../paint/kit.ts";
+import { blade, branch, clamp, forest, fox, hand, hills, leaves, lerp, lit, mist, mixed, plus, smooth, through } from "../paint/kit.ts";
 import { fbm, noise } from "../paint/noise.ts";
 import { through as spline } from "../paint/solid.ts";
 import type { World } from "./types.ts";
@@ -107,7 +107,15 @@ function paintField(p: Painter): void {
     const shade = 1 - under * 0.34;
     return { tone: through(haze(x), lit(mixed(own, lit(mirror, 0.92), pool * 0.86), shade), 0.1 + 0.9 * Math.exp(-(d - 1) * 0.17)), pool };
   };
-  for (let y = LEVEL + 6; y < 1720; y += Math.max(3, (y - LEVEL) * 0.05)) p.stroke([-900, y + 3], [2500, y + 3], Math.max(9, (y - LEVEL) * 0.2), wet(1500, y).tone, { brush: "flat", depth: Math.min(14, (FLOOR - LEVEL) / (y - LEVEL)) });
+  for (let y = LEVEL + 6; y < 1720; y += Math.max(3, (y - LEVEL) * 0.05)) {
+    const [depth, w] = [Math.min(14, (FLOOR - LEVEL) / (y - LEVEL)), Math.max(9, (y - LEVEL) * 0.2)];
+    p.stroke([-900, y + 3 + w * 0.2], [2500, y + 3 + w * 0.2], w, wet(1500, y).tone, { brush: "flat", depth });
+    // Its near edge is grass and water, not a line: it rises and falls, and no two lengths of it are one colour.
+    if (y > LEVEL + 40) for (let x = -900; x < 2500; x += w * 1.1) {
+      const rise = (k: number) => (noise(k / (w * 1.7), y * 0.37) - 0.5) * w * 0.9;
+      p.stroke([x - w * 0.3, y + 3 + rise(x)], [x + w * 1.5, y + 3 + rise(x + w * 1.8)], w * rand.between(0.7, 1.1), hand(p, wet(x + w * 0.6, y + rise(x)).tone, 0.03), { depth, from: 0.5, to: 0.4, dry: 0.15, streak: 0.3 }, rand.normal() * 0.05);
+    }
+  }
   for (const [fine, cover, long] of [[1.7, 1.6, 7], [0.95, 1.6, 7], [0.5, 1.1, 6]] as const) {
     let y = LEVEL + 7;
     while (y < 1600) {
@@ -210,9 +218,11 @@ function oldMaple(p: Painter): void {
   };
 
   // The trunk: ribs of bark that run down into the roots.
+  // Between the roots the ground comes up; each root goes down into it at its own place.
+  const root = (u: number) => 15 * (fbm(u * 6.4 + 3, 2, 2) - 0.36) + 7 * Math.sin(u * 23 + 1.2) * Math.sin(u * 3.14);
   const at = (u: number, v: number): Pt => {
     const [a, b] = [trunkLeft(1 - v), trunkRight(1 - v)];
-    return [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
+    return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) + root(u) * smooth(0.8, 1, v)];
   };
   const ribs = (u: number, v: number) => fbm(u * 9 + 0.4 * Math.sin(v * 7), v * 2.2, 3);
   const light = (u: number, v: number): number => {
@@ -252,9 +262,29 @@ function oldMaple(p: Painter): void {
   for (let i = 0; i < 520; i++) {
     const x = CX + rand.normal() * 330;
     const d = lerp(4.2, 1.7, rand());
+    // None on the trunk: those behind it are hidden by it.
+    if (d > FAR - 0.12 && Math.abs(x - CX) < 190) continue;
     const s = rand.between(12, 24) / d;
     const l = rand();
     p.dab(x, foot(d) + rand.normal() * 3, s, s * rand.between(0.3, 0.6), rand.normal() * 0.5, hand(p, through(haze(x), [stir(ink("#7A3A26"), ink("#E0A254"), l), stir(ink("#10100E"), ink("#56503F"), l)], 0.9), 0.1), { depth: d, brush: "leaf" });
+  }
+  // Where the trunk meets the ground: earth and old leaves drawn up against it, then grass.
+  const drawnUp = (u: number): Pt => at(u, 1);
+  for (let i = 0; i < 620; i++) {
+    const u = rand.between(-0.12, 1.12);
+    const [x, y] = drawnUp(clamp(u));
+    const out = (u < 0 ? u : u > 1 ? u - 1 : 0) * 560;
+    const yy = y + rand.between(-2, 13);
+    const l = rand();
+    const c: Tone = rand.chance(0.45) ? [stir(ink("#5B3A28"), ink("#B97A48"), l), stir(ink("#0C0E0C"), ink("#3B332A"), l)] : [stir(ink("#3D5143"), ink("#8A9A76"), l), stir(ink("#0A1412"), ink("#33463F"), l)];
+    p.dab(x + out + rand.normal() * 5, yy, rand.between(8, 34), rand.between(2, 5.4), rand.normal() * 0.16, hand(p, through(haze(x), c, 0.82), 0.06), { depth: FAR - 0.03, from: 0.25, to: 0.15, dry: 0.4, streak: 0.4 }, rand.normal() * 0.12);
+  }
+  for (let i = 0; i < 420; i++) {
+    const u = rand.between(-0.16, 1.16);
+    const [x, y] = drawnUp(clamp(u));
+    const out = (u < 0 ? u : u > 1 ? u - 1 : 0) * 560;
+    const l = rand();
+    blade(p, x + out + rand.normal() * 4, y + rand.between(4, 12), rand.between(8, 24), rand.between(-0.6, 0.6), rand.between(1.2, 2.6), hand(p, through(haze(x), [stir(ink("#4B6350"), ink("#B9BE92"), l), stir(ink("#0B1614"), ink("#486058"), l)], 0.84), 0.08), { depth: FAR - 0.04, sway: [0, 0.3] }, 0.6);
   }
   // It is dry just here.
   fox(p, CX - 192, BASE + 6, 84, (l) => through(haze(CX), [stir(ink("#4A2A24"), stir(ink("#B05E34"), ink("#F2BC86"), smooth(0.5, 1, l)), smooth(-0.3, 0.62, l)), stir(ink("#070C0D"), stir(ink("#33302B"), ink("#8FA094"), smooth(0.6, 1, l)), smooth(-0.2, 0.75, l))], 0.92), (l) => through(haze(CX), [stir(ink("#9AA3A3"), ink("#FBF6E6"), l), stir(ink("#1C2A2C"), ink("#93A8A2"), l)], 0.94), touch, 1, 0.06);

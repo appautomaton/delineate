@@ -98,10 +98,20 @@ const BY_CLOTH: Lighting = {
 export function paintRoom(): Painting {
   const p = new Painter(29);
   const { rand } = p;
+  // By day the cloth throws the sun back, warm, on all that stands round it; most on what looks down at it.
+  const back_ = (q: V3, n: V3, { colour, open = 1 }: Skin): RGB => {
+    const way: V3 = [-22 - q[0], TOP - q[1], 70 - q[2]];
+    const far = Math.hypot(...way) + 1e-6;
+    const facing_ = Math.max(0, (n[0] * way[0] + n[1] * way[1] + n[2] * way[2]) / far + 0.3) / 1.3;
+    const got = (1.7e5 * facing_ * Math.max(0, -way[1] / far)) / (far * far + 22500);
+    const k = (got / (1 + got * 0.95)) * open;
+    return [colour[0] * k, colour[1] * k * 0.74, colour[2] * k * 0.44];
+  };
   const shaded = (skin: (u: number, v: number, q: V3) => Skin, bump?: (u: number, v: number, q: V3, n: V3) => V3, day = DAY): Shade => (q, n, u, v) => {
     const s = skin(u, v, q);
     const m = bump ? bump(u, v, q, n) : n;
-    return hand(p, [light(q, m, s, day, BLOCKS, EYE.at, rand), light(q, m, s, NIGHT, GLOBE, EYE.at, rand)], 0.025);
+    const sun = light(q, m, s, day, BLOCKS, EYE.at, rand);
+    return hand(p, [day === DAY ? add(sun, back_(q, m, s)) : sun, light(q, m, s, NIGHT, GLOBE, EYE.at, rand)], 0.025);
   };
   const flat = (a: V3, b: V3, c: V3) => (u: number, v: number): V3 => sum(sum(a, [b[0] - a[0], b[1] - a[1], b[2] - a[2]], u), [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v);
   const quad = (a: V3, b: V3, c: V3, d: V3): Quad => [EYE.see(a), EYE.see(b), EYE.see(c), EYE.see(d)];
@@ -130,13 +140,14 @@ export function paintRoom(): Painting {
   }
 
   // ---- The walls, and a dark behind everything low.
+  EYE.upright(120);
   for (let y = 480; y < 1500; y += 60) p.stroke([-700, y], [2300, y], 70, [ink("#3A352C"), ink("#0C0906")], { brush: "flat", depth: 3 });
   const { x0, x1, y0, y1 } = PANE;
   const open = (q: V3, m = 0) => q[0] > x0 - m && q[0] < x1 + m && q[1] > y0 - m && q[1] < y1 + m;
   const plaster = (_u: number, _v: number, q: V3): Skin => {
     const low = q[1] < 95.8;
     const n = fbm(q[0] / 26 + 4, q[1] / 22 + q[2] / 30, 3);
-    const c = low ? stir(ink("#66776C"), ink("#8B9A86"), n) : stir(ink("#A79A98"), ink("#D3C6BE"), n);
+    const c = low ? stir(ink("#66776C"), ink("#8B9A86"), n) : stir(ink("#B09E8E"), ink("#DCCCB6"), n);
     // Corners gather shade.
     const corner = smooth(0, 60, 205 - Math.abs(q[0] - 8)) * 0.18 + 0.82;
     return { colour: c, open: corner * smooth(-40, 120, q[1]) };
@@ -144,8 +155,10 @@ export function paintRoom(): Painting {
   const wall = shaded(plaster);
   const back = flat([-196, 250, WALL], [212, 250, WALL], [-196, 0, WALL]);
   const clear = (_u: number, _v: number, q: V3) => (open(q, 2) || Math.abs(q[1] - 95.8) < 6 ? 0 : 1);
+  // The corners first, so that nothing shows where two walls meet.
+  for (const x of [-196, 212]) for (let y = 300; y > -20; y -= 5) p.stroke(EYE.see([x - 14, y, WALL]), EYE.see([x + 14, y, WALL]), 24, wall([x - Math.sign(x) * 6, y, WALL], [0, 0, -1], 0, 0), { brush: "flat", depth: EYE.depth([0, 0, WALL]) });
   // Four grounds round the window, then the brush.
-  for (const [a, b, c, d] of [[-196, 212, 300, y1], [-196, x0, y1, 95.8], [x1, 212, y1, 95.8], [-196, 212, 92.5, -20]] as const) {
+  for (const [a, b, c, d] of [[-196, 212, 300, y1], [-196, x0, y1, 95.8], [x1, 212, y1, 95.8], [-196, 212, 97, -20]] as const) {
     plane(p, quad([a, c, WALL], [b, c, WALL], [b, d, WALL], [a, d, WALL]), 14, 60, (u, v) => {
       const q: V3 = [lerp(a, b, u), lerp(c, d, v), WALL];
       return wall(q, [0, 0, -1], 0, 0);
@@ -159,8 +172,9 @@ export function paintRoom(): Painting {
   for (const s of [-1, 1] as const) {
     const x = s < 0 ? -196 : 212;
     const side = shaded((u, v, q) => ({ ...plaster(u, v, q), open: s < 0 ? 0.92 : 1.12 }));
-    wrap(p, EYE, (u, v) => [x, lerp(300, -20, v), lerp(40, WALL, u)], (q, _n, u, v) => side(q, [-s, 0, 0], u, v), [
-      { wide: 22, long: 80, cover: 1.4, touch: { streak: 0.25 }, where: (_u, _v, q) => (Math.abs(q[1] - 95.8) < 5 || q[2] > WALL - 9 ? 0 : 1) },
+    // Laid from the front to the corner, so that each piece keeps its depth at both its ends.
+    wrap(p, EYE, (u, v) => [x, lerp(300, -20, u), lerp(40, WALL, v)], (q, _n, u, v) => side(q, [-s, 0, 0], u, v), [
+      { wide: 22, long: 80, cover: 1.4, down: true, touch: { streak: 0.25 }, where: (_u, _v, q) => (Math.abs(q[1] - 95.8) < 5 || q[2] > WALL - 9 ? 0 : 1) },
     ], { both: true, ground: 2.6 });
   }
   // The rail along the panelling, and its uprights.
@@ -171,11 +185,9 @@ export function paintRoom(): Painting {
     const middle = (i: number) => between(a, b, (i + 0.5) / steps);
     const tones = smoothed(Array.from({ length: steps }, (_, i) => tone(middle(i), n, 0, 0)), 5);
     const seed = Math.floor(rand() * 256);
-    // What stands flat on a wall has one depth, or its pieces would part as the eye comes near.
-    const whole = a[2] === b[2] ? EYE.depth(between(a, b, 0.5)) : 0;
     for (let i = 0; i < steps; i++) {
       const m = middle(i);
-      p.stroke(EYE.see(between(a, b, Math.max(0, (i - 0.05) / steps))), EYE.see(between(a, b, Math.min(1, (i + 1.05) / steps))), wide * EYE.size(m), tones[i], { depth: whole || EYE.depth(m), from: 1, to: 1, dry: 0.05, streak: 0.4, joined: 3, seed, ...touch });
+      p.stroke(EYE.see(between(a, b, Math.max(0, (i - 0.05) / steps))), EYE.see(between(a, b, Math.min(1, (i + 1.05) / steps))), wide * EYE.size(m), tones[i], { depth: EYE.depth(m), from: 1, to: 1, dry: 0.05, streak: 0.4, joined: 3, seed, ...touch });
     }
   };
   for (let x = -180; x < 212; x += 24) {
@@ -197,8 +209,16 @@ export function paintRoom(): Painting {
     const o = a[0] === b[0] ? ([w * 0.42, 0, 0] as V3) : ([0, w * -0.42, 0] as V3);
     p.stroke(EYE.see(sum(a, o)), EYE.see(sum(b, o)), 2.4, rim, { depth: EYE.depth(a), from: 1, to: 1, dry: 0.3 });
   }
-  strip([x0 - 9, y0 - 2, WALL - 8], [x1 + 9, y0 - 2, WALL - 8], 5, [0, 1, 0], cream);
-  p.stroke(EYE.see([x0 - 6, y0 + 0.4, WALL - 8]), EYE.see([x1 + 6, y0 + 0.4, WALL - 8]), 3.4, [[1.7, 1.36, 0.9], [0.2, 0.33, 0.38]], { depth: EYE.depth([0, 92, WALL - 8]), dry: 0.4 });
+  // The sill, a board as deep as a hand: its top in the sun, its front in its own shade, and a dark under it.
+  {
+    const [a, b, front] = [x0 - 8, x1 + 8, WALL - 11];
+    const top = quad([a, y0, WALL], [b, y0, WALL], [b, y0, front], [a, y0, front]);
+    const face = quad([a, y0, front], [b, y0, front], [b, y0 - 3.4, front], [a, y0 - 3.4, front]);
+    const depth = EYE.depth([0, 0, front]);
+    p.stroke(EYE.see([a + 2, y0 - 5, WALL]), EYE.see([b - 1, y0 - 5, WALL]), 7, [ink("#27352F"), ink("#080B0B")], { depth, alpha: 0.6, from: 0.8, to: 0.8 });
+    plane(p, top, 4, 46, (u) => hand(p, [times(ink("#FFE3B0"), 0.8 + 0.5 * Math.sin(clamp(u) * 3.1)), [0.17, 0.27, 0.31]], 0.05), { depth, dry: 0.2, streak: 0.3 });
+    plane(p, face, 3, 40, (_u, v) => hand(p, [stir(ink("#C9B596"), ink("#8D8172"), v), [0.06, 0.066, 0.066]], 0.05), { depth, dry: 0.1, streak: 0.3 });
+  }
   // A curtain at each side, thin, holding the light.
   for (const s of [-1, 1] as const) {
     const edge = s < 0 ? x0 - 12 : x1 + 12;
@@ -239,6 +259,8 @@ export function paintRoom(): Painting {
     strip(f(-0.05, -0.09), f(-0.05, 1.09), 4, unit([-0.6, 0, -1]), gilt);
     strip(f(1.05, -0.09), f(1.05, 1.09), 4, unit([0.6, 0, -1]), gilt);
   }
+
+  EYE.upright();
 
   // ---- The chair, pushed back, a shawl over it.
   EYE.hold([13, 80, 158]);

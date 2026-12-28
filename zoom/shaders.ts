@@ -38,6 +38,7 @@ void main() {
   if ((aBrush.x & 15u) == ${BRUSH.cell}u) {
     float far = mix(1., aC.z, aC.z < 1. ? uWater.z : uView.y), left2 = far - 1. + e, u = float(gl_VertexID >> 1) / uBends;
     if (max(left, left2) < .012) return;
+    if (depth < .985) vAlpha *= smoothstep(.012, .02, max(left, left2));
     vec2 a = ((aAB.xy - uEye.xy) * depth - uEye.zw) / max(left, .012), b = ((aAB.zw - uEye.xy) * depth - uEye.zw) / max(left, .012);
     vec2 c = ((aC.xy - uEye.xy) * far - uEye.zw) / max(left2, .012), d = ((aAB.xy + aC.xy - aAB.zw - uEye.xy) * far - uEye.zw) / max(left2, .012);
     vec2 p = (gl_VertexID & 1) == 0 ? mix(a, b, u) : mix(d, c, u), mid = (a + b + c + d) * .25;
@@ -110,7 +111,8 @@ void main() {
   vec2 ab = b - a, bc = c - b, ac = c - a;
   float len = (length(ab) + length(bc) + length(ac)) * .5 * px;
   if (len + w < .8) return;
-  if (depth < .985) vAlpha *= smoothstep(7., 3., grow * e);            // what is passed fades as it goes by
+  // What is passed fades as it goes by, and is gone before it is behind the eye.
+  if (depth < .985) vAlpha *= smoothstep(7., 3., grow * e) * smoothstep(.012, .02, left);
   if (brush == ${BRUSH.air}) vAlpha *= smoothstep(9., 2.2, grow);       // mist parts as the eye comes to it
   if (vAlpha < .003) return;
 

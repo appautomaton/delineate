@@ -4,7 +4,7 @@
 import type { Painter, Pt } from "../paint/brush.ts";
 import { ink, stir, times, under, type RGB, type Tone } from "../paint/colour.ts";
 import { blade, branch, clamp, hand, leaves, lerp, lit, mist, mixed, on, plane, plus, smooth, type Air, type Quad } from "../paint/kit.ts";
-import { fbm } from "../paint/noise.ts";
+import { fbm, rng } from "../paint/noise.ts";
 
 /** The open window: its middle, and half its size. */
 export const WINDOW = { at: [1012, 516] as Pt, half: [21, 17] as Pt } as const;
@@ -42,7 +42,14 @@ export function cottage(p: Painter, haze: Air, shore: number): void {
   const bank = (x: number) => shore - 3 - 7 * Math.exp(-(((x - cx - 40) / 120) ** 4)) - 1.4 * Math.sin(x / 9);
   for (let x = cx - 180; x < cx + 270; x += 6) {
     const d = smooth(cx - 180, cx - 130, x) * smooth(cx + 270, cx + 200, x);
-    p.stroke([x, bank(x) + 1], [x, shore + 3], 7, [ink("#3E6668"), ink("#0B1A1F")], { brush: "flat", alpha: d });
+    p.stroke([x, bank(x) + 1], [x, shore + 26], 7, [ink("#3E6668"), ink("#0B1A1F")], { brush: "flat", alpha: d });
+  }
+  // It goes on down under the water, for the eye comes close enough to look over the edge of the ground before it.
+  const chance = rng(61);
+  for (let i = 0; i < 700; i++) {
+    const [x, y] = [chance.between(cx - 175, cx + 270), shore + 26 * chance()];
+    const k = clamp(fbm(x / 14, y / 5) * 1.6 - 0.55 + chance.normal() * 0.08);
+    p.dab(x, y, chance.between(5, 13), chance.between(1.4, 3), chance.normal() * 0.2, [stir(ink("#2B4F50"), ink("#93ABA4"), k), stir(ink("#061015"), ink("#1A3438"), k)], { alpha: smooth(cx - 175, cx - 120, x) * smooth(cx + 270, cx + 190, x), seed: i & 255 });
   }
   for (let i = 0; i < 900; i++) {
     const x = rand.between(cx - 175, cx + 270);
@@ -397,7 +404,7 @@ function window_(p: Painter, glow: (c: Tone, x: number, y: number, k?: number) =
       p.dab(...on(leaf, u, v), rand.between(1.5, 4), rand.between(0.8, 2), rand.normal() * 0.3, hand(p, [ink("#4B666A"), ink("#081820")], 0.06), { alpha: 0.5 });
     }
     for (const [u, w, k] of [[0.3, 3.4, 0.4], [0.52, 1.5, 0.3], [0.78, 2.4, 0.34]] as const) {
-      p.stroke(on(leaf, u + 0.16, 0.05), on(leaf, clamp(u - 0.2), 0.95), w, glass(u, 0, 0.4), { brush: "wash", alpha: k, streak: 0.2, from: 1, to: 1 });
+      p.stroke(on(leaf, u + 0.16, 0.05), on(leaf, clamp(u - 0.2), 0.95), w * 1.3, glass(u, 0, 0.32), { brush: "dry", alpha: k * 0.8, dry: 0.7, streak: 0.6, from: 0.3, to: 0.1 });
     }
     for (const u of [0.06, 0.94]) bar(on(leaf, u, 0), on(leaf, u, 1), 1.7, s < 0 ? 1 : 0.84, 0.35);
     for (const v of [0.03, 0.35, 0.66, 0.97]) bar(on(leaf, 0, v), on(leaf, 1, v), v === 0.35 || v === 0.66 ? 0.8 : 1.6, s < 0 ? 1 : 0.84, 0.35);

@@ -22,7 +22,7 @@ serves it at http://localhost:5420/.
 - **`worlds/`**: one file for each world: what it says about itself (`World`) and the function that paints it.
   `cottage.ts` is the lake's house. `worker.ts` paints them off the page's thread.
 - **`camera.ts`**: the fall. Within a world every stroke has a depth, so near things pass and far ones wait; between
-  worlds the scale runs on without a break.
+  worlds the scale runs on without a break. What is passed has faded before it is behind the eye, so nothing goes out.
 - **`stage.ts`**, **`shaders.ts`**: the one WebGL2 context. Three worlds are in sight at once: the one the eye is in, the
   next, and the one inside that. Each is drawn to its own target, farthest in first, and laid in the opening of the one
   before. A stroke gets its bristles in the shader, so it is as crisp near as far. The last pass brings it to paper.
@@ -50,9 +50,9 @@ serves it at http://localhost:5420/.
 
 ## What it costs
 
-Measured on an M5 Max in Chrome. A frame takes 1.1 to 4.1 ms of GPU and CPU together. The first picture is there 0.4 s
+Measured on an M5 Max in Chrome. A frame takes 1.1 to 5.2 ms of GPU and CPU together. The first picture is there 0.4 s
 after the page is asked for, and the room, the slowest to paint, 1.7 s later. Targets take 33 MB at 1440x900 and 61 MB at
-2400x1000; strokes take 7 to 10 MB a world, with four or five worlds held.
+2400x1000; strokes take 8 to 11 MB a world, with four or five worlds held.
 
 ## Checking
 

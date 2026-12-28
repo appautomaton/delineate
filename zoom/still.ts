@@ -37,12 +37,13 @@ function painted(ids: readonly string[]): Promise<Map<string, Painting>> {
   }));
 }
 
-type Look = { c: CanvasRenderingContext2D; night: boolean; at: (x: number, y: number) => readonly [number, number]; k: number };
+type Look = { c: CanvasRenderingContext2D; night: boolean; at: (x: number, y: number) => readonly [number, number]; k: number; /** The sun, or the moon, where there is water under it. */ sun?: readonly [number, number] };
 
-function draw({ data, parts }: Painting, { c, night, at, k }: Look, opening: () => void): void {
+function draw({ data, parts }: Painting, { c, night, at, k, sun }: Look, opening: () => void): void {
   const [F, H, B] = [new Float32Array(data), new Uint16Array(data), new Uint8Array(data)];
   let above: ImageData | null = null;
   let edge = 0;
+  let shore = 0;
   const { width, height } = c.canvas;
   c.lineJoin = "round";
   for (const part of parts) {
@@ -52,15 +53,25 @@ function draw({ data, parts }: Painting, { c, night, at, k }: Look, opening: () 
     }
     if (part.kind === "mirror") {
       edge = at(0, part.at)[1];
+      shore = part.at;
       above = c.getImageData(0, 0, width, Math.max(1, Math.min(height, Math.round(edge))));
       continue;
     }
     for (let i = part.first; i < part.first + part.count; i++) {
       const [f, h, b] = [(i * STRIDE) / 4, (i * STRIDE) / 2 + 16, i * STRIDE + 48];
       const brush = B[b] & 15;
-      const alpha = Math.min(1, float(H[h + (night ? 7 : 3)]));
+      let alpha = Math.min(1, float(H[h + (night ? 7 : 3)]));
+      let [x0, x1, x2] = [F[f], F[f + 2], F[f + 4]];
+      if (brush === BRUSH.glint && sun) {
+        // A fleck keeps only how far out in the light's path it lies, a hundred to its edge: the path is under the light.
+        const [half, y] = [Math.abs(x2 - x0) / 2, F[f + 3]];
+        const [down, foot, out] = [Math.max(0, y - shore), shore - sun[1], (x0 + x2) / 200];
+        alpha *= Math.exp(-out * out * 1.6) * (0.3 + 0.7 * Math.exp(-(((down - foot) / (70 + foot * 0.7)) ** 2))) * 0.8;
+        x1 = sun[0] + out * (13 + down * 0.13);
+        [x0, x2] = [x1 - half, x1 + half];
+      }
       if (alpha < 0.02) continue;
-      const [[ax, ay], [bx, by], [cx, cy]] = [at(F[f], F[f + 1]), at(F[f + 2], F[f + 3]), at(F[f + 4], F[f + 5])];
+      const [[ax, ay], [bx, by], [cx, cy]] = [at(x0, F[f + 1]), at(x1, F[f + 3]), at(x2, F[f + 5])];
       const wide = F[f + 6] * k;
       const reach = brush === BRUSH.cell ? 40 : wide;
       if (Math.max(ax, bx, cx) + reach < 0 || Math.min(ax, bx, cx) - reach > width || Math.max(ay, by, cy) + reach < 0 || Math.min(ay, by, cy) - reach > height) continue;
@@ -155,7 +166,7 @@ export async function paintStill(canvas: HTMLCanvasElement, night: boolean): Pro
   c.fillStyle = `rgb(${ground})`;
   c.fillRect(0, 0, w, h);
   const { at: [ox, oy], half: [ow, oh] } = world.opening;
-  draw(got.get(world.id)!, { c, night, k, at: (x, y) => [w / 2 + (x - hx) * k, h / 2 + (y - hy) * k] }, () => {
+  draw(got.get(world.id)!, { c, night, k, sun: world.lights?.[night ? 1 : 0], at: (x, y) => [w / 2 + (x - hx) * k, h / 2 + (y - hy) * k] }, () => {
     const inner = k / world.scale;
     const [x, y] = [w / 2 + (ox - hx) * k, h / 2 + (oy - hy) * k];
     c.save();
