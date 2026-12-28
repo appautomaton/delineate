@@ -36,7 +36,11 @@ export function rings(cover: { w: number; h: number; cover: Uint8Array }) {
       const px = x * unit, py = y * unit, out = Math.min(1, d / 46);
       if (d <= 0) { const deep = Math.min(1, -d / 12); field[i] = Math.min(-0.001, d - deep * (7 * fbm(px / 30, py / 30 + 4, 3) + 1.6 * (noise(px / 7, py / 7 + 50) - 0.5))); continue; }
       const base = d + (soft[i] - d) * Math.min(1, d / 30);
-      field[i] = Math.max(0.001, base + out * (62 * fbm(px / 210 + 3, py / 210, 3) + 15 * fbm(px / 46, py / 46 + 9, 3)) + Math.min(1, d / 8) * 2.4 * (noise(px / 9, py / 9) - 0.5));
+      // Into the corners, and at the sides between the name and the pebble, the stone climbs faster, so that its bands run
+      // off the page there and never close to a blot.
+      const corner = Math.max(0, Math.hypot(px / 400 - 1, py / 500 - 1) - 1.1) / 0.314;
+      const side = Math.max(0, Math.abs(px / 400 - 1) - 0.62) / 0.38 * Math.exp(-(((py - 752) / 92) ** 2));
+      field[i] = Math.max(0.001, base + 52 * corner ** 1.6 + 54 * side ** 1.6 + out * (62 * fbm(px / 210 + 3, py / 210, 3) + 15 * fbm(px / 46, py / 46 + 9, 3)) + Math.min(1, d / 8) * 2.4 * (noise(px / 9, py / 9) - 0.5));
     }
   }
 

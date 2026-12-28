@@ -54,6 +54,16 @@ export function texture(gl: GL, kind: Kind, w: number, h: number, data: ArrayBuf
   return made;
 }
 
+/** A drawing made on a 2D canvas, to be seen at its own size or smaller. */
+export function picture(gl: GL, drawn: HTMLCanvasElement): WebGLTexture {
+  const made = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, made);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, drawn);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  return made;
+}
+
 export function bind(gl: GL, unit: number, made: WebGLTexture, at: WebGLUniformLocation | null | undefined): void {
   gl.activeTexture(gl.TEXTURE0 + unit);
   gl.bindTexture(gl.TEXTURE_2D, made);

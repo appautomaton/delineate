@@ -48,6 +48,8 @@ to find. Both are owed. A strong shape with nothing inside it fails, and so does
 - Letters lost in their own texture. Hold the edge with the strongest contrast on the poster, everywhere along it.
 - A grid showing through: value noise under low light, too few points under a wave, half floats under fine bands.
 - Edges cut by a threshold. Widen every edge by the size of a pixel, and let marks shrink to nothing instead of ending.
+- A second picture nobody drew: shadows, gaps and overlaps that add up to a face or an animal. Squint at the darks alone,
+  in every state the hand can bring.
 - Something that nearly stops. Give a spring a distance below which it has arrived, or the page draws for ever.
 - A drawing that starts from nothing on arrival. The reader sees it blank; begin from rest and disturb it.
 

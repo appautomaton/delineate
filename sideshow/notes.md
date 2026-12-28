@@ -11,7 +11,7 @@ company's name is made of the thing it looks after, and that a hand passed over 
 | Not Yet | insurance for what has still to happen | a tray of eggs from ten layers, each stamped with what it covers; one has hatched | rolls them |
 | The Old Bank | deposits only | agate laid down band by band round its name | passes time: the bands move out |
 | The Office of North | keeps up with north | iron filings round an N | moves north, and the filings turn to it in a wave |
-| Slow Freight | carriage by dune | sand from straight above, the name heaped in it, parcels riding a crest | is the sun: morning at the left, evening at the right |
+| Slow Freight | carriage by dune | sand from straight above, the name heaped in it, and a file of tied parcels crossing a dune's back | is the sun: morning at the left, evening at the right |
 
 On a wide screen the bill stands beside the reel: every name in its own face, all to one measure, as a playbill sets
 them. It is the index. On a narrow one it closes the reel. The room takes its two colours from the poster in view.
@@ -25,7 +25,8 @@ them. It is the index. On a narrow one it closes the reel. The room takes its tw
   is drawn on the context and copied over, and only while it moves.
 - `works/<name>.ts`: a poster's shaders, its movement (`step`) and its picture (`draw`), and its `Act`, the movement it
   makes by itself. `works/<name>.make.ts`: what takes long to work out, run once on the maker's thread (`maker.ts`).
-- `works/engine.ts`: Totality's engine, drawn once in flat inks on a 2D canvas.
+- `works/engine.ts`: Totality's engine, drawn once in flat inks on a 2D canvas. `works/parcels.ts`: Slow Freight's parcels,
+  drawn the same way, each with its relief beside it for the sun to light.
 - `work.ts`: what a work is, and the spring. `gl.ts`: the little of WebGL2 they share. `letters.ts`: words as masks.
 - `build.ts` compiles it. `stills.ts` takes a still of each poster from the built page and lays it under its canvas; the
   site's build runs it, `npm run sideshow:build` does not, since it needs Chrome.
@@ -67,6 +68,13 @@ them. It is the index. On a narrow one it closes the reel. The room takes its tw
   letters are measured at twice the detail. A crest walked in long straight steps left streaks down its side.
 - **Look with the hand left where it falls.** Most rest in the middle of a page. There the sun first stood overhead, and
   put out every shadow and the company's name with them. Now it goes over as a winter sun does, and stays low.
+- **A shadow draws a thing of its own.** The parcels first rode a dune's crest, and their shadows hung from its dark side
+  like legs: the page was an animal, and could not be seen as anything else. A shadow is now judged as a shape, at every
+  hour. The crests run from edge to edge, and the parcels lie out on the lit sand, where what they throw is short.
+- **Let the line carry the tone.** Sand shaded smoothly looked airbrushed beside its own ripples. Each ink now has an edge,
+  and one gives way to the next along the ripples, line by line, as an engraver would do it.
+- **An outermost point closes every band.** The Old Bank's bands grow from the letters, so the corners and sides are where
+  they end, and a shallow peak there left a white blot. The stone climbs faster towards them, and the bands run off.
 - **A mark on a marked thing needs ground of its own.** The stamps were lost among the eggs' blots until a line of bare
   shell was kept round each word, and each kind of shell was given an ink that shows on it.
 - **Light for dark.** Letters of one colour were lost on the striped silk. Pale where the stripe is dark and dark where it
@@ -78,7 +86,7 @@ them. It is the index. On a narrow one it closes the reel. The room takes its tw
 
 - Chrome at 1440x900, 390x844 and 2400x1200, every poster at rest and moving; then keys, wheel, touch, the bill, the reel
   playing, less motion asked for, no WebGL2, and a lost context.
-- In December 2026, on an M5 Max at 1440x900x2: 60 fps on every poster under a moving hand, no frame over 24 ms, no task
+- In December 2026, on an M5 Max at 1440x900x2: 60 fps on every poster under a moving hand, no frame over 25 ms, no task
   over 50 ms from loading on, and no frame asked for at rest.
 
 ## Not yet done
