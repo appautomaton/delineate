@@ -11,7 +11,7 @@ import { serve } from "../tools/serve.ts";
 
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 const OUT = join(tmpdir(), "d3lin3at3-cut");
-const IGNORED = /^(dist|make)(\/|$)/;
+const IGNORED = /^dist(\/|$)/;
 
 const build = () => execFileSync(process.execPath, [join(HERE, "build.ts"), OUT], { stdio: "inherit" });
 

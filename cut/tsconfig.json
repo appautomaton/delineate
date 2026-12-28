@@ -7,7 +7,6 @@
   },
   "include": [
     "main.ts",
-    "embed.ts",
-    "film/unpack.ts"
+    "embed.ts"
   ]
 }

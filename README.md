@@ -21,7 +21,7 @@ a 3. On the project's page the 3s turn over as you scroll and show the e on thei
 
 | | What it is | Code | Skill |
 |---|---|---|---|
-| **Cut** | A film of twenty seconds that is drawn while it plays: one cloth in the dark, its threads the lines of the engraving. The kick of its score strikes it, a hand comes up behind it, it falls still over a sleeping face, and one red thread leads through it all. | [`cut/`](cut) | [kinetic-cut](.agents/skills/kinetic-cut) |
+| **Cut** | A film of twenty seconds that is drawn while it plays, in WebGL2, and cut to its own techno. Everyone can build a SaaS: one shining window becomes a street, a city, a galaxy of them, and all of it blurs into noise. One light is left. It opens a flower, goes through glass, fills the sky, and turns out to be an eye that follows you. | [`cut/`](cut) | [kinetic-cut](.agents/skills/kinetic-cut) |
 | **Garden** | Twelve gardens from around the world, drawn plant by plant in watercolour and ink. They grow in as you scroll, and four of them run through a whole year. | [`garden/`](garden) | [climate-garden](.agents/skills/climate-garden) |
 | **Footers** | The bottom of a web page drawn as a small world that rises as you arrive — worn directly as delineate's own footer across seven mediums, from crayon to gouache, silk, papercut, engraving, and cyanotype, by day and by night. | [`footers/`](footers) | |
 | **Portraits** | Illustrated portraits redrawn in vector as planes, each at its own depth. Pull them apart and they keep moving. | [`portraits/`](portraits) | [layered-svg](.agents/skills/layered-svg) |
@@ -67,8 +67,8 @@ here live in [`.agents/skills/`](.agents/skills), and `.claude/skills/` links to
 - **ui-moments** makes Moments: monochrome micro-interactions across five physical materials
   (mechanical, rubber, taut, viscous, fluid), driven by analytical springs, isolated metaballs, and
   clip-masked polarity inversion.
-- **kinetic-cut** makes Cut: a short film in engraved line, cut to its own score. Cloth is simulated beforehand and
-  packed small, lit by one lamp, and drawn thread by thread in WebGL2, with no effects.
+- **kinetic-cut** makes Cut: a short film drawn live in WebGL2 and cut to its own score, where light tells the story:
+  real glass, water, sand and an eye, lit in linear light and filmed with an open shutter, with no effects laid on top.
 - **optical-mesh** makes Mesh Gradient: four WebGL2 optical mesh studies in OKLab colour space —
   anisotropic frosted diffusion, laminar advected plumes, Cauchy and thin-film dispersive crystals,
   and backlit superellipse vessels with vertical/horizontal anamorphic blur.
@@ -111,7 +111,7 @@ npm run dev    # the Garden at http://localhost:5173, rebuilt whenever you save
 | `npm run rain` | Serves Rain at http://localhost:5360/, with `?rate=0` for the figure alone and `?mode=` for dark or light, and rebuilds when a source changes. |
 | `npm run glass` | Serves Glass at http://localhost:5370/, with `?shape=` to start as one shape, `?still` to hold it in the middle and `?picture` to open on a drawing, and rebuilds when a source changes. |
 | `npm run moments` | Serves Moments at http://localhost:5380/, with `?light=`, `?mode=play`, `?tile=<slug>` to inspect one control enlarged, and `?sound=on` for procedural tactile audio, rebuilding on save. |
-| `npm run cut` | Serves Cut at http://localhost:5390/, rebuilding on save. `?frame=346` stands on a frame; `?bare` leaves out the controls. `npm run cut:make` works out its cloth again. |
+| `npm run cut` | Serves Cut at http://localhost:5390/, rebuilding on save. `?frame=141` stands on a frame; `?bare` leaves out the controls. `node cut/look.ts whole out.webp 0-479/12` lays frames side by side. |
 | `npm run mesh` | Serves Mesh Gradient at http://localhost:5400/, with `?plate=veil\|plume\|prism\|lantern`, `?light=day\|night`, `?palette=0\|1\|2`, `?shape=0..5`, and `?still`, rebuilding on save. |
 | `npm run patch` | Serves Patch at http://localhost:5411/, with `?light=day\|night`, `?view=stitch\|split\|svg`, `?badge=2026..2031`, `?seed=`, and `?still=1`, rebuilding on save. |
 | `npm run zoom` | Serves Zoom at http://localhost:5420/, with `?at=0..6` for where to begin, in worlds, `?theme=day\|night`, and `?still` to begin at rest, rebuilding on save. |
@@ -125,7 +125,8 @@ npm run dev    # the Garden at http://localhost:5173, rebuilt whenever you save
 
 ## What is not in the repository
 
-Images and video stay out of git. The pictures the portraits are drawn from, and the region maps cut
+Images and video stay out of git, but for the twelve windows Cut's film is made of, which `cut/film/windows/bake.ts`
+bakes from their own HTML. The pictures the portraits are drawn from, and the region maps cut
 from them, are kept locally. A fresh clone can read every line of the portraits' code but cannot
 rebuild them, and `npm run site` needs a built portrait. Collage's sculpture scans and their renders
 are kept locally too; each motif in `collage/motifs.js` names where its scan is published, and
@@ -145,7 +146,7 @@ monoline/    the vase that keeps changing its flowers: pen, bottles, plants and 
 rain/        the figure in a rain of characters: bodies, umbrella, rain and palettes
 glass/       the solid of glass over the page: its shader, its stage and what lies under it
 moments/     twenty monochrome UI micro-interactions: physics kernel, five materials, sound, and stage
-cut/         the film: what draws and plays it, what works out its cloth, the packed cloth, and the score with its source
+cut/         the film: its scenes, the stage that films them, the player, twelve product windows, and the score with its source
 mesh/        Mesh Gradient: four WebGL2 optical mesh studies, OKLab palettes, bento grid, and landing card
 patch/       Patch: six homologous SVG-to-WebGL2 embroidered patches, specimen sheet, modal, and landing card
 zoom/        Zoom: six painted worlds, each inside the last, the brush they are painted with, the fall, and landing card

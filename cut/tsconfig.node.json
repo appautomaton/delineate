@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["build.ts", "dev.ts", "make/*.ts"]
+  "include": ["build.ts", "dev.ts", "look.ts", "film/windows/bake.ts"]
 }

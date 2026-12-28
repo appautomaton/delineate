@@ -1,0 +1,205 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Halyard: passages for small boats</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Libre+Caslon+Text:ital@0;1&display=block">
+<style>
+  :root { --deep: #063c42; --ink: #05292e; --cream: #fdf3dc; --route: #ff4a1c; --sand: #f3d58d; }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1600px; height: 900px; overflow: hidden; background: var(--deep); color: var(--ink); font: 500 13px/1.35 "Schibsted Grotesk"; }
+  canvas, svg.chart { position: absolute; inset: 0; width: 1600px; height: 900px; }
+  .slip { position: absolute; left: 32px; top: 32px; width: 324px; background: var(--cream); border-radius: 4px; box-shadow: 0 1px 0 #fff inset, 0 18px 40px -12px #02202699, 0 2px 5px #02202655; }
+  .slip header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px 13px; border-bottom: 1px solid #05292e22; }
+  .slip header b { font: 700 17px/1 "Schibsted Grotesk"; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; }
+  .slip header span { color: #05292e99; font-size: 12px; }
+  .to { padding: 18px 20px 16px; }
+  .to p { font-size: 12.5px; color: #05292eaa; }
+  .to h1 { font: italic 400 31px/1.08 "Libre Caslon Text"; letter-spacing: -.03em; margin: 3px 0 15px; }
+  .sum { display: flex; gap: 22px; }
+  .sum div { line-height: 1.2; font-size: 12px; color: #05292eaa; }
+  .sum strong { display: block; font-feature-settings: normal; font-size: 23px; font-weight: 600; letter-spacing: -.035em; color: var(--ink); }
+  .sum small { font-size: 13px; font-weight: 600; letter-spacing: 0; margin-left: 1px; }
+  .legs { border-top: 1px solid #05292e22; padding: 6px 0 8px; list-style: none; }
+  .legs li { display: grid; grid-template-columns: 46px 18px 1fr auto; align-items: center; padding: 6px 20px; }
+  .legs time { font-weight: 600; }
+  .legs i { width: 9px; height: 9px; border-radius: 50%; background: var(--cream); border: 2px solid var(--route); position: relative; }
+  .legs li:not(:last-child) i::after { content: ""; position: absolute; left: 1.5px; top: 8px; width: 2px; height: 23px; background: var(--route); }
+  .legs li.now i { background: var(--route); box-shadow: 0 0 0 4px #ff4a1c33; }
+  .legs li.now { background: #ff4a1c17; }
+  .legs span { color: #05292e8c; font-size: 12px; }
+  .tide { position: absolute; left: 0; right: 0; bottom: 0; height: 132px; background: #042d33; color: var(--cream); }
+  .tide svg { position: absolute; inset: 0; width: 1600px; height: 132px; }
+  .wind { position: absolute; right: 32px; top: 32px; width: 148px; height: 148px; }
+</style>
+<canvas id="sea" width="2560" height="1440"></canvas>
+<svg class="chart" id="chart" viewBox="0 0 1600 900"></svg>
+<section class="slip">
+  <header><b><svg width="17" height="19" viewBox="0 0 17 19"><path d="M7.4 0v13.6H0zM9.2 3.6 17 13.6H9.2z" fill="#ff4a1c"/><path d="M1 15.4h15l-2.4 3.4H3.6z" fill="#05292e"/></svg>Halyard</b><span>Petrel, 31 ft</span></header>
+  <div class="to"><p>Tonight, single-handed</p><h1>Skerrow to<br>Port Annic</h1>
+    <div class="sum"><div><strong id="hours"></strong>under way</div><div><strong id="miles"></strong>over the ground</div><div><strong>4</strong>tacks</div></div></div>
+  <ol class="legs" id="legs"></ol>
+</section>
+<svg class="wind" viewBox="-74 -74 148 148" id="wind"></svg>
+<section class="tide"><svg viewBox="0 0 1600 132" id="tide"></svg></section>
+<script type="module">
+import { add, contours, curve, fbm, seed, shade, straight } from "./kit.js";
+const [W, H, S] = [400, 225, 4], rnd = seed(4), CREAM = "#fdf3dc", ROUTE = "#ff4a1c", INK = "#05292e";
+// The sea floor in metres, under 0; land is over it. The islands stand where the picture needs them.
+const LAND = [[0.02, 0.96, 0.27, 0.26, 66], [0.25, 0.94, 0.12, 0.11, 44], [1.0, 0.06, 0.2, 0.3, 80], [0.8, -0.02, 0.17, 0.13, 58], [0.5, 0.4, 0.1, 0.14, 56], [0.56, 0.5, 0.06, 0.08, 34], [0.4, 0.2, 0.06, 0.075, 48], [0.71, 0.66, 0.085, 0.085, 52], [0.655, 0.74, 0.04, 0.06, 36], [0.345, 0.5, 0.036, 0.05, 37], [0.97, 0.66, 0.085, 0.15, 56], [0.62, 0.13, 0.035, 0.05, 40], [0.67, 0.2, 0.025, 0.03, 34], [0.78, 0.4, 0.035, 0.045, 42], [0.52, 0.82, 0.05, 0.045, 38], [0.45, 0.77, 0.022, 0.03, 30], [0.29, 0.02, 0.09, 0.08, 44], [0.86, 0.5, 0.02, 0.03, 32]];
+const floor = new Float32Array(W * H);
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  const u = x / W, v = y / H, wx = u + (fbm(u * 9, v * 5, 6, 11, 0.62) - 0.5) * 0.17, wy = v + (fbm(u * 9, v * 5, 6, 31, 0.62) - 0.5) * 0.28;
+  let z = -46 + (fbm(u * 8, v * 4.5, 7, 3, 0.55) - 0.5) * 62;
+  for (const [a, b, r, s, high] of LAND) z += high * 1.16 * Math.exp(-(((wx - a) / r) ** 2 + ((wy - b) / s) ** 2) * 1.1);
+  floor[y * W + x] = z;
+}
+shade(sea, `uniform sampler2D floor_;
+float f(vec2 p) { vec2 q = p * vec2(${W}., ${H}.) - .5, i = floor(q), a = q - i; a = a * a * (3. - 2. * a); return texture(floor_, (i + a + .5) / vec2(${W}., ${H}.)).r; }
+float soft(vec2 p) { vec2 e = 1. / vec2(${W}., ${H}.); float s = 0.; for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) s += texture(floor_, p + vec2(x, y) * e * .5).r * float((3 - abs(x)) * (3 - abs(y))); return s / 81.; }
+vec3 hex(int c) { return vec3(c >> 16 & 255, c >> 8 & 255, c & 255) / 255.; }
+void main() { vec2 p = at / size; float z = soft(p), w = max(fwidth(z), 1e-4); vec3 c = hex(0x05464b);
+#define OVER(level, tint) c = mix(c, hex(tint), clamp((z - (level)) / w + .5, 0., 1.));
+  OVER(-46., 0x075257) OVER(-34., 0x0a6264) OVER(-22., 0x177a78) OVER(-13., 0x3a9d92) OVER(-6., 0x7fc9b1) OVER(-2., 0xb7dda3)
+  vec2 e = vec2(1.6, 0) / size; vec2 g = vec2(soft(p + e.xy) - soft(p - e.xy), soft(p + e.yx) - soft(p - e.yx)) / w;
+  float hill = clamp(1. + dot(vec2(soft(p + vec2(5., 0) / size) - soft(p - vec2(5., 0) / size), soft(p + vec2(0, 5.) / size) - soft(p - vec2(0, 5.) / size)), vec2(-.045, -.05)), .8, 1.12);
+  vec3 land = mix(hex(0xf5d88f), hex(0xe9bd6a), smoothstep(6., 40., z)) * hill;
+  c = mix(c, land, clamp(z / w + .5, 0., 1.));
+  for (float k = 10.; k < 60.; k += 10.) c = mix(c, hex(0xb98234), .42 * clamp(1.1 - abs(z - k) / w, 0., 1.));
+  for (float k = -40.; k < -5.; k += 10.) c = mix(c, hex(0xc8f0e2), .16 * clamp(1. - abs(z - k) / w, 0., 1.));
+  c = mix(c, hex(0x5d3f12), .95 * clamp(1.5 - abs(z) / w, 0., 1.));
+  colour = vec4(c, 1.); }`.replaceAll("floor_", "deep"), { fields: { deep: { data: floor, w: W, h: H } } });
+
+// How fast she sails at each angle to the wind, and from that how far she can be by every hour. The wind is in the north-east, where
+// she is going, so she has to beat.
+const WIND = (52 * Math.PI) / 180, knots = (a) => { const d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 57.3; return d < 36 ? 0.35 : 6.4 * Math.min(1, ((d - 28) / 42) ** 0.5) * (d > 125 ? 1 - ((d - 125) / 55) * 0.3 : 1); };
+const start = [0.232 * W | 0, 0.735 * H | 0], end = [0.862 * W | 0, 0.268 * H | 0], NM = 0.118;
+const time = new Float64Array(W * H).fill(1e3);
+const steps = []; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const g = (a, b) => (b ? g(b, a % b) : a); if ((i || j) && g(Math.abs(i), Math.abs(j)) === 1) steps.push([i, j, Math.hypot(i, j) * NM / knots(Math.atan2(i, -j) - WIND)]); }
+// The streams: some water carries her and some holds her back, so the reach lines bend.
+const stream = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) stream[y * W + x] = Math.exp((fbm(x / 62, y / 62, 3, 77) - 0.5) * -2.1);
+const heap = []; const push = (t, k) => { let i = heap.push([t, k]) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; for (let i = 0; ;) { let m = i; for (const c of [2 * i + 1, 2 * i + 2]) if (c < heap.length && heap[c][0] < heap[m][0]) m = c; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+const wet = (x, y) => x >= 0 && y >= 0 && x < W && y < H && floor[y * W + x] < -5;
+time[start[1] * W + start[0]] = 0; push(0, start[1] * W + start[0]);
+while (heap.length) {
+  const [t, k] = pop(); if (t > time[k]) continue;
+  const x = k % W, y = (k / W) | 0;
+  for (const [i, j, c] of steps) {
+    if (!wet(x + i, y + j) || !wet(x + Math.round(i / 2), y + Math.round(j / 2)) || !wet(x + Math.round(i / 4), y + Math.round(j / 4)) || !wet(x + Math.round(i * 0.75), y + Math.round(j * 0.75))) continue;
+    const to = (y + j) * W + x + i;
+    const s = t + c * stream[to];
+    if (s < time[to]) { time[to] = s; push(s, to); }
+  }
+}
+const chart = document.getElementById("chart"), px = ([x, y]) => [(x + 0.5) * S, (y + 0.5) * S];
+const line = (d, set) => add(chart, "path", { d, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", ...set });
+// Meridians and parallels, two minutes apart.
+for (let x = 88; x < 1600; x += 236) line(`M${x} 0V768`, { stroke: "#d8fff3", "stroke-opacity": 0.13, "stroke-width": 0.8 });
+for (let y = 122; y < 768; y += 236) line(`M0 ${y}H1600`, { stroke: "#d8fff3", "stroke-opacity": 0.13, "stroke-width": 0.8 });
+// The reach, hour by hour.
+const reach = time.slice(); for (let k = 0; k < reach.length; k++) if (reach[k] > 900) reach[k] = NaN;
+const hoursAt = []; let total = time[end[1] * W + end[0]];
+for (let h = 1; h < total + 0.5; h++) for (const l of contours(reach, W, H, h)) {
+  for (const p of l.reduce((runs, q) => (q[0] === q[0] && q[1] === q[1] ? runs.at(-1).push(px(q)) : runs.push([]), runs), [[]])) {
+    if (p.length < 9) continue;
+    const some = p.map((q, k) => [0, 1].map((c) => { let sum = 0, n = 0; for (let j = Math.max(0, k - 5); j <= Math.min(p.length - 1, k + 5); j++) (sum += p[j][c]), n++; return sum / n; })).filter((_, k) => k % 3 === 0 || k === p.length - 1);
+    line(curve(some), { stroke: CREAM, "stroke-opacity": h % 3 ? 0.4 : 0.95, "stroke-width": h % 3 ? 0.9 : 1.7 });
+    if (h % 3 === 0) hoursAt.push([h, some]);
+  }
+}
+// The way there: a sailor's, who does not like to tack, and each leg as long as the water and the wind make it.
+const legs = [[370, 662], [706, 690], [724, 588], [984, 610], [1046, 166], [1378, 242]].map((p) => p.map((v) => v / S - 0.5)), times = [0];
+for (let k = 1; k < legs.length; k++) {
+  const [a, b] = [legs[k - 1], legs[k]], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  let slow = 0; for (let j = 0; j < 40; j++) slow += stream[Math.round(a[1] + ((b[1] - a[1]) * j) / 40) * W + Math.round(a[0] + ((b[0] - a[0]) * j) / 40)] / 40;
+  times.push(times[k - 1] + (slow * long * NM) / knots(Math.atan2(b[0] - a[0], a[1] - b[1]) - WIND));
+}
+total = times.at(-1);
+const track = legs.map(px), miles = legs.slice(1).reduce((n, p, k) => n + Math.hypot(p[0] - legs[k][0], p[1] - legs[k][1]) * NM, 0);
+// Names: water in italics and land upright, as charts have always had it. Lights with what they show.
+const shown = [];
+const name = (text, x, y, set = {}) => { shown.push([x, y, text.length * (set["font-size"] ? 11 : 6)]); add(chart, "text", { x, y, "font-family": "Libre Caslon Text", "font-style": "italic", "font-size": 18, fill: "#d6fff2", "text-anchor": "middle", "letter-spacing": "0.05em", ...set }, text); };
+const land = (text, x, y, set = {}) => { shown.push([x, y, text.length * 4.5]); add(chart, "text", { x, y, "font-family": "Schibsted Grotesk", "font-size": 12.5, "font-weight": 700, fill: "#4a3006", "text-anchor": "middle", ...set }, text); };
+const light = (x, y, text) => {
+  shown.push([x - 6, y - 4, 42], [x + 30, y + 12, 30]);
+  const arc = (a, b, r, tint) => { const q = [a, b].map((v) => [x + Math.sin((v * Math.PI) / 180) * r, y - Math.cos((v * Math.PI) / 180) * r]); line(`M${q[0]}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${q[1]}`, { stroke: tint, "stroke-width": 3, "stroke-linecap": "butt" }); };
+  arc(150, 215, 34, "#ff4a1c"); arc(217, 300, 34, "#ffe27a"); arc(302, 345, 34, "#4fe0a0");
+  add(chart, "path", { d: `M${x} ${y}c-7-9-7-15 0-22c7 7 7 13 0 22z`, fill: "#e0218a", transform: `rotate(35 ${x} ${y})` });
+  add(chart, "circle", { cx: x, cy: y, r: 2.4, fill: INK });
+  add(chart, "text", { x: x + 10, y: y + 15, "font-size": 11, "font-weight": 700, fill: "#fff", stroke: "#a3125f", "stroke-width": 3, "paint-order": "stroke" }, text);
+};
+land("Great Hen", 806, 372); land("Little Hen", 648, 166); land("Marrow", 1112, 628); land("Saint Orrin", 1536, 560); land("Annic", 1330, 62, { "font-size": 15 }); land("Skerrow", 176, 742, { "font-size": 15 });
+name("Hen Sound", 726, 256, { transform: "rotate(18 726 256)" }); name("Gannet Deep", 1180, 420, { "font-size": 23, "letter-spacing": "0.16em" }); name("The Marrow Race", 1345, 520, { transform: "rotate(-52 1345 520)" }); name("Skerrow Bay", 548, 520, { "font-size": 23, "letter-spacing": "0.16em" });
+const LEAVE = 21 + 40 / 60, clock = (h) => { const m = Math.round((LEAVE + h) * 60); return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+// The hours on the reach lines.
+const told = new Set();
+for (const [h, p] of hoursAt) {
+  if (told.has(h)) continue;
+  const k = p.findIndex(([x, y]) => x > 420 && y > 60 && y < 640 && !shown.some(([a, b, w]) => Math.hypot(a - x, b - y) < w + 40));
+  if (k < 4 || k > p.length - 5 || Math.hypot(p.at(-1)[0] - p[0][0], p.at(-1)[1] - p[0][1]) < 160) continue;
+  told.add(h); shown.push([...p[k], 30]);
+  const [a, b] = [p[k - 3], p[k + 3]], turn = Math.atan2(b[1] - a[1], b[0] - a[0]) * 57.2958;
+  add(chart, "text", { x: p[k][0], y: p[k][1] - 6, "font-size": 11.5, "font-weight": 600, fill: CREAM, "text-anchor": "middle", transform: `rotate(${Math.abs(turn) > 90 ? turn + 180 : turn} ${p[k]})` }, `${clock(h)}`);
+}
+light(956, 456, "Fl 5s"); light(722, 196, "Q"); light(1500, 232, "Iso 4s");
+// Soundings, as a chart prints them: metres, and the tenths a little lower.
+const taken = [];
+for (let n = 0; n < 5200; n++) {
+  const x = rnd() * W, y = rnd() * 192, z = -floor[(y | 0) * W + (x | 0)];
+  const off = Math.min(...track.slice(1).map((p, k) => { const [a, b] = [track[k], p], l = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((x * S - a[0]) * l[0] + (y * S - a[1]) * l[1]) / (l[0] ** 2 + l[1] ** 2))); return Math.hypot(a[0] + l[0] * t - x * S, a[1] + l[1] * t - 3 - y * S); }));
+  if (z < 0.6 || off < 15 || shown.some(([a, b, w]) => Math.abs(a - x * S) < w && Math.abs(b - 4 - y * S) < (w === 42 ? 40 : 15)) || taken.some(([a, b]) => Math.hypot(a - x, b - y) < 8.6)) continue;
+  taken.push([x, y]);
+  const t = add(chart, "text", { x: x * S, y: y * S, "font-size": 8.6, fill: z > 13 ? "#c9f3e6" : INK, "fill-opacity": z > 13 ? 0.5 : 0.62, "text-anchor": "middle" }, Math.floor(z));
+  if (z < 20) add(t, "tspan", { dy: 2.2, "font-size": 6.2 }, Math.floor((z % 1) * 10));
+}
+line(straight(track), { stroke: INK, "stroke-opacity": 0.35, "stroke-width": 9 });
+line(straight(track), { stroke: ROUTE, "stroke-width": 4.2 });
+for (const [x, y] of track.slice(1, -1)) add(chart, "circle", { cx: x, cy: y, r: 5, fill: CREAM, stroke: ROUTE, "stroke-width": 2.6 });
+hours.innerHTML = `${total | 0}<small>h</small> ${Math.round((total % 1) * 60)}<small>m</small>`;
+document.getElementById("miles").innerHTML = `${miles.toFixed(1)}<small>nm</small>`;
+
+// She is an hour and twenty minutes out.
+const SINCE = 1.37;
+let at = 1; while (times[at] < SINCE) at++;
+const part = (SINCE - times[at - 1]) / (times[at] - times[at - 1]), her = [0, 1].map((c) => track[at - 1][c] + (track[at][c] - track[at - 1][c]) * part);
+const heading = Math.atan2(track[at][0] - track[at - 1][0], track[at - 1][1] - track[at][1]);
+add(chart, "circle", { cx: her[0], cy: her[1], r: 25, fill: ROUTE, "fill-opacity": 0.22 });
+add(chart, "circle", { cx: her[0], cy: her[1], r: 15.5, fill: CREAM });
+add(chart, "path", { d: "M0-10C5-3 5 4 3.4 8.6H-3.4C-5 4-5-3 0-10Z", fill: ROUTE, transform: `translate(${her}) rotate(${heading * 57.2958})` });
+for (const [p, up] of [[track[0], 0], [track.at(-1), 1]]) { add(chart, "circle", { cx: p[0], cy: p[1], r: 8, fill: CREAM, stroke: ROUTE, "stroke-width": 3 }); if (up) add(chart, "circle", { cx: p[0], cy: p[1], r: 3, fill: ROUTE }); }
+
+const NAMES = ["Leave Skerrow", "Tack off the bank", "Tack in the bay", "Tack under Marrow", "Tack for Annic"];
+const course = (k) => Math.round(((Math.atan2(track[k + 1][0] - track[k][0], track[k][1] - track[k + 1][1]) * 57.2958) + 360) % 360);
+document.getElementById("legs").innerHTML = track.map((_, k) => k === track.length - 1
+  ? `<li><time>${clock(total)}</time><i></i>Port Annic<span>2 m at the bar</span></li>`
+  : `<li><time>${clock(times[k])}</time><i></i>${NAMES[k]}<span>${String(course(k)).padStart(3, "0")}°</span></li>${k === at - 1 ? `<li class="now"><time>${clock(SINCE)}</time><i></i>You are here<span>5.9 kn</span></li>` : ""}`).join("");
+
+// The wind: where it comes from, how hard, and the angles she cannot sail.
+const w = document.getElementById("wind");
+add(w, "circle", { r: 73, fill: "#042d33", "fill-opacity": 0.92 });
+for (let a = 0; a < 360; a += 10) add(w, "path", { d: `M0-66V${a % 30 ? -62 : -58}`, stroke: CREAM, "stroke-opacity": a % 90 ? 0.45 : 1, "stroke-width": 1.2, transform: `rotate(${a})` });
+const ray = (a, r) => [Math.sin(a) * r, -Math.cos(a) * r];
+add(w, "path", { d: `M0 0L${ray(WIND - 0.63, 55)}A55 55 0 0 1 ${ray(WIND + 0.63, 55)}Z`, fill: ROUTE, "fill-opacity": 0.95 });
+add(w, "path", { d: "M0-52V-31M0-31l-4.6-7M0-31l4.6-7", stroke: CREAM, "stroke-width": 2.2, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", transform: `rotate(${WIND * 57.2958})` });
+add(w, "text", { x: 0, y: 20, "text-anchor": "middle", "font-size": 34, "font-weight": 600, "letter-spacing": "-.05em", fill: CREAM, style: "font-feature-settings:normal" }, "14");
+add(w, "text", { x: 0, y: 36, "text-anchor": "middle", "font-size": 11, fill: CREAM, "fill-opacity": 0.75 }, "knots, NE");
+
+// The tide, over the hours of the passage, and when each gate is open.
+const t = document.getElementById("tide"), X = (h) => 32 + ((h + 1.2) / (total + 2.6)) * 1536, high = (h) => 2.9 + 2.15 * Math.sin(((h - 0.7) / 12.42) * Math.PI * 2) + 0.12 * Math.sin(h * 1.9), Y = (m) => 112 - m * 15.5;
+const wave = Array.from({ length: 121 }, (_, k) => { const h = -1.6 + ((total + 3.6) * k) / 120; return [X(h), Y(high(h))]; });
+add(t, "path", { d: `${curve(wave)}V132H0Z`, fill: "#0b6265" });
+for (const [a, b, text] of [[1.9, 3.35, "Hen Sound runs with you"], [total - 1.0, total + 0.7, "2 m over the bar"]]) {
+  const some = wave.filter(([x]) => x >= X(a) && x <= X(b));
+  add(t, "path", { d: `${curve(some)}V132H${some[0][0]}Z`, fill: "#7fd6b6" });
+  add(t, "text", { x: some[0][0] + 10, y: 121, "font-size": 11.5, "font-weight": 600, fill: INK }, text);
+}
+add(t, "path", { d: curve(wave), stroke: CREAM, "stroke-width": 1.6, fill: "none" });
+for (let h = Math.ceil(LEAVE - 1); h < LEAVE + total + 1.3; h++) {
+  const x = X(h - LEAVE);
+  add(t, "path", { d: `M${x} 0v7`, stroke: CREAM, "stroke-opacity": 0.6 });
+  add(t, "text", { x: x + 6, y: 15, "font-size": 11, fill: CREAM, "fill-opacity": 0.75 }, `${String(h % 24).padStart(2, "0")}:00`);
+}
+const now = X(SINCE);
+add(t, "path", { d: `M${now} 0V132`, stroke: ROUTE, "stroke-width": 2 });
+add(t, "circle", { cx: now, cy: Y(high(SINCE)), r: 5.5, fill: CREAM, stroke: ROUTE, "stroke-width": 3 });
+add(t, "text", { x: now + 12, y: Y(high(SINCE)) - 9, "font-size": 15, "font-weight": 600, fill: CREAM }, `${high(SINCE).toFixed(1)} m`);
+</script>

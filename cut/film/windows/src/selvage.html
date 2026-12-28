@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Selvage: weave it before you thread it</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=block">
+<style>
+  :root { --pink: #ff8ab8; --wine: #4a0626; --blue: #1433c8; }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1600px; height: 900px; overflow: hidden; background: var(--pink); color: var(--wine); font: 500 14px/1.35 "Bricolage Grotesque"; }
+  canvas, svg { position: absolute; inset: 0; width: 1600px; height: 900px; }
+  h1 { position: absolute; left: 40px; top: 28px; font: 800 86px/.8 "Bricolage Grotesque"; font-stretch: 75%; letter-spacing: -.045em; color: var(--blue); }
+  .say { position: absolute; left: 40px; top: 122px; width: 214px; font-size: 16px; line-height: 1.3; }
+  .yarn { position: absolute; left: 40px; top: 474px; width: 210px; list-style: none; padding: 0; }
+  .yarn li { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; height: 56px; }
+  .yarn span { font-weight: 700; font-size: 16px; letter-spacing: -.01em; } .yarn small { font: 500 14px "Bricolage Grotesque"; }
+  .yarn svg { position: static; width: 40px; height: 50px; }
+  .foot { position: absolute; left: 40px; bottom: 32px; font-size: 14px; }
+</style>
+<canvas id="c" width="2560" height="1440"></canvas>
+<svg id="s" viewBox="0 0 1600 900"></svg>
+<h1>Selvage</h1>
+<p class="say">Winter blanket, eight shafts. A bird’s-eye that never settles.</p>
+<ul class="yarn" id="yarn"></ul>
+<script type="module">
+import { add, noise } from "./kit.js";
+const pen = c.getContext("2d"), s = document.getElementById("s"), D = 1.6;
+const YARN = [["Cobalt", "#1433c8", 1240], ["Poppy", "#e8152c", 610], ["Cream", "#fff0dc", 980], ["Marigold", "#ffb000", 240]];
+// The draft. Which shaft each warp thread is on, which treadle each pick uses, and what each treadle lifts: from these
+// three the cloth follows, and it is worked out below, thread by thread.
+const N = 60, M = 42, CELL = 28; // device pixels
+const turn = (n, runs) => { const out = []; let at = 0, way = 1; for (let k = 0; out.length < n; k++) { for (let j = 0; j < runs[k % runs.length] && out.length < n; j++) (out.push(((at % 8) + 8) % 8), (at += way)); at -= way * 2; way = -way; at += way; } return out; };
+const thread = turn(N, [9, 5, 12, 5, 9, 16, 9, 5, 12]), tread = turn(M, [9, 5, 12, 5, 9, 16]);
+const tie = Array.from({ length: 8 }, (_, t) => Array.from({ length: 8 }, (_, h) => [0, 1, 4, 6].includes((h - t + 16) % 8)));
+const stripe = (n, plan) => { const out = []; while (out.length < n) for (const [y, k] of plan) for (let j = 0; j < k && out.length < n; j++) out.push(y); return out; };
+const warp = stripe(N, [[0, 11], [2, 5], [0, 2], [2, 5], [0, 11], [1, 8], [3, 2], [1, 8]]), weft = stripe(M, [[2, 8], [0, 2], [2, 8], [1, 6], [3, 2], [1, 6], [0, 10]]);
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const X0 = 536, Y0 = 292;
+const cloth = pen.createImageData(N * CELL, M * CELL), px = cloth.data;
+for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+  const up = tie[tread[j]][thread[i]], [r, g, b] = rgb(YARN[up ? warp[i] : weft[j]][1]);
+  // How far this float runs each way, so a long one rises and shines as one thread.
+  const same = (d) => { let n = 0; while (n < 6) { const y = up ? j + d * (n + 1) : j, x = up ? i : i + d * (n + 1); if (y < 0 || y >= M || x < 0 || x >= N || tie[tread[y]][thread[x]] !== up) break; n++; } return n; };
+const back = same(-1), on = same(1), whole = back + on + 1, id = up ? i * 3.7 : 400 + j * 3.7;
+  for (let v = 0; v < CELL; v++) for (let u = 0; u < CELL; u++) {
+    const across = ((up ? u : v) + 0.5) / CELL * 2 - 1, along = back + ((up ? v : u) + 0.5) / CELL, far = (up ? j : i) - back + along, end = Math.min(along, whole - along);
+    // Two plies laid round each other, each a round bundle of fibres; the thread bows up from under its neighbour and down again.
+    const round = Math.asin(across * 0.97), c = far / 1.55 + round / Math.PI + id, f = (c - Math.floor(c)) * 2 - 1, dip = Math.exp(-end * 5.2), lay = f * 2.6 + Math.floor(c) * 9 + far * 0.7;
+    const streak = noise(lay * 2.2, far * 2.1 + id, 3), fine = noise(lay * 6.5, far * 4.5 + id, 5), tilt = f * 0.62 + (streak - 0.5) * 0.5 + (fine - 0.5) * 0.55;
+    const nA = across * 0.95 + tilt * 0.62 * Math.cos(round), nS = (along < whole / 2 ? -1 : 1) * dip * 1.1 + tilt * 0.4, nU = Math.cos(round) * 0.92 + 0.12, l = Math.hypot(nA, nS, nU), [nx, ny] = up ? [nA / l, nS / l] : [nS / l, nA / l];
+    const lamp = Math.max(0, -0.5 * nx - 0.58 * ny + 0.645 * (nU / l)), hid = (1 - 0.5 * Math.abs(across) ** 8) * (1 - 0.42 * dip) * (1 - 0.3 * Math.abs(f) ** 7), k = Math.min(1.08, (0.56 + 0.66 * lamp) * hid * (0.92 + 0.16 * fine)), shine = 24 * Math.max(0, lamp - 0.82) * hid * (0.4 + fine);
+    const o = ((j * CELL + v) * N * CELL + i * CELL + u) * 4;
+    px[o] = r * k ** 0.8 + shine; px[o + 1] = g * k ** 1.1 + shine; px[o + 2] = b * k + shine; px[o + 3] = 255;
+  }
+}
+pen.save(); pen.shadowColor = "#4a062688"; pen.shadowBlur = 60; pen.shadowOffsetY = 24; pen.fillStyle = "#4a0626"; pen.fillRect(X0, Y0, N * CELL, M * CELL); pen.restore();
+// At the edge each pick turns round and comes back: the selvage.
+for (let j = 0; j < M; j++) { const left = j % 2 === 0, x = left ? X0 + 3 : X0 + N * CELL - 3, y = Y0 + (j + 1) * CELL, way = left ? [Math.PI / 2, Math.PI * 1.5] : [-Math.PI / 2, Math.PI / 2], [r, g, b] = rgb(YARN[weft[j]][1]), tone = (k) => `rgb(${r * k ** 0.8},${g * k ** 1.1},${b * k})`; pen.fillStyle = tone(0.5); pen.beginPath(); pen.arc(x, y, CELL * 0.92, ...way); pen.fill(); for (const [wide, k, r0, off] of [[CELL * 0.62, 0.86, 0.5, 0], [CELL * 0.24, 1.04, 0.56, -2]]) { pen.strokeStyle = tone(k); pen.lineWidth = wide; pen.beginPath(); pen.arc(x, y + off, CELL * r0, ...way); pen.stroke(); } }
+pen.putImageData(cloth, X0, Y0);
+// The draft itself, on the same threads: threading over the cloth, treadling to its right, the tie-up in the corner.
+const dot = (x, y, tint) => { pen.fillStyle = tint; pen.fillRect(x + 1, y + 1, CELL - 2, CELL - 2); };
+const TOP = Y0 - 24 - 8 * CELL, SIDE = X0 + N * CELL + 24;
+pen.fillStyle = "#ffb3d1"; pen.fillRect(X0, TOP, N * CELL, 8 * CELL); pen.fillRect(SIDE, Y0, 8 * CELL, M * CELL); pen.fillStyle = "#4a0626"; pen.fillRect(SIDE, TOP, 8 * CELL, 8 * CELL);
+for (let i = 0; i < N; i++) dot(X0 + i * CELL, TOP + (7 - thread[i]) * CELL, YARN[warp[i]][1]);
+for (let j = 0; j < M; j++) dot(SIDE + tread[j] * CELL, Y0 + j * CELL, YARN[weft[j]][1]);
+for (let t = 0; t < 8; t++) for (let h = 0; h < 8; h++) if (tie[t][h]) dot(SIDE + t * CELL, TOP + (7 - h) * CELL, "#ff8ab8");
+for (let i = 0; i < N; i++) { pen.fillStyle = YARN[warp[i]][1]; pen.fillRect(X0 + i * CELL, TOP - 16, CELL, 9); }
+for (let j = 0; j < M; j++) { pen.fillStyle = YARN[weft[j]][1]; pen.fillRect(SIDE + 8 * CELL + 7, Y0 + j * CELL, 9, CELL); }
+// One pick in hand: its treadle, what it lifts, and its row in the cloth.
+const pick = 19, y = (Y0 + pick * CELL) / D;
+add(s, "rect", { x: X0 / D - 14, y: y - 1.5, width: (N * CELL + 24 + 8 * CELL) / D + 26, height: CELL / D + 3, rx: 3, fill: "none", stroke: "#fff", "stroke-width": 2.4 });
+add(s, "rect", { x: X0 / D - 66, y: y + CELL / D / 2 - 15, width: 46, height: 30, rx: 15, fill: "#fff" });
+add(s, "text", { x: X0 / D - 43, y: y + CELL / D / 2 + 5.5, "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: "#4a0626" }, pick + 1);
+document.getElementById("yarn").innerHTML = YARN.map(([name, tint, m]) => `<li><svg viewBox="0 0 40 50"><path d="M9 4h22l6 38H3z" fill="${tint}"/>${Array.from({ length: 11 }, (_, k) => `<path d="M${9 - k * 0.5} ${6 + k * 3.4}L${31 + k * 0.55} ${8.4 + k * 3.3}" stroke="#4a0626" stroke-opacity=".28" stroke-width="1"/>`).join("")}<path d="M3 42h34v4H3zM12 1h16v3H12z" fill="#4a0626"/></svg><span>${name}</span><small>${m.toLocaleString("en")} m</small></li>`).join("");
+</script>
+<p class="foot">180 cm wide on the loom, 164 off it</p>

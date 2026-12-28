@@ -1,5 +1,4 @@
-// What the reader holds the film by: play, sound, and the film's length drawn as its own thread, red as far as it has
-// run. It goes away while the film plays and nobody moves.
+// What the reader holds the film by: play, sound, and the film's length as a thread, red as far as it has run. It goes away while the film plays and nobody moves.
 
 import { FPS, FRAMES } from "./film/score.ts";
 import type { Look, Show } from "./film/show.ts";

@@ -1,35 +1,37 @@
 // Shows the film: 24 pictures a second and never one more, each drawn when its time has come. With the score on, time
 // is what is heard; without it, the page's own clock. Paused, out of sight or in a hidden tab, nothing runs.
 
-import { Burin } from "./burin.ts";
-import { picture } from "./film.ts";
-import { needs } from "./reel.ts";
+import { CUTS, Film, looks } from "./film.ts";
 import { FPS, FRAMES } from "./score.ts";
 import { Sound } from "./sound.ts";
-import { Store } from "./stock.ts";
+import { type Pointer, Stage } from "./stage.ts";
 
-/** How large the picture is drawn, as a share of the screen's own pixels, and how finely its cloth is cut; for a slower
-    machine, less and less. The lines keep their distance in pixels, so with the picture their number falls. */
-const LEVELS = [[1, 1], [0.84, 0.85], [0.7, 0.7], [0.56, 0.6], [0.44, 0.5], [0.34, 0.5]] as const;
+/** How large the picture is drawn, as a share of the screen's own pixels, and how many of its moments are taken; for a
+    slower machine, less and less. */
+const LEVELS = [[1, 1], [0.84, 1], [0.75, 0.8], [0.62, 0.7], [0.5, 0.6], [0.4, 0.5], [0.3, 0.5]] as const;
 /** The most pixels it is drawn at, whatever the screen. */
-const MOST = 3456 * 1944;
+const MOST = 2560 * 1440;
 /** What is drawn now is seen at the screen's next refresh: so many milliseconds on. */
 const AHEAD = 14;
-/** What one picture may cost, in milliseconds, of the 41.7 there are. */
+/** What one picture may cost before the film begins, in milliseconds, of the 41.7 there are. */
 const MAY = 27;
-/** The frame that costs the most: the loom, all its threads apart. */
-const HARDEST = 124;
-/** Where the picture's size may change unseen: the cuts, and the loop's dark ends. */
-const CUTS = new Set([0, 160, 240, 310, 366]);
+/** The frames that cost the most. */
+const HARDEST = [85, 125, 350, 372];
 
 export type Look = { frame: number; playing: boolean; sound: boolean; waiting: boolean };
+const wait = () => new Promise((r) => setTimeout(r));
 
 export class Show {
   readonly canvas: HTMLCanvasElement;
-  readonly #store: Store;
   readonly #tell: (look: Look) => void;
   readonly #scoreAt: string;
-  #burin: Burin;
+  #stage: Stage;
+  #film: Film;
+  /** All of the film is made, and its size is chosen. */
+  #made: Promise<void> | null = null;
+  #whole = false;
+  #pointer: Pointer = { x: 0, y: 0, near: 0 };
+  #follows = 0;
   #sound: Sound | null = null;
   #wanted = false;
   #playing = false;
@@ -43,10 +45,15 @@ export class Show {
   #drawn = -1;
   #turn = 0;
   #level = 0;
-  #next = 0;
-  #times: number[] = [];
-  #watch: WebGLQuery[] = [];
-  #timer: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
+  /** When pictures were missed, and until when none counts: after a start, a jump or a change of size. */
+  #misses: number[] = [];
+  #steady = 0;
+  /** Nothing moves, so the picture that stands is drawn as well as it can be, whatever that costs. */
+  #fine = false;
+  #settle: ReturnType<typeof setTimeout> | undefined;
+  /** When a larger picture may be tried again, and how long the next failure puts that off, in milliseconds. */
+  #climbs = 0;
+  #patience = 4000;
   readonly #size: ResizeObserver;
   readonly #sight: IntersectionObserver;
   #css: [number, number] = [0, 0];
@@ -58,13 +65,11 @@ export class Show {
     this.#tell = tell;
     this.#scoreAt = new URL("score/deep.m4a", root).href;
     this.#place = frame / FPS;
-    this.#burin = new Burin(canvas);
-    this.#timer = this.#burin.gl.getExtension("EXT_disjoint_timer_query_webgl2");
-    this.#store = new Store(new URL("reels/", root).href, () => this.#came());
+    this.#stage = new Stage(canvas);
+    this.#film = new Film(this.#stage.gl);
     this.#measure();
-    this.#suit();
-    this.#store.fetch(needs(frame));
-    this.#draw(this.frame);
+    this.#fit();
+    void this.#film.fetch(frame).then(() => this.#draw(this.frame, true));
     this.#size = new ResizeObserver(() => {
       const [w, h] = this.#css;
       this.#measure();
@@ -76,6 +81,9 @@ export class Show {
     this.#sight = new IntersectionObserver(([{ isIntersecting }]) => this.#see(isIntersecting && !document.hidden, isIntersecting), { threshold: 0.1 });
     this.#sight.observe(canvas);
     document.addEventListener("visibilitychange", this.#hide);
+    canvas.addEventListener("pointermove", this.#point);
+    canvas.addEventListener("pointerdown", this.#point);
+    canvas.addEventListener("pointerleave", this.#gone);
     canvas.addEventListener("webglcontextlost", this.#lost);
     canvas.addEventListener("webglcontextrestored", this.#found);
   }
@@ -89,11 +97,10 @@ export class Show {
   get sound(): boolean {
     return this.#wanted;
   }
-  /** For checks: the frame that stands, the second of the score that is heard, how large the film is drawn, and what the
-      last pictures cost the graphics card, in milliseconds. */
-  get state(): { drawn: number; heard: number | null; size: [number, number]; level: number; times: number[] } {
+  /** For checks: the frame that stands, the second of the score that is heard, and how large the film is drawn. */
+  get state(): { drawn: number; heard: number | null; size: [number, number]; level: number } {
     const heard = this.#sound?.playing ? this.#sound.place(performance.now()) : null;
-    return { drawn: this.#drawn, heard, size: [this.canvas.width, this.canvas.height], level: this.#level, times: [...this.#times] };
+    return { drawn: this.#drawn, heard, size: [this.canvas.width, this.canvas.height], level: this.#level };
   }
 
   /** The picture that stands, as a WebP. */
@@ -115,30 +122,41 @@ export class Show {
   }
   #fit(): void {
     const [w, h] = this.#css;
-    const k = LEVELS[this.#level][0] * Math.min(1, Math.sqrt(MOST / (w * h)));
+    const k = LEVELS[this.#fine ? 0 : this.#level][0] * Math.min(1, Math.sqrt(MOST / (w * h)));
     const [cw, ch] = [Math.round(w * k), Math.round(h * k)];
     if (this.canvas.width !== cw) this.canvas.width = cw;
     if (this.canvas.height !== ch) this.canvas.height = ch;
-    this.#burin.detail = LEVELS[this.#level][1];
   }
-  /** Before the first picture: draws the hardest one, sees how long it takes, and chooses the size by that. It is never
-      shown; and what the graphics card has to make ready for the film is ready. */
-  #suit(): void {
-    const { gl } = this.#burin;
+  /** Makes the whole film ready, unseen, and chooses its size by what its hardest pictures cost. `told` hears how far it
+      has come, 0 to 1. Asking twice is asking once. */
+  ready(told: (share: number) => void = () => {}): Promise<void> {
+    return (this.#made ??= this.#make(told));
+  }
+  async #make(told: (share: number) => void): Promise<void> {
+    const { gl } = this.#stage;
     const one = new Uint8Array(4);
-    for (let tries = 0; tries < 3; tries++) {
-      this.#fit();
-      const took: number[] = [];
-      for (let k = 0; k < 2; k++) {
-        const began = performance.now();
-        this.#burin.draw(picture(HARDEST, {}));
-        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
-        took.push(performance.now() - began);
+    const unseen = (frame: number, moments?: number): number => {
+      const began = performance.now();
+      this.#stage.draw(this.#film, frame, undefined, moments, true);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
+      return performance.now() - began;
+    };
+    await this.#film.ready((frame) => !this.#closed && unseen(frame, 1), told);
+    for (let tries = 0; tries < 3 && !this.#closed; tries++) {
+      let cost = 0;
+      for (const frame of HARDEST) {
+        cost = Math.max(cost, Math.min(...[1, 2, 3].map(() => unseen(frame, this.#moments(frame)))));
+        await wait();
       }
-      const cost = took[1]; // the first is spent on getting ready
-      if (cost <= MAY || this.#level === LEVELS.length - 1) return;
-      this.#level = this.#next = this.#lower(cost);
+      if (cost <= MAY || this.#level === LEVELS.length - 1) break;
+      this.#level = this.#lower(cost);
+      this.#fit();
     }
+    this.#whole = true;
+    this.#draw(this.frame, true);
+  }
+  #moments(frame: number): number {
+    return Math.max(3, Math.round(this.#film.moments(frame) * LEVELS[this.#fine ? 0 : this.#level][1]));
   }
   /** The level that a cost asks for, at least one down: a picture costs mostly by the pixel. */
   #lower(cost: number): number {
@@ -147,65 +165,84 @@ export class Show {
     return found < 0 ? LEVELS.length - 1 : found;
   }
 
-  // ---- What a picture costs ----
-
-  #begin(): void {
-    if (!this.#timer || !this.#playing || this.#watch.length > 4) return;
-    const { gl } = this.#burin;
-    const query = gl.createQuery()!;
-    gl.beginQuery(this.#timer.TIME_ELAPSED_EXT, query);
-    this.#watch.push(query);
+  /** A picture was missed. Two in a second, and the film is drawn smaller at once. What the graphics card says a picture
+      took is no guide: it counts what other programs did meanwhile. */
+  #missed(count: number, now: number): void {
+    if (now < this.#steady) return;
+    this.#misses = [...this.#misses.filter((t) => now - t < 1000), ...Array<number>(count).fill(now)];
+    if (this.#misses.length < 2 || this.#level === LEVELS.length - 1) return;
+    this.#resize(this.#level + 1, now);
+    this.#climbs = now + this.#patience;
+    this.#patience = Math.min(80_000, this.#patience * 2);
   }
-  #end(before: number): void {
-    if (this.#timer && this.#watch.length > before) this.#burin.gl.endQuery(this.#timer.TIME_ELAPSED_EXT);
+  /** At a cut: a size larger, if nothing has been late since the last change. */
+  #climb(now: number): void {
+    if (this.#level && now > this.#climbs && now > this.#steady + 700 && !this.#misses.some((t) => now - t < 2000)) this.#resize(this.#level - 1, now);
   }
-  #read(): void {
-    if (!this.#timer) return;
-    const { gl } = this.#burin;
-    while (this.#watch.length && gl.getQueryParameter(this.#watch[0], gl.QUERY_RESULT_AVAILABLE)) {
-      const query = this.#watch.shift()!;
-      const took = gl.getParameter(this.#timer.GPU_DISJOINT_EXT) ? 0 : gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6;
-      gl.deleteQuery(query);
-      if (took) this.#times.push(took);
-      if (this.#times.length > 48) this.#times.shift();
-    }
-    // Three pictures running that cost too much: smaller from the next cut on; at once, if one is late already.
-    const last = this.#times.slice(-3);
-    if (last.length < 3 || Math.min(...last) <= MAY || this.#next > this.#level || this.#level === LEVELS.length - 1) return;
-    const cost = [...last].sort((a, b) => a - b)[1];
-    this.#next = this.#lower(cost);
-    if (cost > 40) {
-      this.#level = this.#next;
-      this.#fit();
-    }
-    this.#times.length = 0;
+  #resize(level: number, now: number): void {
+    this.#level = level;
+    this.#misses.length = 0;
+    this.#steady = now + 250;
+    this.#fit();
+  }
+  /** Once the film stands, the picture is drawn again at its best. */
+  #rest(): void {
+    clearTimeout(this.#settle);
+    this.#settle = setTimeout(() => {
+      if (this.#playing || this.#closed || this.#follows > performance.now()) return;
+      this.#sharpen(true);
+      this.#draw(this.frame, true);
+    }, 140);
+  }
+  #sharpen(fine: boolean): void {
+    clearTimeout(this.#settle);
+    if (fine === this.#fine) return;
+    this.#fine = fine;
+    this.#fit();
   }
 
   // ---- The picture ----
 
   #draw(frame: number, again = false): boolean {
     if (this.#closed || (frame === this.#drawn && !again)) return true;
-    if (!this.#store.has(frame)) return false;
-    if (this.#next > this.#level && CUTS.has(frame)) {
-      this.#level = this.#next;
-      this.#fit();
+    if (!this.#film.has(frame)) return false;
+    if (this.#turn && !again) {
+      const now = performance.now(), by = (frame - this.#drawn + FRAMES) % FRAMES;
+      if (by > 1) this.#missed(by - 1, now);
+      else if (CUTS.has(frame)) this.#climb(now);
     }
-    const before = this.#watch.length;
-    this.#begin();
-    this.#burin.draw(picture(frame, this.#store.stock));
-    this.#end(before);
+    this.#stage.draw(this.#film, frame, this.#pointer, this.#moments(frame));
     this.#drawn = frame;
     this.#say();
     return true;
   }
 
-  #came(): void {
-    if (this.#waiting && this.#store.has(this.frame)) {
-      this.#waiting = false;
-      if (this.#playing) this.#go();
-      else this.#draw(this.frame);
-      this.#say();
-    } else if (this.#drawn < 0) this.#draw(this.frame);
+  // ---- The viewer's pointer ----
+
+  #point = (e: PointerEvent): void => {
+    const { left, top, width, height } = this.canvas.getBoundingClientRect();
+    this.#pointer = { x: ((e.clientX - left) / width) * 2 - 1, y: 1 - ((e.clientY - top) / height) * 2, near: 1 };
+    this.#follow();
+  };
+  #gone = (): void => {
+    this.#pointer = { ...this.#pointer, near: 0 };
+    this.#follow();
+  };
+  /** Paused on the eye, the eye still looks: it is drawn for as long as it takes to come to rest. */
+  #follow(): void {
+    if (this.#playing || !this.#whole || !looks(this.frame) || this.#closed) return;
+    const until = performance.now() + 900;
+    const running = this.#follows > performance.now();
+    this.#follows = until;
+    if (running) return;
+    this.#sharpen(false);
+    const look = (now: number): void => {
+      if (this.#playing || this.#closed || !this.#seen) return;
+      if (now > this.#follows) return this.#rest();
+      this.#draw(this.frame, true);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
   }
 
   // ---- Time ----
@@ -223,9 +260,8 @@ export class Show {
   #tick = (now: number): void => {
     this.#turn = requestAnimationFrame(this.#tick);
     this.#keep(now + AHEAD);
-    this.#read();
     if (this.#draw(this.frame)) return;
-    // The cloth for this frame has not come yet. The film waits for it, and the music with it.
+    // The scene of this frame is not made yet. The film waits for it, and the music with it.
     this.#waiting = true;
     this.#halt();
     this.#say();
@@ -233,8 +269,9 @@ export class Show {
 
   /** Starts the clock from where the film stands. */
   #go(): void {
-    if (this.#turn || !this.#seen || this.#waiting || this.#closed) return;
+    if (this.#turn || !this.#seen || !this.#whole || this.#closed) return;
     this.#since = performance.now();
+    this.#steady = this.#since + 400;
     this.#turn = requestAnimationFrame(this.#tick);
     void this.#music(!this.#sound?.loaded);
   }
@@ -247,10 +284,19 @@ export class Show {
   async play(): Promise<void> {
     if (this.#playing) return;
     this.#playing = true;
+    // Nothing is made while the film runs, so it begins when all of it is there.
+    if (!this.#whole) {
+      this.#waiting = true;
+      this.#say();
+      await this.ready();
+      this.#waiting = false;
+    }
+    if (!this.#playing || this.#closed) return;
     this.#say();
     // The first kick should be heard, so the film waits for the music a moment; not longer.
     if (this.#wanted && this.#sound) await Promise.race([this.#sound.ready(), new Promise((r) => setTimeout(r, 1200))]);
     if (!this.#playing || this.#closed) return;
+    this.#sharpen(false);
     this.#go();
   }
   pause(): void {
@@ -258,6 +304,7 @@ export class Show {
     if (this.#turn) this.#keep(performance.now());
     this.#playing = false;
     this.#halt();
+    this.#rest();
     this.#say();
   }
 
@@ -287,8 +334,9 @@ export class Show {
   /** Goes to a frame. While `held`, the film stands on it and nothing is heard. */
   seek(frame: number, held = false): void {
     this.#halt();
+    if (!this.#playing && this.#whole) (this.#sharpen(false), this.#rest());
     this.#place = (((frame % FRAMES) + FRAMES) % FRAMES) / FPS;
-    this.#waiting = !this.#draw(this.frame);
+    if (!this.#draw(this.frame)) void this.#film.fetch(this.frame).then(() => this.#draw(this.frame));
     if (!held && this.#playing) this.#go();
     this.#say();
   }
@@ -311,24 +359,25 @@ export class Show {
   };
   #found = (): void => {
     if (this.#closed) return;
-    this.#burin = new Burin(this.canvas);
-    this.#timer = this.#burin.gl.getExtension("EXT_disjoint_timer_query_webgl2");
-    this.#watch = [];
+    this.#stage = new Stage(this.canvas);
+    this.#film = new Film(this.#stage.gl);
+    this.#made = null;
+    this.#whole = false;
     this.#fit();
-    this.#draw(this.frame, true);
-    if (this.#playing) this.#go();
+    void this.ready().then(() => this.#playing && this.#go());
   };
 
   close(): void {
     this.#halt();
+    clearTimeout(this.#settle);
     this.#closed = true;
     this.#size.disconnect();
     this.#sight.disconnect();
     document.removeEventListener("visibilitychange", this.#hide);
     this.canvas.removeEventListener("webglcontextlost", this.#lost);
     this.canvas.removeEventListener("webglcontextrestored", this.#found);
-    this.#store.close();
+    for (const [name, hear] of [["pointermove", this.#point], ["pointerdown", this.#point], ["pointerleave", this.#gone]] as const) this.canvas.removeEventListener(name, hear as EventListener);
     this.#sound?.close();
-    this.#burin.close();
+    this.#stage.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }
