@@ -76,13 +76,14 @@ export type Massif = {
   tone: (x: number, y: number, day: number, night: number, steep: number, high: number) => Tone;
   day: readonly [number, number, number];
   night: readonly [number, number, number];
+  /** The range itself: another number, other mountains. */
+  seed: number;
 };
 
 /** Mountains, built before they are painted: peaks and the arêtes between them, cut by gullies, seen from the ground,
     lit, and painted with strokes that fall the way a stone would. */
-export function massif(p: Painter, { from, to, foot, peaks, rough, depth, size, tone, day, night }: Massif): void {
+export function massif(p: Painter, { from, to, foot, peaks, rough, depth, size, tone, day, night, seed }: Massif): void {
   const { rand } = p;
-  const seed = rand() * 50;
   const far = 520;
   const height = (x: number, z: number): number => {
     const wx = x + (fbm(x / 120 + seed, z / 120, 3) - 0.5) * 150;

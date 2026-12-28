@@ -1,550 +1,263 @@
-// Captures real Chrome 1800x1200 keyframes across all 18 off-center octaves (O00..O17):
-//   - Day plates (`day-o00..o17.webp`) at t = k
-//   - Night plates (`night-o00..o17.webp`) at t = k
-//   - Mid-glide off-center C2 pan plates (`day-mid-o00..o17.webp`) at t = k + 0.52
-//   - Seam-handoff pairs across key junctions including wrap-around (17 -> 0)
-//   - Living animated SVG delta proofs (animTime 0.0s vs 1.2s at fixed T)
-//   - Extreme pointer-parallax seal + ALL 54 integer boundary continuity audits (0.98x-1.02x)
-//   - Off-center portal geometry telemetry, minimalist HUD plates, and Chrome Skia Paint profiling!
+// Looks Zoom over, as its audience meets it, in a Chrome no one sees.
 //
-//   node zoom/look.ts
+//   node zoom/look.ts                 the checks: seams, idle frames, frame times, weak GPUs, lost contexts, errors
+//   node zoom/look.ts quick           the same at one size
+//   node zoom/look.ts pictures <dir>  every world by day and by night, at rest and on the way, at three sizes
+//
+// It builds Zoom by itself into a temporary folder and serves it on 5420. Pixels are compared in memory.
 
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { PNG } from "pngjs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import type { Browser, Page } from "playwright-core";
 import { launch, photograph } from "../portraits/harness/browser.ts";
 import { serve } from "../tools/serve.ts";
-import { DIST, build } from "./build.ts";
-import { OCTAVES_PER_SCENE, UNMOUNT_PARENT_FRAC } from "./scenes/types.ts";
+import { build } from "./build.ts";
+import type { Fall } from "./fall.ts";
+import { WORLDS } from "./worlds/index.ts";
 
-const OUT_DIR =
-  process.env.ZOOM_OUT_DIR ?? "/Users/ac/dev/agents/design/d3lin3at3/.references/organiccity-study/stage5";
-const PORT = 5422; // strictly isolated from live dev server on 5420
-const WIDTH = 1800;
-const HEIGHT = 1200;
-
-type Theme = "day" | "night";
-
-type FrameMetrics = {
-  meanLuma: number;
-  foveaGrad: number;
-  outerGrad: number;
-  foveaOuterRatio: number;
-};
-
-type PortalInfo = {
-  cx: number;
-  cy: number;
-  rx: number;
-  ry: number;
-  dx: number;
-  dy: number;
-  offCenterOk: boolean;
-};
-
-type ZoomApi = {
-  setT(v: number): void;
-  setAnimTime(sec: number): void;
-  setTheme(th: Theme): void;
-  setPointer(nx: number, ny: number, immediate?: boolean): void;
-  scenes(): { index: number; id: string; title: string; elements: number; strokes: number; animGroups: number }[];
-  measureFrames(frames?: number, step?: number): Promise<{
-    frames: number;
-    avgUpdateMs: number;
-    p95UpdateMs: number;
-    avgRafDeltaMs: number;
-    p95RafDeltaMs: number;
-    mountedNodes: number;
-    totalSceneElements: number;
-    totalAnimGroups: number;
-  }>;
-};
-
-const pad2 = (n: number): string => String(n).padStart(2, "0");
-
-function analyzePng(buf: Buffer): FrameMetrics {
-  const png = PNG.sync.read(buf);
-  const { width, height, data } = png;
-  const luma = new Float32Array(width * height);
-  let sumL = 0;
-  for (let i = 0, p = 0; i < luma.length; i++, p += 4) {
-    const y = 0.2126 * data[p] + 0.7152 * data[p + 1] + 0.0722 * data[p + 2];
-    luma[i] = y;
-    sumL += y;
+type Zoom = { fall: Fall; place: (t: number) => number };
+declare global {
+  interface Window {
+    zoom: Zoom;
   }
-
-  let foveaSum = 0;
-  let foveaN = 0;
-  let outerSum = 0;
-  let outerN = 0;
-  const cx = width * 0.5;
-  const cy = height * 0.5;
-
-  for (let y = 2; y < height - 2; y += 2) {
-    const ry = Math.abs(y - cy) / cy;
-    for (let x = 2; x < width - 2; x += 2) {
-      const rx = Math.abs(x - cx) / cx;
-      const boxR = Math.max(rx, ry);
-      const idx = y * width + x;
-      const gx = Math.abs(luma[idx + 1] - luma[idx - 1]);
-      const gy = Math.abs(luma[idx + width] - luma[idx - width]);
-      const g = Math.hypot(gx, gy) * 0.5;
-      if (boxR < 0.18) {
-        foveaSum += g;
-        foveaN++;
-      } else if (boxR > 0.65) {
-        outerSum += g;
-        outerN++;
-      }
-    }
-  }
-
-  const foveaGrad = foveaSum / Math.max(1, foveaN);
-  const outerGrad = outerSum / Math.max(1, outerN);
-  return {
-    meanLuma: Number((sumL / luma.length).toFixed(1)),
-    foveaGrad: Number(foveaGrad.toFixed(2)),
-    outerGrad: Number(outerGrad.toFixed(2)),
-    foveaOuterRatio: Number((foveaGrad / Math.max(0.01, outerGrad)).toFixed(2)),
-  };
 }
 
-function diffRmse(bufA: Buffer, bufB: Buffer): { rmseRGB: number; changedPct: number; maxDiff: number } {
-  const a = PNG.sync.read(bufA);
-  const b = PNG.sync.read(bufB);
-  let sumSq = 0;
-  let maxDiff = 0;
-  let changed = 0;
-  const pxCount = a.width * a.height;
-  for (let p = 0; p < a.data.length; p += 4) {
-    const dr = Math.abs(a.data[p] - b.data[p]);
-    const dg = Math.abs(a.data[p + 1] - b.data[p + 1]);
-    const db = Math.abs(a.data[p + 2] - b.data[p + 2]);
-    sumSq += dr * dr + dg * dg + db * db;
-    const m = Math.max(dr, dg, db);
-    if (m > maxDiff) maxDiff = m;
-    if (m > 4) changed++;
-  }
-  return {
-    rmseRGB: Number(Math.sqrt(sumSq / (pxCount * 3)).toFixed(2)),
-    changedPct: Number(((changed / pxCount) * 100).toFixed(2)),
-    maxDiff,
-  };
-}
-
-mkdirSync(OUT_DIR, { recursive: true });
-build();
-
-const server = await serve(DIST, { port: PORT });
+const SIZES = [[1440, 900, 1], [390, 844, 2], [2400, 1000, 1]] as const;
+const [what, dir] = process.argv.slice(2);
+// `quick` looks at the first size only.
+const site = mkdtempSync(join(tmpdir(), "zoom-look-"));
+build(site);
+const { url, close } = await serve(site, { port: 5420 });
+const base = url.replace(/\/$/, "");
 const browser = await launch();
+const wrong: string[] = [];
+const say = (name: string, fact: unknown, good = true): void => {
+  console.log(`${good ? "  ok " : "WRONG"} ${name}: ${typeof fact === "string" ? fact : JSON.stringify(fact)}`);
+  if (!good) wrong.push(name);
+};
 
-const errors: string[] = [];
+async function open(at: Browser, [width, height, deviceScaleFactor]: readonly [number, number, number], query: string, more: object = {}): Promise<Page> {
+  const context = await at.newContext({ viewport: { width, height }, deviceScaleFactor, ...more });
+  const page = await context.newPage();
+  // Fonts come from elsewhere, and may not be had; that is no fault of the page.
+  page.on("console", (m) => (m.type() === "error" || m.type() === "warning") && !/ERR_|Failed to load/.test(m.text()) && say("console", m.text().slice(0, 300), false));
+  page.on("pageerror", (e) => say("error", e.message, false));
+  await page.goto(`${base}/?${query}`);
+  await page.waitForFunction("document.documentElement.dataset.ready !== undefined", undefined, { timeout: 60_000 });
+  return page;
+}
+
+async function pictures(into: string): Promise<void> {
+  mkdirSync(into, { recursive: true });
+  for (const size of SIZES) {
+    const page = await open(browser, size, "still&at=0");
+    for (const night of [false, true]) for (const [k, { id }] of WORLDS.entries()) for (const way of [0.02, 0.5, 0.78]) {
+      await page.evaluate(async ([t, night]) => {
+        const { fall, place } = window.zoom;
+        document.documentElement.dataset.theme = night ? "night" : "day";
+        fall.at = place(t as number);
+        fall.time = 3;
+        fall.night(night as boolean, true);
+        await fall.ready();
+        fall.draw();
+      }, [k + way, night]);
+      await page.waitForTimeout(way < 0.1 ? 2200 : 60);
+      await photograph(page, join(into, `${k + 1}-${id}-${night ? "night" : "day"}-${Math.round(way * 100)}-${size[0]}.webp`));
+    }
+    await page.context().close();
+  }
+}
+
+async function checks(): Promise<void> {
+  for (const size of what === "quick" ? SIZES.slice(0, 1) : SIZES) {
+    console.log(`${size[0]}x${size[1]}`);
+    const page = await open(browser, size, "at=0.1&theme=night");
+    const found = await page.evaluate(async () => {
+      const { fall } = window.zoom;
+      const { stage, camera } = fall;
+      const gl = stage.canvas.getContext("webgl2")!;
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const drawn = async (ms: number): Promise<number> => {
+        const from = fall.frames;
+        await wait(ms);
+        return fall.frames - from;
+      };
+      // Left to itself, for three seconds.
+      const gaps: number[] = [];
+      let last = 0;
+      let on = true;
+      const tick = (t: number): void => {
+        if (last) gaps.push(t - last);
+        last = t;
+        if (on) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      const live = await drawn(3000);
+      on = false;
+      gaps.sort((a, b) => a - b);
+      // At rest, out of sight, and in a hidden tab.
+      fall.play(false);
+      await wait(700);
+      const paused = await drawn(1200);
+      fall.play(true);
+      fall.seen = false;
+      const unseen = await drawn(800);
+      fall.seen = true;
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      const hidden = await drawn(800);
+      delete (document as { hidden?: boolean }).hidden;
+      document.dispatchEvent(new Event("visibilitychange"));
+      const back = await drawn(400);
+      fall.play(false);
+      await wait(100);
+
+      // What a frame costs, along the round.
+      const costs: number[] = [];
+      for (let i = 0; i < 24; i++) {
+        fall.at = (camera.round * i) / 24;
+        await fall.ready();
+        fall.draw();
+        stage.finish();
+        const t = performance.now();
+        for (let k = 0; k < 6; k++) fall.draw();
+        stage.finish();
+        costs.push((performance.now() - t) / 6);
+      }
+      // The picture on either side of each place where the world the eye is in is let go, and where one begins.
+      const read = async (at: number): Promise<Uint8Array> => {
+        fall.at = at;
+        await fall.ready();
+        stage.draw(camera, at, 1, 3, [0, 0]);
+        const p = new Uint8Array(stage.canvas.width * stage.canvas.height * 4);
+        gl.readPixels(0, 0, stage.canvas.width, stage.canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, p);
+        return p;
+      };
+      const apart = async (a: number, b: number): Promise<number> => {
+        const [p, q] = [await read(a), await read(b)];
+        let n = 0;
+        for (let i = 0; i < p.length; i += 4) if (Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2])) > 3) n++;
+        return n / (p.length / 4);
+      };
+      const seams: [string, number][] = [];
+      let k = camera.root(0.3, [0, 0]);
+      for (let at = 0.3; at < camera.round + 0.3; at += 0.05) {
+        const next = camera.root(at + 0.05, [0, 0]);
+        if (next === k) continue;
+        let [lo, hi] = [at, at + 0.05];
+        for (let i = 0; i < 40; i++) {
+          const m = (lo + hi) / 2;
+          if (camera.root(m, [0, 0]) === k) lo = m;
+          else hi = m;
+        }
+        seams.push([`leaving ${camera.world(k).id}`, await apart(lo - 1e-7, hi + 1e-7)]);
+        k = next;
+      }
+      for (const [i, at] of camera.starts.slice(1).entries()) seams.push([`into ${camera.world(i + 1).id}`, await apart(at - 1e-7, at + 1e-7)]);
+
+      // The same with the painting drawn less finely, as a weak GPU has it.
+      stage.fine = 0.71;
+      for (const [i, at] of camera.starts.slice(1).entries()) seams.push([`into ${camera.world(i + 1).id}, coarse`, await apart(at - 1e-7, at + 1e-7)]);
+      stage.fine = 1;
+
+      // A GPU a good deal slower, played by drawing each frame many times over; then a quick one again.
+      fall.at = 1;
+      fall.play(true);
+      const draw = stage.draw.bind(stage);
+      const slow = Math.max(3, Math.ceil(26 / Math.max(1, Math.max(...costs))));
+      stage.draw = (...a) => {
+        for (let i = 0; i < slow; i++) draw(...a);
+      };
+      const cost = Object.getOwnPropertyDescriptor(stage, "cost");
+      let one: number | null = null;
+      Object.defineProperty(stage, "cost", { configurable: true, get: () => (one === null ? null : one * slow), set: (v: number) => (one = v) });
+      await wait(3500);
+      const strained = stage.fine;
+      const kept = await drawn(1500);
+      stage.draw = draw;
+      Object.defineProperty(stage, "cost", { ...cost, value: null, writable: true });
+      let least = 0;
+      for (; stage.fine < 1 && least < 60; least++) await wait(500);
+      const recovered = stage.fine;
+      fall.play(false);
+
+      // The context taken away and given back.
+      const lose = gl.getExtension("WEBGL_lose_context")!;
+      await wait(200);
+      lose.loseContext();
+      await wait(300);
+      lose.restoreContext();
+      await wait(300);
+      await fall.ready();
+      await wait(300);
+      const whole = new Uint8Array(4);
+      fall.draw();
+      gl.readPixels(stage.canvas.width >> 1, stage.canvas.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, whole);
+
+      const m = stage.memory();
+      return {
+        px: `${stage.canvas.width}x${stage.canvas.height}`, live, median: gaps[gaps.length >> 1], worst: gaps.at(-1)!, paused, unseen, hidden, back,
+        cost: [Math.min(...costs), Math.max(...costs)].map((c) => +c.toFixed(1)), seams, strained, kept, recovered, whole: [...whole], lost: stage.lost(),
+        memory: { targets: Math.round(m.targets / 1e6), strokes: Math.round(m.strokes / 1e6), worlds: stage.laid.length },
+      };
+    });
+    say("left to itself", `${found.live} frames in 3 s, median ${found.median.toFixed(1)} ms, worst ${found.worst.toFixed(1)} ms, at ${found.px}`, found.live > 165);
+    say("frames when paused, unseen, hidden", [found.paused, found.unseen, found.hidden], !found.paused && !found.unseen && !found.hidden);
+    say("frames once seen again", found.back, found.back > 10);
+    say("GPU and CPU for a frame, least and most", `${found.cost.join(" to ")} ms`, found.cost[1] < 14);
+    for (const [name, share] of found.seams) say(`seam ${name}`, `${(share * 100).toFixed(3)}% of pixels differ`, share < 0.0005);
+    say("on a weak GPU it draws at", `${found.strained.toFixed(2)}, ${found.kept} frames in 1.5 s; then again at ${found.recovered.toFixed(2)}`, found.strained < 1 && found.recovered === 1);
+    say("after the context is lost and found", found.whole, !found.lost && found.whole[3] === 255);
+    say("GPU memory, MB", found.memory);
+    await page.context().close();
+  }
+
+  console.log("calm");
+  const calm = await open(browser, SIZES[0], "theme=day", { reducedMotion: "reduce" });
+  const still = await calm.evaluate(async () => {
+    const { fall } = window.zoom;
+    const from = fall.frames;
+    await new Promise((r) => setTimeout(r, 1000));
+    return fall.frames - from;
+  });
+  say("frames for a reader who asks for less motion", still, still === 0);
+  await calm.keyboard.press("ArrowRight");
+  await calm.waitForTimeout(400);
+  say("and a key goes to the next world", await calm.evaluate(() => document.querySelector(".line")!.textContent), (await calm.evaluate(() => document.querySelector(".line")!.textContent)) === WORLDS[1].line);
+  await calm.context().close();
+
+  console.log("without WebGL2");
+  const context = await browser.newContext({ viewport: { width: 1200, height: 750 } });
+  const bare = await context.newPage();
+  await bare.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind === "webgl2" ? null : (get as (...a: unknown[]) => unknown).call(this, kind, ...rest);
+    } as typeof get;
+  });
+  await bare.goto(`${base}/?theme=day`);
+  await bare.waitForFunction("document.body.dataset.still !== undefined");
+  await bare.waitForTimeout(5000);
+  const painted = await bare.evaluate(() => {
+    const canvas = document.querySelector("canvas")!;
+    const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+    const seen = new Set<number>();
+    for (let i = 0; i < data.length; i += 4 * 997) seen.add((data[i] >> 3) * 1024 + (data[i + 1] >> 3) * 32 + (data[i + 2] >> 3));
+    return seen.size;
+  });
+  say("colours in the still", painted, painted > 200);
+  if (dir) await photograph(bare, join(dir, "still.webp"));
+  await context.close();
+}
 
 try {
-  const context = await browser.newContext({
-    viewport: { width: WIDTH, height: HEIGHT },
-    deviceScaleFactor: 1,
-  });
-  const page = await context.newPage();
-  page.on("console", (msg) => {
-    if (msg.type() === "error") {
-      errors.push(`console.error: ${msg.text()}`);
-      console.error(`BROWSER console.error: ${msg.text()}`);
-    }
-  });
-  page.on("pageerror", (err) => {
-    errors.push(`pageerror: ${err.message}`);
-    console.error(`BROWSER pageerror: ${err.message}`);
-  });
-
-  await page.goto(`${server.url}?still=1&hud=0&theme=day&t=0`, { waitUntil: "load" });
-  await page.waitForFunction(() => Boolean((window as unknown as { __zoom?: unknown }).__zoom));
-
-  const waitFrame = () =>
-    page.evaluate(
-      () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
-    );
-
-  const capture = async (
-    opts: { t: number; theme?: Theme; animTime?: number; ptr?: [number, number] },
-    filename?: string,
-  ): Promise<Buffer> => {
-    await page.evaluate((o) => {
-      const api = (window as unknown as { __zoom: ZoomApi }).__zoom;
-      if (o.theme) api.setTheme(o.theme);
-      if (o.ptr) api.setPointer(o.ptr[0], o.ptr[1], true);
-      if (o.animTime !== undefined) api.setAnimTime(o.animTime);
-      api.setT(o.t);
-    }, opts);
-    await waitFrame();
-    const buf = await page.screenshot({ type: "png" });
-    if (filename) await photograph(page, join(OUT_DIR, filename));
-    return buf;
-  };
-
-  const sceneInfo = await page.evaluate(() =>
-    (window as unknown as { __zoom: ZoomApi }).__zoom.scenes(),
-  );
-  const N = sceneInfo.length;
-
-  // Read data-portal telemetry from each octave group as it mounts
-  const portals: PortalInfo[] = [];
-
-  // 1. Capture all N (18) octaves in Day, Night, AND Mid-Glide (t = k + 0.52)!
-  const octaves: Record<
-    Theme,
-    Array<{
-      t: number;
-      file: string;
-      id: string;
-      title: string;
-      portal?: PortalInfo;
-      elements: number;
-      strokes: number;
-      animGroups: number;
-      metrics: FrameMetrics;
-    }>
-  > = { day: [], night: [] };
-
-  const midGlide: Array<{
-    t: number;
-    file: string;
-    id: string;
-    title: string;
-    metrics: FrameMetrics;
-  }> = [];
-
-  for (const theme of ["day", "night"] as const) {
-    console.log(`\n=== Capturing ${theme.toUpperCase()} Octaves O00..O${pad2(N - 1)} ===`);
-    for (let k = 0; k < N; k++) {
-      const file = `${theme}-o${pad2(k)}.webp`;
-      const buf = await capture({ t: k, theme, animTime: 0, ptr: [0, 0] }, file);
-      const metrics = analyzePng(buf);
-      const info = sceneInfo[k];
-
-      let portalInfo: PortalInfo | undefined;
-      if (theme === "day") {
-        const rawPortal = await page.evaluate((idx) => {
-          const el = document.querySelector(`[data-octave="${idx}"]`);
-          return el?.getAttribute("data-portal") ?? "1200,800,320,220";
-        }, k);
-        const [cx, cy, rx, ry] = rawPortal.split(",").map(Number);
-        const dx = cx - 1200;
-        const dy = cy - 800;
-        portalInfo = {
-          cx,
-          cy,
-          rx,
-          ry,
-          dx,
-          dy,
-          offCenterOk: Math.abs(dx) >= 220 || Math.abs(dy) >= 140,
-        };
-        portals.push(portalInfo);
-      } else {
-        portalInfo = portals[k];
-      }
-
-      octaves[theme].push({
-        t: k,
-        file,
-        id: info.id,
-        title: info.title,
-        portal: portalInfo,
-        elements: info.elements,
-        strokes: info.strokes,
-        animGroups: info.animGroups,
-        metrics,
-      });
-      const pTag = portalInfo ? `p=(${portalInfo.cx},${portalInfo.cy})` : "";
-      console.log(
-        `${theme.toUpperCase().padEnd(5)} O${pad2(k)} ${info.id.padEnd(18)} ${pTag.padEnd(13)} | elem=${String(info.elements).padStart(3)} strokes=${String(info.strokes).padStart(4)} anim=${String(info.animGroups).padStart(2)} | L=${String(metrics.meanLuma).padStart(5)}`,
-      );
-    }
-  }
-
-  console.log(`\n=== Capturing DAY Mid-Glide Off-Center Pan Frames (t = k + 0.52) ===`);
-  for (let k = 0; k < N; k++) {
-    const tMid = k + 0.52;
-    const file = `day-mid-o${pad2(k)}.webp`;
-    const buf = await capture({ t: tMid, theme: "day", animTime: 0, ptr: [0, 0] }, file);
-    const metrics = analyzePng(buf);
-    const info = sceneInfo[k];
-    midGlide.push({ t: Number(tMid.toFixed(2)), file, id: info.id, title: info.title, metrics });
-    console.log(`MID   O${pad2(k)} (t=${tMid.toFixed(2)}) ${info.id.padEnd(18)} | L=${String(metrics.meanLuma).padStart(5)}`);
-  }
-
-  // 2. Capture Seam-Handoff pairs across key junctions including wrap-around (N-1 -> 0)
-  for (const theme of ["day", "night"] as const) {
-    for (const [tPre, tPost] of [
-      [1.96, 2.04],
-      [8.96, 9.04],
-      [13.96, 14.04],
-      [N - 0.04, 0.04],
-    ] as const) {
-      await capture({ t: tPre, theme, animTime: 0, ptr: [0, 0] }, `${theme}-handoff-${tPre.toFixed(2)}.webp`);
-      await capture({ t: tPost, theme, animTime: 0, ptr: [0, 0] }, `${theme}-handoff-${tPost.toFixed(2)}.webp`);
-    }
-  }
-
-  // 3. Living SVG Animation Delta Proofs across representative worlds (animTime 0.0s vs 1.2s at fixed T!)
-  console.log("\n=== Animated SVG Delta Proofs (animTime 0.0s vs 1.2s) ===");
-  const animDeltas: Array<{ label: string; rmseRGB: number; changedPct: number; maxDiff: number }> = [];
-  for (const [tVal, theme] of [
-    [0, "day"],
-    [2, "day"],
-    [6, "day"],
-    [9, "night"],
-    [11, "night"],
-    [13, "night"],
-    [14, "night"],
-    [16, "day"],
-  ] as const) {
-    if (tVal >= N) continue;
-    const tag = `o${pad2(tVal)}-${sceneInfo[tVal].id}`;
-    const a = await capture({ t: tVal, theme, animTime: 0.0, ptr: [0, 0] }, `anim-${tag}-t0.webp`);
-    const b = await capture({ t: tVal, theme, animTime: 1.2, ptr: [0, 0] }, `anim-${tag}-t1.2.webp`);
-    const d = diffRmse(a, b);
-    animDeltas.push({ label: tag, ...d });
-    console.log(`Anim ${tag.padEnd(24)} | rmseRGB=${d.rmseRGB.toFixed(2)} | changed=${d.changedPct}% | maxDiff=${d.maxDiff}`);
-  }
-
-  // 4. Extreme Pointer Parallax Visual Proof + Full 54 Boundary Continuity Audits (18 Day + 18 Night + 18 Corner Parallax)!
-  console.log(`\n=== Pointer Parallax & Zero-Seam Boundary Continuity (${N * 3} Audits) ===`);
-  const pCenter = await capture({ t: 11.25, theme: "day", animTime: 0, ptr: [0, 0] }, "parallax-center.webp");
-  const pCorner = await capture({ t: 11.25, theme: "day", animTime: 0, ptr: [0.95, -0.85] }, "parallax-corner.webp");
-  const parallaxDelta = diffRmse(pCenter, pCorner);
-  console.log(`Parallax center vs corner (0.95,-0.85) | rmseRGB=${parallaxDelta.rmseRGB} | changed=${parallaxDelta.changedPct}%`);
-
-  const boundaryAudits: Array<{
-    theme: Theme;
-    parallax: boolean;
-    label: string;
-    rmseRGB: number;
-    preControlRmse: number;
-    postControlRmse: number;
-    localControlRmse: number;
-    ratioToLocalControl: number;
-  }> = [];
-
-  // Nyquist-safe 0.005 dyadic-octave step (`+/-h`, `+/-3h`, h = 0.0025 / log2(6) ≈ 0.000967 scenes -> ~4.1px screen-edge step)
-  // clearing the 3px book-spine & skyscraper-mullion spatial period cleanly without aliasing beats!
-  const probeH = 0.0025 / OCTAVES_PER_SCENE;
-
-  for (const [theme, ptr, parallax] of [
-    ["day", [0, 0] as [number, number], false],
-    ["night", [0, 0] as [number, number], false],
-    ["day", [0.95, -0.85] as [number, number], true],
-  ] as const) {
-    for (let k = 0; k < N; k++) {
-      const nextIdx = (k + 1) % N;
-      const tPreCtrl = k + 1 - 3 * probeH;
-      const tA = k + 1 - probeH;
-      const tB = nextIdx + probeH;
-      const tPostCtrl = nextIdx + 3 * probeH;
-      const label = `O${pad2(k)}->O${pad2(nextIdx)}`;
-      const pre = await capture({ t: tPreCtrl, theme, animTime: 0, ptr });
-      const a = await capture({ t: tA, theme, animTime: 0, ptr });
-      const b = await capture({ t: tB, theme, animTime: 0, ptr });
-      const post = await capture({ t: tPostCtrl, theme, animTime: 0, ptr });
-      const preCtrl = diffRmse(pre, a);
-      const cross = diffRmse(a, b);
-      const postCtrl = diffRmse(b, post);
-      const localCtrlRmse = Number(((preCtrl.rmseRGB + postCtrl.rmseRGB) * 0.5).toFixed(2));
-      const ratio = Number((cross.rmseRGB / Math.max(0.01, localCtrlRmse)).toFixed(2));
-      boundaryAudits.push({
-        theme,
-        parallax,
-        label,
-        rmseRGB: cross.rmseRGB,
-        preControlRmse: preCtrl.rmseRGB,
-        postControlRmse: postCtrl.rmseRGB,
-        localControlRmse: localCtrlRmse,
-        ratioToLocalControl: ratio,
-      });
-      const flag = ratio < 0.98 || ratio > 1.02 ? "  <-- OUT OF BAND!" : "";
-      console.log(
-        `Boundary [${theme}${parallax ? "+ptr" : ""}] ${label} | rmse=${cross.rmseRGB.toFixed(2)} vs ctrl=${localCtrlRmse.toFixed(2)} (${preCtrl.rmseRGB.toFixed(2)}/${postCtrl.rmseRGB.toFixed(2)}) | ratio=${ratio}x${flag}`,
-      );
-    }
-  }
-
-  const ratios = boundaryAudits.map((b) => b.ratioToLocalControl);
-  const boundarySummary = {
-    total: boundaryAudits.length,
-    minRatio: Math.min(...ratios),
-    maxRatio: Math.max(...ratios),
-    outOfRange: boundaryAudits.filter((b) => b.ratioToLocalControl < 0.98 || b.ratioToLocalControl > 1.02),
-  };
-
-  // 4b. Slot -1 S=12 Unmount Continuity Audits across all N scenes (Day + Extreme Corner Parallax!)
-  // Proves 0.000px visual pop when parent Slot -1 unmounts at frac = UNMOUNT_PARENT_FRAC = log(2)/log(6).
-  console.log(`\n=== Slot -1 (S=12) Unmount Continuity Audits (frac=${UNMOUNT_PARENT_FRAC.toFixed(6)}, ${N * 2} Audits) ===`);
-  const unmountAudits: Array<{
-    parallax: boolean;
-    label: string;
-    rmseRGB: number;
-    preControlRmse: number;
-    postControlRmse: number;
-    localControlRmse: number;
-    ratioToLocalControl: number;
-  }> = [];
-
-  for (const [ptr, parallax] of [
-    [[0, 0] as [number, number], false],
-    [[0.95, -0.85] as [number, number], true],
-  ] as const) {
-    for (let k = 0; k < N; k++) {
-      const parentIdx = (k - 1 + N) % N;
-      const tPreCtrl = k + UNMOUNT_PARENT_FRAC - 3 * probeH;
-      const tA = k + UNMOUNT_PARENT_FRAC - probeH;
-      const tB = k + UNMOUNT_PARENT_FRAC + probeH;
-      const tPostCtrl = k + UNMOUNT_PARENT_FRAC + 3 * probeH;
-      const label = `O${pad2(k)}(drop O${pad2(parentIdx)})`;
-      const pre = await capture({ t: tPreCtrl, theme: "day", animTime: 0, ptr });
-      const a = await capture({ t: tA, theme: "day", animTime: 0, ptr });
-      const b = await capture({ t: tB, theme: "day", animTime: 0, ptr });
-      const post = await capture({ t: tPostCtrl, theme: "day", animTime: 0, ptr });
-      const preCtrl = diffRmse(pre, a);
-      const cross = diffRmse(a, b);
-      const postCtrl = diffRmse(b, post);
-      const localCtrlRmse = Number(((preCtrl.rmseRGB + postCtrl.rmseRGB) * 0.5).toFixed(2));
-      const ratio = Number((cross.rmseRGB / Math.max(0.01, localCtrlRmse)).toFixed(2));
-      unmountAudits.push({
-        parallax,
-        label,
-        rmseRGB: cross.rmseRGB,
-        preControlRmse: preCtrl.rmseRGB,
-        postControlRmse: postCtrl.rmseRGB,
-        localControlRmse: localCtrlRmse,
-        ratioToLocalControl: ratio,
-      });
-      const flag = ratio < 0.98 || ratio > 1.02 ? "  <-- OUT OF BAND!" : "";
-      console.log(
-        `Unmount  [day${parallax ? "+ptr" : ""}] ${label} | rmse=${cross.rmseRGB.toFixed(2)} vs ctrl=${localCtrlRmse.toFixed(2)} (${preCtrl.rmseRGB.toFixed(2)}/${postCtrl.rmseRGB.toFixed(2)}) | ratio=${ratio}x${flag}`,
-      );
-    }
-  }
-
-  const unmountRatios = unmountAudits.map((u) => u.ratioToLocalControl);
-  const unmountSummary = {
-    unmountFrac: Number(UNMOUNT_PARENT_FRAC.toFixed(6)),
-    total: unmountAudits.length,
-    minRatio: Math.min(...unmountRatios),
-    maxRatio: Math.max(...unmountRatios),
-    outOfRange: unmountAudits.filter((u) => u.ratioToLocalControl < 0.98 || u.ratioToLocalControl > 1.02),
-  };
-
-  // 5. Real Chrome SVG Paint & Frame Cost Profiling (CDP Tracing + 90-frame live zoom + anim benchmark)
-  await capture({ t: 10.2, theme: "day", animTime: 0, ptr: [0, 0] });
-  const cdp = await context.newCDPSession(page);
-  await cdp.send("Tracing.start", {
-    categories: "devtools.timeline,blink.user_timing",
-    transferMode: "ReturnAsStream",
-  });
-
-  const perf = await page.evaluate(() =>
-    (window as unknown as { __zoom: ZoomApi }).__zoom.measureFrames(90, 0.011),
-  );
-
-  const traceDone = new Promise<string>((resolve) => {
-    cdp.once("Tracing.tracingComplete", (ev: { stream?: string }) => resolve(ev.stream ?? ""));
-  });
-  await cdp.send("Tracing.end");
-  const streamHandle = await traceDone;
-  let traceJson = "";
-  if (streamHandle) {
-    while (true) {
-      const chunk = (await cdp.send("IO.read", { handle: streamHandle })) as { data: string; eof: boolean };
-      traceJson += chunk.data;
-      if (chunk.eof) break;
-    }
-    await cdp.send("IO.close", { handle: streamHandle });
-  }
-
-  let chromePaintAvgMs = 0;
-  let chromeMainAvgMs = 0;
-  if (traceJson) {
-    const parsed = JSON.parse(traceJson) as { traceEvents?: Array<{ name: string; ph: string; dur?: number }> };
-    const events = parsed.traceEvents ?? [];
-    let paintSumUs = 0;
-    let mainSumUs = 0;
-    let paintN = 0;
-    let mainN = 0;
-    for (const ev of events) {
-      if (ev.ph !== "X" || !ev.dur) continue;
-      if (ev.name === "Paint" || ev.name === "PrePaint") {
-        paintSumUs += ev.dur;
-        paintN++;
-      } else if (ev.name === "BeginMainThreadFrame" || ev.name === "FunctionCall") {
-        mainSumUs += ev.dur;
-        mainN++;
-      }
-    }
-    chromePaintAvgMs = paintN ? Number((paintSumUs / 1000 / Math.max(1, perf.frames)).toFixed(3)) : 0;
-    chromeMainAvgMs = mainN ? Number((mainSumUs / 1000 / Math.max(1, perf.frames)).toFixed(3)) : 0;
-  }
-
-  // 6. Capture Minimalist HUD Screenshots (Day at 01/18 & Night at 18/18!)
-  await page.goto(`${server.url}?still=1&theme=day&t=0`, { waitUntil: "load" });
-  await waitFrame();
-  await photograph(page, join(OUT_DIR, "hud-day.webp"));
-  await page.evaluate((lastT) => {
-    const api = (window as unknown as { __zoom: ZoomApi }).__zoom;
-    api.setTheme("night");
-    api.setT(lastT);
-  }, N - 0.55);
-  await waitFrame();
-  await photograph(page, join(OUT_DIR, "hud-night.webp"));
-
-  const portalSummary = {
-    total: portals.length,
-    offCenterCount: portals.filter((p) => p.offCenterOk).length,
-    portals: portals.map((p, idx) => ({ index: idx, id: sceneInfo[idx].id, ...p })),
-  };
-
-  const summary = {
-    octaveCount: N,
-    viewport: `${WIDTH}x${HEIGHT}`,
-    consoleErrors: errors,
-    perf: {
-      ...perf,
-      chromePaintPerFrameMs: chromePaintAvgMs,
-      chromeMainPerFrameMs: chromeMainAvgMs,
-    },
-    portalSummary,
-    boundarySummary,
-    unmountSummary,
-    animDeltas,
-    parallaxDelta,
-    boundaryAudits,
-    unmountAudits,
-    octaves,
-    midGlide,
-  };
-
-  writeFileSync(join(OUT_DIR, "metrics.json"), JSON.stringify(summary, null, 2));
-  console.log("\n=== Chrome Performance, Portal, Boundary & Unmount Summary ===");
-  console.log(
-    JSON.stringify(
-      {
-        perf: summary.perf,
-        offCenterPortals: `${portalSummary.offCenterCount}/${portalSummary.total}`,
-        boundarySummary,
-        unmountSummary,
-      },
-      null,
-      2,
-    ),
-  );
-  console.log(`Console errors: ${errors.length}`);
-  if (errors.length > 0) {
-    for (const e of errors) console.error(e);
-    process.exitCode = 1;
-  }
-
-  await context.close();
+  if (what === "pictures") await pictures(resolve(dir ?? "zoom/dist/pictures"));
+  else await checks();
 } finally {
   await browser.close();
-  await server.close();
+  await close();
+  if (existsSync(site)) rmSync(site, { recursive: true, force: true });
 }
+if (wrong.length) console.log(`${wrong.length} wrong: ${[...new Set(wrong)].join(", ")}`);
+process.exit(wrong.length ? 1 : 0);

@@ -448,7 +448,7 @@
   .patch-host > [data-patch-card] { width: 100%; height: 100%; }
   .patch-host:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 
-  /* Zoom: eighteen nested SVG worlds gliding off-center inside a compact archival viewport. */
+  /* Zoom: the picture that never stops opening, small, painted on this page's own paper. */
   .zoom-host { display: block; width: 100%; height: 100%; text-decoration: none; border-radius: .5rem; }
   .zoom-host > [data-zoom-card] { width: 100%; height: 100%; }
   .zoom-host:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
@@ -645,7 +645,7 @@
               <div class="work-art"><a class="zoom-host" href="zoom/" aria-label="Open Zoom"><div data-zoom-card aria-hidden="true"></div></a></div>
               <div class="piece-text">
                 <h2 id="zoom"><span>Zoom</span></h2>
-                <p>Eighteen worlds nested sixfold inside one another—from a Chicago river canyon and a 2 AM Tokyo desk to karst peaks, basalt caverns, and a printshop—drawn in copperplate and wash with no raster frame.</p>
+                <p>A picture that never stops opening. Across a lake one window is lit; in the room a cup of tea is still warm; in the cup there is a sea. Six worlds, painted by code, each inside the last.</p>
                 <div class="take"><a class="link" href="zoom/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/zoom">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/infinite-zoom">Skill</a></div>
               </div>
             </article>
@@ -910,7 +910,7 @@
       });
 
       await turn();
-      // Zoom: loads card styles and mounts the 18-stage off-center SVG zoom card when near.
+      // Zoom: loads card styles and mounts the fall, small, when near; its worlds are painted off this thread.
       Promise.all([
         loadStyle("zoom/zoom/card.css"),
         import("./zoom/zoom/card.js"),

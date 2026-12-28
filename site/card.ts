@@ -200,11 +200,12 @@ export const CARDS: Card[] = [
   },
   {
     page: "zoom/",
-    render: "zoom/?t=1.0&theme=night&still=1&hud=0",
-    alt: "Zoom: a 2 AM Tokyo creator's studio with dual timeline monitors, bookshelves, vinyl turntable, and glowing skyscrapers framed by an open casement leading into the next world.",
+    render: "zoom/?at=0&theme=night&still",
+    alt: "Zoom: a painting of a lake under the moon, a fox in a drifting boat, and across the water a red cottage with one window lit. Under it is written: Across the lake, one window is lit.",
     async prepare(page) {
-      await page.waitForFunction("Boolean(window.__zoom)");
-      await settle(page, 500);
+      await page.addStyleTag({ content: ".keys { visibility: hidden !important; }" });
+      await page.waitForFunction("document.documentElement.dataset.ready !== undefined");
+      await settle(page, 1200);
     },
   },
 ];

@@ -287,7 +287,7 @@ function seaItself(p: Painter): void {
     const x = -60 + rand.normal() * (150 + (y - LEVEL) * 0.95) + (y - LEVEL) * 0.3;
     const w = ((y - LEVEL) * 0.012 + 0.6) * rand.between(0.5, 1.2);
     if (high(x, y) < 0.36) continue;
-    p.dab(x, y, w * rand.between(4, 11), w, rand.normal() * 0.08, [times(ink("#FFD48A"), 1.25), times(ink("#9FC3FF"), 0.7)], { brush: "water", dry: 0, streak: 0.85, depth: Math.min(8, off(y)), alpha: 0.75, alphaNight: 0.3, from: 0.05, to: 0.05 });
+    p.dab(x, y, w * rand.between(4, 11), w, rand.normal() * 0.08, [times(ink("#FFD48A"), 1.25), times(ink("#9FC3FF"), 0.7)], { brush: "water", dry: 0, streak: 0.85, depth: Math.min(8, off(y)), alpha: 0.75, alphaNight: 0.1, from: 0.05, to: 0.05 });
   }
   // Lace on the crests, close to.
   for (let i = 0; i < 2400; i++) {
@@ -489,10 +489,10 @@ function breath(p: Painter): void {
 // What lies under the surface: one long white fin, let down like an oar.
 function fin(p: Painter): void {
   const { rand } = p;
-  const spine = spline([[960, 640], [902, 700], [820, 776], [716, 848], [600, 900], [520, 918]]);
-  const wide = (t: number) => 86 * Math.sin(clamp(0.2 + t * 0.78) * 3.1) ** 0.7 * (1 - 0.35 * t);
+  const spine = spline([[960, 640], [908, 694], [838, 752], [752, 802], [660, 836], [582, 848]]);
+  const wide = (t: number) => 84 * Math.sin(clamp(0.24 + t * 0.75) * 3.1) ** 0.8 * (1 - 0.3 * t);
   for (const [k, c] of [[1, [ink("#2F8A80"), ink("#174A80")]], [0.62, [ink("#8CCDB8"), ink("#3C9FC0")]]] as const) {
-    p.line(Array.from({ length: 13 }, (_, i) => spine(i / 12) as unknown as Pt), (t) => wide(t) * k, c, { depth: 0.94, alpha: 0.62, dry: 0.1, from: 0.6, to: 0.3 });
+    p.line(Array.from({ length: 13 }, (_, i) => spine(i / 12) as unknown as Pt), (t) => wide(t) * k, c, { depth: 0.94, alpha: 0.5, alphaNight: 0.22, dry: 0.1, from: 0.6, to: 0.1 });
   }
   for (let i = 0; i < 2600; i++) {
     const [t, s] = [rand(), rand() * 2 - 1];

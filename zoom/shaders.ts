@@ -286,11 +286,12 @@ void main() {
 export const FINISH_FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 colour;
-uniform sampler2D uFrom, uGlow, uGrain; uniform vec4 uTooth; uniform vec2 uPixels; uniform float uNight, uPlain;
+uniform sampler2D uFrom, uGlow, uGrain; uniform vec4 uTooth; uniform vec2 uPixels, uPart; uniform float uNight, uPlain, uRagged;
 ${CHANCE}
 vec3 shoulder(vec3 x) { const float a = .52; return mix(x, a + (1. - a) * (1. - exp(-(x - a) / (1. - a))), step(a, x)); }
 void main() {
-  vec3 c = texture(uFrom, vUv).rgb, glow = texture(uGlow, vUv).rgb;
+  vec2 half_texel = .5 / vec2(textureSize(uFrom, 0));
+  vec3 c = texture(uFrom, min(vUv * uPart, uPart - half_texel)).rgb, glow = texture(uGlow, vUv).rgb;
   c = mix(c, glow, mix(.085, .12, uNight) * (1. - uPlain));
   vec2 p = (vUv - .5) * uPixels - uTooth.yz; float f = uTooth.x;
   float g0 = texture(uGrain, p * exp2(-f) / 420.).g, g1 = texture(uGrain, p * exp2(1. - f) / 420.).g;
@@ -302,5 +303,15 @@ void main() {
   c = mix(c, c * c, mix(.12, .04, uNight));       // a little more depth in the middle tones
   c *= 1. + tooth * mix(.026, .05, uNight) * (1. - uPlain);
   c += (hash(gl_FragCoord.xy) + hash(gl_FragCoord.yx + 7.) - 1.) / 255.;
-  colour = vec4(c, 1.);
+  // The picture is painted on the page: at its edge the brush stopped where it stopped.
+  float on = 1.;
+  if (uRagged > 0.) {
+    vec2 q = vUv * uPixels, in_ = min(q, uPixels - q); bool upright = in_.x < in_.y; vec2 run_ = upright ? q.yx : q;
+    float far = min(in_.x, in_.y), side = upright ? step(uPixels.x * .5, q.x) : 2. + step(uPixels.y * .5, q.y);
+    float wander = texture(uGrain, vec2(run_.x / uRagged * .00042, side * .23 + .07)).b, hair = texture(uGrain, vec2(far / uRagged * .02 + side * .37, run_.x / uRagged * .017)).r;
+    float edge = far - uRagged * (.1 + .7 * wander + .32 * hair * hair);
+    on = clamp(edge / max(1., uRagged * .09) + .5, 0., 1.);
+    c = mix(c, c * mix(.90, 1., smoothstep(0., uRagged * .5, edge)), .8 * on);      // where it dried, a little deeper
+  }
+  colour = vec4(c, 1.) * on;
 }`;

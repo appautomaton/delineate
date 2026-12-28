@@ -1,11 +1,13 @@
 // The fall itself: where the eye is, how fast it goes, when a frame is drawn, and which worlds are kept painted.
 //
 // Nothing is drawn that would look the same as what is there: a paused fall whose pointer has come to rest asks for no
-// frame, and neither does one that is off the screen, covered, or in a hidden tab.
+// frame, and neither does one that is off the screen, covered, or in a hidden tab. Worlds are painted before the eye
+// comes to them, whichever way it goes, and given back when it is well past.
 
 import { Camera } from "./camera.ts";
 import type { Painting } from "./paint/brush.ts";
 import { clamp } from "./paint/colour.ts";
+import { Governor } from "./pace.ts";
 import { Stage } from "./stage.ts";
 import type { World } from "./worlds/types.ts";
 
@@ -25,8 +27,16 @@ export type Options = {
   /** The most pixels it will draw. */
   most?: number;
   pace?: number;
-  /** Called whenever the world the eye is in changes. */
-  onWorld?: (k: number) => void;
+  /** For a reader who has asked for less motion: nothing leans, coasts or fades; it moves as far as it is moved. */
+  calm?: boolean;
+  /** How far in the painted edge may stray, in CSS pixels. */
+  ragged?: number;
+  /** Frames a second, where sixty would be too many. */
+  rate?: number;
+  /** Whether the page has better things to do: while it has, no frame is drawn. */
+  busy?: () => boolean;
+  /** Called after each frame. */
+  onFrame?: (fall: Fall) => void;
 };
 
 export class Fall {
@@ -51,13 +61,16 @@ export class Fall {
   #frame = 0;
   #then = 0;
   #due = 0;
-  #world = -1;
+  #way = 1;
+  #to: number | null = null;
+  #glide = 0;
   #stale = true;
+  readonly #governor = new Governor();
 
   constructor(o: Options) {
     this.#o = o;
     this.camera = new Camera(o.worlds);
-    this.stage = new Stage(o.canvas);
+    this.stage = new Stage(o.canvas, { ragged: o.ragged });
     this.at = o.at ?? 0;
     this.playing = !o.still;
     this.#night = this.#toNight = o.night ? 1 : 0;
@@ -65,12 +78,28 @@ export class Fall {
     this.#worker.onmessage = ({ data: { id, painting } }: MessageEvent<{ id: string; painting: Painting }>) => {
       this.stage.lay(id, painting);
       for (const done of this.#asked.get(id) ?? []) done();
-      this.#stale = true;
+      this.#asked.delete(id);
+      // One made ahead of need changes nothing yet.
+      if (this.#near().includes(id)) this.#stale = true;
       this.wake();
     };
     this.fit();
     document.addEventListener("visibilitychange", this.#look);
+    o.canvas.addEventListener("webglcontextlost", this.#lost);
+    o.canvas.addEventListener("webglcontextrestored", this.#found);
   }
+
+  // The browser may take the GPU away, and give it back.
+  #lost = (e: Event): void => {
+    e.preventDefault();
+    this.#rest();
+  };
+  #found = (): void => {
+    this.stage.remake();
+    this.#asked.clear();
+    this.#stale = true;
+    this.wake();
+  };
 
   /** Takes the canvas's size from the page. */
   fit(): void {
@@ -86,11 +115,21 @@ export class Fall {
 
   /** The worlds in sight from here, the one the eye is in first. */
   #near(): string[] {
-    const n = this.camera.worlds.length;
     const root = this.camera.root(this.at, [0, 0]);
-    const ids: string[] = [];
-    for (let i = 0; i < Math.min(4, n); i++) ids.push(this.camera.world(root + i).id);
-    return ids;
+    return [0, 1, 2].map((i) => this.camera.world(root + i).id);
+  }
+
+  /** Has what will be wanted painted, and gives back what will not. */
+  #tend(): void {
+    const root = this.camera.root(this.at, [0, 0]);
+    const { t } = this.camera.shot(root, this.at, [0, 0]);
+    // The one behind is kept, for one may turn round; the one after the next two is begun halfway.
+    const want = [0, 1, 2, -1];
+    if (this.#way > 0 && t > 0.4) want.push(3);
+    if (this.#way < 0 && t < 0.6) want.push(-2);
+    const ids = new Set(want.map((i) => this.camera.world(root + i).id));
+    for (const id of ids) void this.#paint(id);
+    for (const id of this.stage.laid) if (!ids.has(id)) this.stage.drop(id);
   }
 
   /** Resolves once every world in sight is painted. */
@@ -128,41 +167,65 @@ export class Fall {
   play(on = !this.playing): void {
     this.playing = on;
     this.#push = 0;
+    this.#to = null;
     this.wake();
   }
 
   /** A push forward or back, in octaves a second, that dies away. */
   push(by: number): void {
+    this.#to = null;
+    if (this.#o.calm) return this.move(by / 3.2);
     this.#push = clamp(this.#push + by, -5, 5);
+    this.wake();
+  }
+
+  /** Goes to the opening of the next world, or of the one before. */
+  step(by: 1 | -1): void {
+    const { camera } = this;
+    const lap = Math.floor((this.#to ?? this.at) / camera.round);
+    const into = (this.#to ?? this.at) - lap * camera.round;
+    const next = by > 0 ? camera.starts.find((s) => s > into + 0.05)! : camera.starts.filter((s) => s < into - 0.05).at(-1) ?? camera.starts.at(-2)! - camera.round;
+    this.#push = 0;
+    if (this.#o.calm) {
+      this.at = lap * camera.round + next;
+      this.#stale = true;
+    } else {
+      if (this.#to === null) this.#glide = 0;
+      this.#to = lap * camera.round + next;
+    }
     this.wake();
   }
 
   /** Moves with the hand. */
   move(by: number): void {
+    this.#to = null;
+    this.#way = Math.sign(by) || this.#way;
     this.at += by;
     this.#stale = true;
     this.wake();
   }
 
   hold(speed: number): void {
+    this.#to = null;
     this.#held = speed;
     this.wake();
   }
 
   lean(x: number, y: number): void {
+    if (this.#o.calm) return;
     this.#toLean = [clamp(x, -1, 1) * LEAN, clamp(y, -1, 1) * LEAN * 0.6];
     this.wake();
   }
 
   night(on: boolean, now = false): void {
     this.#toNight = on ? 1 : 0;
-    if (now) this.#night = this.#toNight;
+    if (now || this.#o.calm) this.#night = this.#toNight;
     this.#stale = true;
     this.wake();
   }
 
   get moving(): boolean {
-    return this.playing || this.#push !== 0 || this.#held !== 0 || this.#night !== this.#toNight || this.#lean[0] !== this.#toLean[0] || this.#lean[1] !== this.#toLean[1];
+    return this.playing || this.#push !== 0 || this.#held !== 0 || this.#to !== null || this.#night !== this.#toNight || this.#lean[0] !== this.#toLean[0] || this.#lean[1] !== this.#toLean[1];
   }
 
   wake = (): void => {
@@ -172,23 +235,57 @@ export class Fall {
 
   #tick = (now: number): void => {
     this.#frame = 0;
-    const step = document.documentElement.dataset.pace === "full" ? 0 : 1000 / 60;
+    const { rate, busy } = this.#o;
+    const step = rate ? 1000 / rate : document.documentElement.dataset.pace === "full" ? 0 : 1000 / 60;
     if (step && now + SLACK < this.#due) return this.wake();
+    if (busy?.() && !this.#stale) {
+      this.#then = 0;
+      return this.wake();
+    }
     this.#due = this.#due > now - step ? this.#due + step : now + step;
-    const dt = this.#then ? Math.min(0.05, (now - this.#then) / 1000) : 1 / 60;
+    const gone = this.#then ? (now - this.#then) / 1000 : 0;
     this.#then = now;
-    this.#step(dt);
+    this.#step(gone ? Math.min(0.05, gone) : 1 / 60);
+    if (gone && this.#governor.frame(Math.min(0.25, gone), this.#every(gone), this.stage.cost)) this.stage.fine = this.#governor.fine;
     this.draw();
     if (this.moving) this.wake();
     else this.#then = 0;
   };
 
+  // How long a frame may take: a sixtieth, or, at every refresh, what a refresh has lately been.
+  #refresh = 1 / 60;
+  #every(gone: number): number {
+    if (this.#o.rate) return 1 / this.#o.rate;
+    if (document.documentElement.dataset.pace !== "full") return 1 / 60;
+    this.#refresh = Math.max(1 / 240, Math.min(1 / 60, gone < this.#refresh ? gone : this.#refresh * 1.002));
+    return this.#refresh;
+  }
+
   #step(dt: number): void {
+    // The eye waits at the edge of a world that is not painted yet.
+    const from = this.at;
     if (this.playing) {
       this.time += dt;
       this.at += (this.#o.pace ?? PACE) * this.#breath() * dt;
     }
     this.at += (this.#push + this.#held) * dt;
+    if (this.#to !== null) {
+      const left = this.#to - this.at;
+      // It sets off gently, and arrives gently.
+      this.#glide = Math.min(this.#glide + 2.6 * dt, Math.max(0.12, Math.min(2.6, Math.abs(left) * 1.7)));
+      const by = Math.sign(left) * Math.min(Math.abs(left), this.#glide * dt);
+      this.at += by;
+      if (Math.abs(this.#to - this.at) < 1e-4) {
+        this.at = this.#to;
+        this.#to = null;
+      }
+    }
+    const by = this.at - from;
+    if (by) this.#way = Math.sign(by);
+    if (Math.abs(by) > 1.2 * dt && !this.#near().every((id) => this.stage.has(id))) {
+      this.at = from;
+      this.#push *= 0.9;
+    }
     this.#push *= Math.exp(-3.2 * dt);
     if (Math.abs(this.#push) < 0.004) this.#push = 0;
     const toward = 1 - Math.exp(-5 * dt);
@@ -196,8 +293,8 @@ export class Fall {
       this.#lean[i] += (this.#toLean[i] - this.#lean[i]) * toward;
       if (Math.abs(this.#lean[i] - this.#toLean[i]) < 0.02) this.#lean[i] = this.#toLean[i];
     }
-    const by = dt / DUSK;
-    this.#night = this.#night < this.#toNight ? Math.min(this.#toNight, this.#night + by) : Math.max(this.#toNight, this.#night - by);
+    const dusk = dt / DUSK;
+    this.#night = this.#night < this.#toNight ? Math.min(this.#toNight, this.#night + dusk) : Math.max(this.#toNight, this.#night - dusk);
   }
 
   /** Left to itself the fall slows as a world opens round it, and gathers again on the way to the next. */
@@ -215,17 +312,16 @@ export class Fall {
     const n = this.#night;
     this.stage.draw(this.camera, this.at, n * n * (3 - 2 * n), this.time, this.#lean);
     this.frames++;
-    for (const id of this.#near()) void this.#paint(id);
-    const k = this.camera.root(this.at, this.#lean);
-    if (k !== this.#world) {
-      this.#world = k;
-      this.#o.onWorld?.(k);
-    }
+    this.#tend();
+    this.#o.onFrame?.(this);
   }
 
   destroy(): void {
     this.#rest();
     this.#worker.terminate();
     document.removeEventListener("visibilitychange", this.#look);
+    this.#o.canvas.removeEventListener("webglcontextlost", this.#lost);
+    this.#o.canvas.removeEventListener("webglcontextrestored", this.#found);
+    this.stage.destroy();
   }
 }

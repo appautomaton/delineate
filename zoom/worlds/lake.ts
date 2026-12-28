@@ -108,7 +108,7 @@ function paintSky(p: Painter): void {
 function paintHills(p: Painter): void {
   // The far range, its first snow on it. The sun grazes it from the left, and so does the moon, from higher.
   massif(p, {
-    from: -560, to: 2160, foot: 566, depth: 16, size: 15, rough: 96,
+    from: -560, to: 2160, foot: 566, depth: 16, size: 15, rough: 96, seed: 39.714,
     peaks: [
       { at: [905, 210], high: 372, steep: 1.02 }, { at: [1010, 330], high: 330, steep: 0.95 }, { at: [742, 250], high: 262, steep: 0.86 },
       { at: [1270, 250], high: 268, steep: 0.72 }, { at: [1500, 330], high: 330, steep: 0.66 }, { at: [1790, 220], high: 372, steep: 0.74 }, { at: [2060, 260], high: 330, steep: 0.6 },

@@ -1,13 +1,46 @@
 <!doctype html>
-<html lang="en" data-theme="day">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Zoom · delineate</title>
+    <meta
+      name="description"
+      content="A picture that never stops opening. Across a lake one window is lit; in the room behind it a cup of tea is still warm; in the cup there is a sea. Six painted worlds, each inside the last, by day and by night."
+    />
+    <meta name="theme-color" content="#F6F1E6" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23233F52'/%3E%3Crect x='11' y='10' width='10' height='12' fill='%23FFC46B'/%3E%3Cpath d='M16 10v12M11 16h10' stroke='%238A3A36' stroke-width='1.4'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&display=swap" />
     <link rel="stylesheet" href="zoom/style.css" />
+    <script>
+      // The light, and the pace, are the reader's, kept from page to page.
+      {
+        const root = document.documentElement;
+        const kept = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+        const asked = new URLSearchParams(location.search).get("theme");
+        root.dataset.theme = (asked ?? kept("delineate-theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day")) === "night" ? "night" : "day";
+        if (kept("delineate-pace") === "full") root.dataset.pace = "full";
+      }
+    </script>
   </head>
   <body>
-    <canvas id="stage"></canvas>
+    <main>
+      <canvas class="picture" tabindex="0" role="img" aria-label="A painting one falls into: a lake at first light, a room, a sea, a wood in snow, a meadow, an old tree in the rain, and the lake again." aria-describedby="line"></canvas>
+      <footer class="foot">
+        <p class="line" id="line" aria-live="polite"></p>
+        <nav class="keys" aria-label="The picture">
+          <a class="home" href="../">delineate</a>
+          <button type="button" data-do="play" aria-label="Pause" title="Pause (space)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="if-playing" d="M9 6.5v11M15 6.5v11" /><path class="if-paused" d="M9 6.2v11.6L18 12Z" /></svg>
+          </button>
+          <button type="button" data-do="light" aria-label="By night" title="Day or night (D)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="if-day" d="M19 14.2A7.6 7.6 0 0 1 9.8 5 7.6 7.6 0 1 0 19 14.2Z" /><g class="if-night"><circle cx="12" cy="12" r="3.7" /><path d="M12 4v1.8M12 18.2V20M4 12h1.8M18.2 12H20M6.4 6.4l1.2 1.2M16.4 16.4l1.2 1.2M6.4 17.6l1.2-1.2M16.4 7.6l1.2-1.2" /></g></svg>
+          </button>
+        </nav>
+      </footer>
+    </main>
     <script type="module" src="zoom/main.ts"></script>
   </body>
 </html>

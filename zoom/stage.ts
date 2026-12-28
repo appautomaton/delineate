@@ -27,8 +27,8 @@ type Frame = [number, number, number, number];
 
 const GRAIN = 512;
 const GLOWS = 6;
-// Worlds in sight at once.
-const DEEP = 4;
+// Worlds in sight at once: the one the eye is in, the next, and the one in that, small.
+const DEEP = 3;
 
 function link(gl: GL, vertex: string, fragment: string): Program {
   const program = gl.createProgram();
@@ -85,17 +85,23 @@ function bound(data: ArrayBuffer): Float32Array {
   return out;
 }
 
+// Everything that is lost with the context, and made again when it comes back.
+type Tools = { strokes: Program; opening: Program; shrink: Program; spread: Program; finish: Program; grain: WebGLTexture; empty: WebGLVertexArrayObject; timer: Timer | null };
+
+// How long the GPU was at a frame, where the browser will say.
+type Timer = { ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }; waiting: WebGLQuery[]; free: WebGLQuery[] };
+
+export type StageOptions = {
+  /** How far in from the picture's edge the brush may stop short, in CSS pixels: 0 for a picture cut square. */
+  ragged?: number;
+};
+
 export class Stage {
   readonly canvas: HTMLCanvasElement;
   readonly #gl: GL;
-  readonly #strokes: Program;
-  readonly #opening: Program;
-  readonly #shrink: Program;
-  readonly #spread: Program;
-  readonly #finish: Program;
-  readonly #grain: WebGLTexture;
-  readonly #empty: WebGLVertexArrayObject;
+  readonly #ragged: number;
   readonly #laid = new Map<string, Laid>();
+  #tools: Tools;
   #main: Target | null = null;
   #inner: Target[] = [];
   #mirror: Target | null = null;
@@ -107,25 +113,53 @@ export class Stage {
   strokes = 0;
   /** The painting alone, to judge it by: no mist, no glow, no bloom, no grain. */
   plain = false;
+  /** How finely the painting is drawn, against the canvas, across and down. The paper it is brought to is always whole. */
+  fine = 1;
+  /** Milliseconds the GPU took over a late frame; null where it cannot be known. */
+  cost: number | null = null;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, { ragged = 0 }: StageOptions = {}) {
     this.canvas = canvas;
-    const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
+    this.#ragged = ragged;
+    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
     if (!gl || !gl.getExtension("EXT_color_buffer_float")) throw new Error("no WebGL2 with half-float targets");
-    gl.getExtension("OES_texture_float_linear");
     this.#gl = gl;
-    this.#strokes = link(gl, STROKE_VERTEX, STROKE_FRAGMENT);
-    this.#opening = link(gl, OPENING_VERTEX, OPENING_FRAGMENT);
-    this.#shrink = link(gl, SCREEN_VERTEX, SHRINK_FRAGMENT);
-    this.#spread = link(gl, SCREEN_VERTEX, SPREAD_FRAGMENT);
-    this.#finish = link(gl, SCREEN_VERTEX, FINISH_FRAGMENT);
-    this.#empty = gl.createVertexArray();
-    this.#grain = this.#makeGrain();
-    gl.disable(gl.DEPTH_TEST);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.#tools = this.#make();
   }
 
-  #makeGrain(): WebGLTexture {
+  #make(): Tools {
+    const gl = this.#gl;
+    gl.getExtension("EXT_color_buffer_float");
+    gl.getExtension("OES_texture_float_linear");
+    gl.disable(gl.DEPTH_TEST);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const empty = gl.createVertexArray();
+    const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2") as Timer["ext"] | null;
+    return {
+      strokes: link(gl, STROKE_VERTEX, STROKE_FRAGMENT),
+      opening: link(gl, OPENING_VERTEX, OPENING_FRAGMENT),
+      shrink: link(gl, SCREEN_VERTEX, SHRINK_FRAGMENT),
+      spread: link(gl, SCREEN_VERTEX, SPREAD_FRAGMENT),
+      finish: link(gl, SCREEN_VERTEX, FINISH_FRAGMENT),
+      grain: this.#makeGrain(empty),
+      empty,
+      timer: ext && { ext, waiting: [], free: [] },
+    };
+  }
+
+  /** Makes everything again after the context was lost. What was laid is gone, and must be laid again. */
+  remake(): void {
+    this.#laid.clear();
+    this.#main = this.#mirror = null;
+    this.#inner = [];
+    this.#glow = [];
+    this.#tools = this.#make();
+    const [w, h] = [this.#width, this.#height];
+    this.#width = this.#height = 0;
+    this.size(w, h);
+  }
+
+  #makeGrain(empty: WebGLVertexArrayObject): WebGLTexture {
     const gl = this.#gl;
     const { program } = link(gl, SCREEN_VERTEX, GRAIN_FRAGMENT);
     const texture = gl.createTexture();
@@ -136,7 +170,7 @@ export class Stage {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
     gl.viewport(0, 0, GRAIN, GRAIN);
     gl.useProgram(program);
-    gl.bindVertexArray(this.#empty);
+    gl.bindVertexArray(empty);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.deleteFramebuffer(frame);
     gl.deleteProgram(program);
@@ -175,7 +209,7 @@ export class Stage {
     const part = (k: number): [number, number] => [Math.max(2, Math.ceil(w * k)), Math.max(2, Math.ceil(h * k))];
     this.#main = this.#target(w, h);
     // A tall window keeps a world longer, so the one two within has grown larger by the time it is let go.
-    this.#inner = [this.#target(w, h), this.#target(...part(h > w ? 0.8 : 0.5)), this.#target(...part(0.2))];
+    this.#inner = [this.#target(w, h), this.#target(...part(h > w ? 0.8 : 0.5))];
     this.#mirror = this.#target(...part(0.25));
     this.#glow = [];
     for (let i = 1; i <= GLOWS && Math.min(w, h) >> i > 3; i++) this.#glow.push(this.#target(...part(0.5 ** i)));
@@ -189,6 +223,9 @@ export class Stage {
   }
 
   has = (id: string): boolean => this.#laid.has(id);
+  get laid(): string[] {
+    return [...this.#laid.keys()];
+  }
 
   /** Hands a painting to the GPU. */
   lay(id: string, { data, parts }: Painting): void {
@@ -266,7 +303,7 @@ export class Stage {
   #run(first: number, count: number, bends: number): void {
     const gl = this.#gl;
     const at = first * STRIDE;
-    gl.uniform1f(this.#strokes.at.uBends, bends);
+    gl.uniform1f(this.#tools.strokes.at.uBends, bends);
     gl.vertexAttribPointer(0, 4, gl.FLOAT, false, STRIDE, at);
     gl.vertexAttribPointer(1, 4, gl.FLOAT, false, STRIDE, at + 16);
     gl.vertexAttribPointer(2, 4, gl.HALF_FLOAT, false, STRIDE, at + 32);
@@ -294,7 +331,7 @@ export class Stage {
     const root = camera.root(at, lean);
     const shots: Shot[] = [];
     const px = this.#height / camera.high;
-    const regions: Region[] = [{ x: 0, y: 0, w: this.#width, h: this.#height, fine: 1 }];
+    const regions: Region[] = [{ x: 0, y: 0, w: this.#width, h: this.#height, fine: this.fine }];
     for (let i = 0; i < DEEP; i++) {
       const shot = camera.shot(root + i, at, lean);
       shots.push(shot);
@@ -309,25 +346,47 @@ export class Stage {
       const [w, h] = [x1 - x0, y1 - y0];
       if (w < 3 || h < 3 || ow * px < 1.5) break;
       const into = this.#inner[i];
-      regions.push({ x: x0, y: y0, w, h, fine: Math.min(1, into.w / w, into.h / h) });
+      regions.push({ x: x0, y: y0, w, h, fine: Math.min(this.fine, into.w / w, into.h / h) });
     }
+    this.#time(true);
     gl.enable(gl.BLEND);
     for (let i = regions.length - 1; i >= 0; i--) this.#world(camera, shots[i], i === 0 ? main : this.#inner[i - 1], regions[i], regions[i + 1], this.#inner[i], px, night, time);
     gl.disable(gl.BLEND);
-    gl.bindVertexArray(this.#empty);
-    this.#bloom(main);
+    gl.bindVertexArray(this.#tools.empty);
+    // The part of the target that was drawn.
+    const [kx, ky] = [Math.round(this.#width * this.fine) / main.w, Math.round(this.#height * this.fine) / main.h];
+    this.#bloom(main, kx, ky);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.#width, this.#height);
-    const { program, at: u } = this.#finish;
+    const { program, at: u } = this.#tools.finish;
     gl.useProgram(program);
     this.#texture(0, main.texture, u.uFrom);
     this.#texture(1, this.#glow[0].texture, u.uGlow);
-    this.#texture(2, this.#grain, u.uGrain);
+    this.#texture(2, this.#tools.grain, u.uGrain);
     gl.uniform4f(u.uTooth, at - Math.floor(at), 0, 0, 0);
     gl.uniform2f(u.uPixels, this.#width, this.#height);
     gl.uniform1f(u.uNight, night);
     gl.uniform1f(u.uPlain, this.plain ? 1 : 0);
+    gl.uniform2f(u.uPart, kx, ky);
+    gl.uniform1f(u.uRagged, (this.#ragged * this.#height) / Math.max(1, this.canvas.clientHeight || this.#height));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.#time(false);
+  }
+
+  #time(begin: boolean): void {
+    const { timer } = this.#tools;
+    if (!timer) return;
+    const gl = this.#gl;
+    const { ext, waiting, free } = timer;
+    if (!begin) return gl.endQuery(ext.TIME_ELAPSED_EXT);
+    while (waiting.length && gl.getQueryParameter(waiting[0], gl.QUERY_RESULT_AVAILABLE)) {
+      const query = waiting.shift()!;
+      if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) this.cost = (gl.getQueryParameter(query, gl.QUERY_RESULT) as number) / 1e6;
+      free.push(query);
+    }
+    const query = free.pop() ?? gl.createQuery();
+    waiting.push(query);
+    gl.beginQuery(ext.TIME_ELAPSED_EXT, query);
   }
 
   #world(camera: Camera, shot: Shot, into: Target, region: Region, inside: Region | undefined, inner: Target, px: number, night: number, time: number): void {
@@ -349,7 +408,7 @@ export class Stage {
 
     // The region's own middle and half size, in view units.
     const frame = (r: Region): Frame => [r.w / 2 / px, r.h / 2 / px, (r.x + r.w / 2 - this.#width / 2) / px, (r.y + r.h / 2 - this.#height / 2) / px];
-    const { program, at: u } = this.#strokes;
+    const { program, at: u } = this.#tools.strokes;
     let water = 0;
     const strokes = (): void => {
       gl.useProgram(program);
@@ -361,7 +420,7 @@ export class Stage {
       gl.uniform4f(u.uLights, sun[0] - shot.home[0], sun[1] - shot.home[1], moon[0] - shot.home[0], moon[1] - shot.home[1]);
       gl.uniform1f(u.uPlain, this.plain ? 1 : 0);
       gl.uniform4f(u.uWater, water, px * region.fine, shot.near, 0);
-      this.#texture(0, this.#grain, u.uGrain);
+      this.#texture(0, this.#tools.grain, u.uGrain);
       this.#texture(1, this.#mirror!.texture, u.uMirror);
     };
     strokes();
@@ -375,7 +434,7 @@ export class Stage {
         const depth = lerp(1, part.depth, shot.open);
         water = ((part.at - shot.home[1]) * depth - shot.moved[1]) / (depth - 1 + shot.e);
         gl.disable(gl.BLEND);
-        gl.bindVertexArray(this.#empty);
+        gl.bindVertexArray(this.#tools.empty);
         this.#shrinkTo(into, this.#mirror!, w / into.w, h / into.h, 60);
         gl.enable(gl.BLEND);
         bind();
@@ -388,18 +447,18 @@ export class Stage {
   #lookIn(camera: Camera, shot: Shot, frame: Frame, inside: Region, inner: Target, px: number, night: number, time: number): void {
     const gl = this.#gl;
     const { opening } = camera.world(shot.world);
-    const { program, at: u } = this.#opening;
+    const { program, at: u } = this.#tools.opening;
     const near = smooth(0.42, 0.98, shot.t);
     const [day, dark] = opening.light;
     const gain = (i: 0 | 1 | 2) => lerp(lerp(day[i], dark[i], night), 1, near);
     const [veil, veilDark] = opening.veil;
     const over = (i: 0 | 1 | 2 | 3) => lerp(veil[i], veilDark[i], night);
     gl.useProgram(program);
-    gl.bindVertexArray(this.#empty);
+    gl.bindVertexArray(this.#tools.empty);
     gl.uniform4f(u.uPlace, ...shot.opening);
     gl.uniform4f(u.uFrame, ...frame);
     // The part of the target that was drawn is the region; the rest is stale.
-    const [sx, sy] = [(inside.w * inside.fine) / inner.w, (inside.h * inside.fine) / inner.h];
+    const [sx, sy] = [Math.max(1, Math.round(inside.w * inside.fine)) / inner.w, Math.max(1, Math.round(inside.h * inside.fine)) / inner.h];
     const [hw, hh] = [inside.w / 2 / px / sx, inside.h / 2 / px / sy];
     const [left, bottom] = [(inside.x - this.#width / 2) / px, (inside.y + inside.h - this.#height / 2) / px];
     gl.uniform4f(u.uInnerFrame, hw, hh, left + hw, bottom - hh);
@@ -409,13 +468,13 @@ export class Stage {
     gl.uniform4f(u.uView, shot.e, shot.open, night, time);
     gl.uniform1f(u.uPx, px);
     this.#texture(0, inner.texture, u.uInner);
-    this.#texture(2, this.#grain, u.uGrain);
+    this.#texture(2, this.#tools.grain, u.uGrain);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
   #shrinkTo(from: Target, to: Target, x: number, y: number, cap: number): void {
     const gl = this.#gl;
-    const { program, at: u } = this.#shrink;
+    const { program, at: u } = this.#tools.shrink;
     gl.disable(gl.SCISSOR_TEST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, to.frame);
     gl.viewport(0, 0, to.w, to.h);
@@ -427,11 +486,11 @@ export class Stage {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  #bloom(from: Target): void {
+  #bloom(from: Target, kx: number, ky: number): void {
     const gl = this.#gl;
     const glow = this.#glow;
-    glow.forEach((to, i) => this.#shrinkTo(i ? glow[i - 1] : from, to, 1, 1, i ? 60 : 9));
-    const { program, at: u } = this.#spread;
+    glow.forEach((to, i) => this.#shrinkTo(i ? glow[i - 1] : from, to, i ? 1 : kx, i ? 1 : ky, i ? 60 : 9));
+    const { program, at: u } = this.#tools.spread;
     gl.useProgram(program);
     gl.enable(gl.BLEND);
     for (let i = glow.length - 1; i > 0; i--) {
@@ -447,6 +506,11 @@ export class Stage {
     }
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.disable(gl.BLEND);
+  }
+
+  /** Lets the GPU go. */
+  destroy(): void {
+    this.#gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 
   lost = (): boolean => this.#gl.isContextLost();
