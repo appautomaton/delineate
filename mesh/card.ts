@@ -7,7 +7,6 @@ import { PALETTES, hexToSrgb, lerpOklab, lerpPalette } from "./palette.ts";
 import { SPRINGS, Spring, clamp, smoothstep } from "./physics.ts";
 import { MeshRenderer } from "./renderer.ts";
 import { type Light, type PlateFrame, type PlateId, type V3, type Viewport } from "./types.ts";
-import { slotLength } from "./vessels.ts";
 
 const SLOT_META: ReadonlyArray<{ plate: PlateId; num: string; name: string; phase: number }> = [
   { plate: "veil", num: "01", name: "Veil", phase: 1.8 },
@@ -21,12 +20,10 @@ const TRAY_MIX: Record<Light, number> = {
   night: 0.045,
 };
 
-// What answers the reader is drawn at 60 a second, or on every refresh where the page asks for it (site/live/pace.ts).
-const interactiveMs = (): number => (document.documentElement.dataset.pace === "full" ? 0 : 1000 / 60);
+// Drawn at 60 a second, or on every refresh where the page asks for it (site/live/pace.ts); fewer while the page scrolls.
+const paceMs = (): number => (document.documentElement.dataset.pace === "full" ? 0 : 1000 / 60);
 const STEP_24_MS = 1000 / 24;
 const VSYNC_SLACK_MS = 3.5;
-/** One vessel of Lantern after another, each this long. */
-const GLIDE_S = 5.4;
 
 const isHostScrolling = (now: number): boolean =>
   (((window as { __delineateScrollUntil?: number }).__delineateScrollUntil ?? 0) > now);
@@ -156,7 +153,6 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
   let rafId = 0;
   let lastNow = 0;
   let nextDue = 0;
-  let springsMoving = false;
   let elapsed = 0;
   let hoveredIndex = -1;
   let destroyed = false;
@@ -215,25 +211,23 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
     const veilFrom = Math.floor(veilCycle) % 4;
     const veilTo = (veilFrom + 1) % 4;
     const veilFrac = veilCycle - Math.floor(veilCycle);
-    const veilMorph = smoothstep(0.72, 1, veilFrac);
-
-    // Lantern's vessels hold, and then glide on by one. The shutter is open for half of each picture's time.
-    const glide = (at: number) => Math.floor(at / GLIDE_S) + smoothstep(1 - 1.6 / GLIDE_S, 1, (at / GLIDE_S) % 1);
-    const lanternScroll = reducedMotion ? 0 : glide(elapsed);
-    const lanternWay = reducedMotion ? 0 : lanternScroll - glide(Math.max(elapsed - STEP_24_MS / 2000, 0));
+    const veilMorph = veilFrac > 0.72 ? (veilFrac - 0.72) / 0.28 : 0;
 
     for (let i = 0; i < slots.length; i++) {
       const s = slots[i];
       if (s.viewport.w <= 0 || s.viewport.h <= 0) continue;
 
       const pal = PALETTES[s.plate][0];
-      // Lantern's room is dark by Day too: its vessels are seen by their own lamps.
-      const dark = s.plate === "lantern" ? 1 : night;
-      const colors = lerpPalette(pal.day, pal.night, dark);
+      let colors = lerpPalette(pal.day, pal.night, night);
+      if (s.plate === "plume" && !reducedMotion) {
+        // The smoke goes from palette to palette, a while on each.
+        const list = PALETTES.plume, turn = (elapsed / 13) % list.length, at = Math.floor(turn), next = list[(at + 1) % list.length];
+        colors = lerpPalette(lerpPalette(list[at].day, list[at].night, night), lerpPalette(next.day, next.night, night), smoothstep(0.62, 1, turn - at));
+      }
 
       const frame: PlateFrame = {
         time: s.phase + (reducedMotion ? 0 : elapsed),
-        night: dark,
+        night,
         colors,
         ground,
         pointer: [clamp(s.px.x, 0, 1), clamp(s.py.x, 0, 1)],
@@ -241,13 +235,11 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
         fromIndex: s.plate === "veil" ? veilFrom : 0,
         toIndex: s.plate === "veil" ? veilTo : 0,
         morph: s.plate === "veil" ? veilMorph : 1,
-        scroll: s.plate === "lantern" ? lanternScroll : 0,
+        scroll: 0,
         motion: [0, 0],
-        shutter: s.plate === "lantern" && lanternWay > 0 ? lanternWay * slotLength(lanternScroll, s.viewport.w, s.viewport.h) : 0,
         compact: 1,
         cornerRadius: 13,
         paletteIndex: 0,
-        still: reducedMotion,
       };
 
       renderer.drawPlate(s.plate, frame, s.viewport);
@@ -267,8 +259,7 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
     rafId = 0;
     if (!isRunning()) return;
 
-    const interactive = hoveredIndex >= 0 || (springsMoving && !isHostScrolling(now));
-    const stepMs = interactive ? interactiveMs() : STEP_24_MS;
+    const stepMs = hoveredIndex < 0 && isHostScrolling(now) ? STEP_24_MS : paceMs();
     if (nextDue > 0 && now + VSYNC_SLACK_MS < nextDue) {
       rafId = requestAnimationFrame(tick);
       return;
@@ -286,7 +277,6 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
       if (s.py.step(dt)) moving = true;
       if (s.hover.step(dt)) moving = true;
     }
-    springsMoving = moving;
 
     render();
 
@@ -317,8 +307,7 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
     for (let i = 0; i < slots.length; i++) {
       slots[i].el.classList.toggle("is-hot", i === idx);
       slots[i].hover.target = i === idx ? 1 : 0;
-      // The plume's pointer is a hand in its air: it goes from where it is, not back to the middle.
-      if (i !== idx && slots[i].plate !== "plume") {
+      if (i !== idx) {
         slots[i].px.target = 0.5;
         slots[i].py.target = 0.5;
       }
@@ -343,10 +332,6 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
       const vp = slots[i].viewport;
       if (x >= vp.x && x <= vp.x + vp.w && y >= vp.y && y <= vp.y + vp.h) {
         hit = i;
-        if (slots[i].plate === "plume" && slots[i].hover.x < 0.02) {
-          slots[i].px.snap((x - vp.x) / Math.max(1, vp.w));
-          slots[i].py.snap((y - vp.y) / Math.max(1, vp.h));
-        }
         slots[i].px.target = clamp((x - vp.x) / Math.max(1, vp.w), 0, 1);
         slots[i].py.target = clamp((y - vp.y) / Math.max(1, vp.h), 0, 1);
         break;

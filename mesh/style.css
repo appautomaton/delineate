@@ -16,6 +16,7 @@ body {
   --stone-bg: #F2F1EC;
   --page-bg: #FCFCFB;
   --page-ink: #161618;
+  --plume-matte: #EEEFF5;
   --tile-border: rgba(22, 22, 24, 0.085);
   --tile-shadow: 0 14px 36px -26px rgba(18, 20, 32, 0.14);
   --tile-radius: 22px;
@@ -34,6 +35,7 @@ body[data-light="night"] {
   --stone-bg: #04060B;
   --page-bg: #070913;
   --page-ink: #F0EFEA;
+  --plume-matte: #090B14;
   --tile-border: rgba(255, 255, 255, 0.085);
   --tile-shadow: 0 22px 48px -28px rgba(0, 0, 0, 0.72);
 }
@@ -101,7 +103,9 @@ a { color: inherit; }
 .tile-plume {
   grid-column: 1 / span 8;
   grid-row: 2;
-  background: var(--page-bg);
+  background: var(--plume-matte);
+  display: flex;
+  flex-direction: column;
 }
 
 .tile-lantern {
@@ -126,6 +130,14 @@ a { color: inherit; }
   height: 100%;
 }
 
+.plume-canvas-box {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
 .tile-chrome {
   position: relative;
   z-index: 2;
@@ -141,11 +153,9 @@ a { color: inherit; }
   padding: 16px 20px 14px;
 }
 
-/* The vessels fade into the room at the top and the foot of the Lantern, so that its title and its links stay crisp */
-.tile-chrome--lantern { --room: 243, 241, 234; }
-.tile-lantern[data-room="obsidian"] .tile-chrome--lantern { --room: 7, 10, 16; }
-.tile-chrome--lantern::before,
-.tile-chrome--lantern::after {
+/* Soft obsidian edge fades on the vertical Lantern pillar so header & vessel links always stay crisp */
+.tile-lantern[data-room="obsidian"] .tile-chrome--lantern::before,
+.tile-lantern[data-room="obsidian"] .tile-chrome--lantern::after {
   content: "";
   position: absolute;
   left: 0;
@@ -154,16 +164,16 @@ a { color: inherit; }
   pointer-events: none;
 }
 
-.tile-chrome--lantern::before {
+.tile-lantern[data-room="obsidian"] .tile-chrome--lantern::before {
   top: 0;
   height: 60px;
-  background: linear-gradient(to bottom, rgba(var(--room), 0.80), rgba(var(--room), 0));
+  background: linear-gradient(to bottom, rgba(7, 10, 16, 0.80), rgba(7, 10, 16, 0));
 }
 
-.tile-chrome--lantern::after {
+.tile-lantern[data-room="obsidian"] .tile-chrome--lantern::after {
   bottom: 0;
   height: 58px;
-  background: linear-gradient(to top, rgba(var(--room), 0.86), rgba(var(--room), 0));
+  background: linear-gradient(to top, rgba(7, 10, 16, 0.86), rgba(7, 10, 16, 0));
 }
 
 .tile-head {
@@ -171,6 +181,18 @@ a { color: inherit; }
   align-items: baseline;
   justify-content: space-between;
   gap: 8px 14px;
+}
+
+.tile-strip {
+  flex: none;
+  height: 38px;
+  padding: 13px 20px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 14px;
+  z-index: 2;
 }
 
 .tile-id {
@@ -208,11 +230,6 @@ a { color: inherit; }
 
 .tile-foot--lantern {
   justify-content: center;
-}
-
-/* The stream runs from the lower left to the upper right; the words keep to the two corners it leaves. */
-.tile-foot--plume {
-  justify-content: flex-end;
 }
 
 /* Inline Specimen & Chord Links */
@@ -385,6 +402,10 @@ a { color: inherit; }
   .tile-chrome,
   .tile-chrome--lantern {
     padding: 14px 16px 14px;
+  }
+  .tile-strip {
+    height: auto;
+    padding: 12px 16px 2px;
   }
   .foot-sep {
     display: none;

@@ -13,8 +13,6 @@
     "types.ts",
     "palette.ts",
     "crystal.ts",
-    "plume.ts",
-    "air.ts",
     "renderer.ts",
     "shaders/*.ts"
   ]

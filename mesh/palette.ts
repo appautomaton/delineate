@@ -85,6 +85,11 @@ export function lerpPalette(
   ];
 }
 
+/** Formats an sRGB [0..1] triple as a CSS rgb() string. */
+export function css(rgb: V3): string {
+  return `rgb(${Math.round(clamp01(rgb[0]) * 255)} ${Math.round(clamp01(rgb[1]) * 255)} ${Math.round(clamp01(rgb[2]) * 255)})`;
+}
+
 const stops = (
   a: string,
   b: string,
@@ -101,38 +106,40 @@ const stops = (
 
 export const STAGE_TONES: Record<
   Light,
-  { bg: string; ink: string; ground: V3; lanternBg: V3 }
+  { bg: string; ink: string; ground: V3; plumeMatte: V3; lanternBg: V3 }
 > = {
   day: {
     bg: "#fcfcfb",
     ink: "#161614",
     ground: hexToSrgb("#fcfcfb"),
+    plumeMatte: hexToSrgb("#eeeff5"),
     lanternBg: hexToSrgb("#f3f1ea"),
   },
   night: {
     bg: "#070913",
     ink: "#e4e2dc",
     ground: hexToSrgb("#070913"),
+    plumeMatte: hexToSrgb("#090b14"),
     lanternBg: hexToSrgb("#070a10"),
   },
 };
 
 export const PALETTES: Record<PlateId, readonly OpticalPalette[]> = {
-  // Plate I: [the ring's deep colour, its light one, the one between, the room's light, unused]; what each glass makes of them is in halo.ts
+  // Plate I: [deepLeftRim, upperCrownTint, rightBevelBand, innerLensMist, specularGleam]
   veil: [
-    {
-      id: "celadon",
-      name: "Celadon",
-      swatch: "#2e8f84",
-      day: stops("#2E8F84", "#D8F6EA", "#72BFB5", "#EAF6F2", "#FFFFFF"),
-      night: stops("#3CCCB8", "#B4FCEB", "#62B8BC", "#2B626A", "#F0FFFA"),
-    },
     {
       id: "periwinkle",
       name: "Periwinkle",
       swatch: "#5472ff",
       day: stops("#5472FF", "#F2BFFF", "#8E9BFF", "#E7E6FB", "#FFFFFF"),
       night: stops("#5C7DFF", "#F2B8FF", "#96A8FF", "#4E5BB5", "#FFFFFF"),
+    },
+    {
+      id: "celadon",
+      name: "Celadon",
+      swatch: "#2e8f84",
+      day: stops("#2E8F84", "#D8F6EA", "#72BFB5", "#EAF6F2", "#FFFFFF"),
+      night: stops("#3CCCB8", "#B4FCEB", "#62B8BC", "#2B626A", "#F0FFFA"),
     },
     {
       id: "sienna",
@@ -143,29 +150,28 @@ export const PALETTES: Record<PlateId, readonly OpticalPalette[]> = {
     },
   ],
 
-  // Plate II: how each palette looks, on paper and in the dark: its three dyes, then where they lie thin and thick. What
-  // the dyes are made of is DYES in plume.ts.
+  // Plate II: [the wash, the cool colour beside it, the warm one at the foot, and the two that give light on the dark sheet]
   plume: [
     {
       id: "thermal",
       name: "Thermal",
-      swatch: "#fb4a3c",
-      day: stops("#F73C63", "#FF7263", "#FFB23E", "#FFD9CF", "#C2102F"),
-      night: stops("#FF5A86", "#FF7A4A", "#FFC25A", "#3A0F12", "#FFE3B8"),
+      swatch: "#f4858c",
+      day: stops("#F4858C", "#A4DCF6", "#FCE0A4", "#EAA838", "#2EA8C2"),
+      night: stops("#F47484", "#6ACBE8", "#F8C87A", "#F4B844", "#38CED2"),
     },
     {
       id: "mineral",
       name: "Mineral",
-      swatch: "#1c9f9c",
-      day: stops("#2F7FD0", "#28B5B4", "#2FC98A", "#CDF1EC", "#0C5C74"),
-      night: stops("#3E9BFF", "#3ADCDC", "#62F0AE", "#06262E", "#C8FFF4"),
+      swatch: "#82cab7",
+      day: stops("#7CC8B4", "#E8A6B2", "#F1D8B4", "#2EC896", "#E88652"),
+      night: stops("#74CDB6", "#EC94A8", "#F0CC9C", "#34D8A2", "#F2945C"),
     },
     {
       id: "orchid",
       name: "Orchid",
-      swatch: "#7a3ce0",
-      day: stops("#EE3F9C", "#8A3BE4", "#3F7BFA", "#E6D6FB", "#4A12A8"),
-      night: stops("#FF6EC0", "#A574FF", "#6FB0FF", "#1C0F3A", "#EBDCFF"),
+      swatch: "#ec7cb8",
+      day: stops("#EC7CB8", "#AEE4FF", "#FBD0B0", "#9664F5", "#F2C838"),
+      night: stops("#F272B8", "#7CD0FE", "#F8BA8C", "#A276FF", "#F4D048"),
     },
   ],
 
@@ -195,7 +201,7 @@ export const PALETTES: Record<PlateId, readonly OpticalPalette[]> = {
     },
   ],
 
-  // Plate IV: only the names and swatches count here; the vessels' own colours, two for each, are in vessels.ts
+  // Plate IV: OKLab harmonic grade anchors across all 6 distinct vessels
   // [warmBias, coolBias, chromaControl(R=sat,G=lumBoost,B=hueShift), rimTint, ambientGlow]
   lantern: [
     {

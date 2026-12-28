@@ -10,6 +10,7 @@ export const PLATES = ["veil", "plume", "prism", "lantern"] as const;
 export type PlateId = (typeof PLATES)[number];
 
 export const VEIL_SHAPES = ["squircle", "circle", "reuleaux", "pentagon"] as const;
+export const PLUME_SHEETS = ["wash", "bloom", "emission"] as const;
 export const PRISM_SHAPES = ["spool", "dome", "diamond", "tetra"] as const;
 
 /** Optional selective-compilation options for MeshRenderer (per-tile multi-canvas efficiency). */
@@ -70,17 +71,13 @@ export type PlateFrame = {
   scroll: number;
   /** [carouselVelocity, clickImpulse]. */
   motion: V2;
-  /** Lantern: how far the vessels go while the shutter is open for this picture, in CSS pixels along their way. */
-  shutter?: number;
   /** 0 = full stage/bento tile, 1 = compact landing-card slot. */
   compact: number;
   /** Optional rounded corner clip radius in CSS px (e.g. 13 on landing card slots). */
   cornerRadius?: number;
   /** Optional active palette index (0 | 1 | 2). */
   paletteIndex?: number;
-  /** Plume: this picture is the only one there will be, so it must be finished. */
-  still?: boolean;
-  /** Veil and Prism: how near each form is to being the one that is there, 0..1. Without it, from fromIndex to toIndex. */
+  /** Prism: how near each solid is to being the one that stands there, 0..1. Without it, from fromIndex to toIndex. */
   standing?: readonly number[];
   /** Prism: how much of each palette's glass it is made of, summing to 1. Without it, the one of paletteIndex. */
   glass?: readonly number[];
@@ -94,22 +91,73 @@ export type OpticalPalette = {
   night: [V3, V3, V3, V3, V3];
 };
 
+export const PLUME_LAYOUT = {
+  padX: 0.036,
+  padY: 0.052,
+  gapX: 0.024,
+  narrowBreakpoint: 640,
+  narrowPadX: 0.028,
+  narrowPadY: 0.085,
+  narrowGapX: 0.018,
+  maxSheetAspect: 0.72,
+  minSheetAspect: 0.44,
+} as const;
+
 export const LANTERN_LAYOUT = {
   heightRatioH: 0.46,
   heightRatioW: 0.40,
   minCardH: 96,
   maxCardH: 312,
   gapRatio: 0.115,
-  verticalWidthRatio: 0.80,
-  minVertCardW: 140,
-  maxVertCardW: 372,
+  verticalWidthRatio: 0.66,
+  minVertCardW: 148,
+  maxVertCardW: 292,
+  exponent: 4.6,
 } as const;
 
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
+const clamp01 = (v: number): number => clamp(v, 0, 1);
 
 /** Returns true when the Lantern container is tall enough to stack vessels vertically. */
 export function isVerticalLantern(w: number, h: number): boolean {
   return h > w * 1.05;
+}
+
+/**
+ * Deterministic 3-sheet triptych layout for Plate II (Plume) in CSS pixels (top-left origin).
+ * Tight margins keep all three Swiss posters ~255-270px wide on span-8 desktop tiles so the
+ * 2-column Swiss poster grid stays uncollapsed across desktop and tablet viewports.
+ */
+export function getPlumeSheetRects(w: number, h: number): [Rect, Rect, Rect] {
+  const safeW = Math.max(1, w);
+  const safeH = Math.max(1, h);
+  const narrow = clamp01((PLUME_LAYOUT.narrowBreakpoint - safeW) / 240);
+
+  const padX = (PLUME_LAYOUT.padX + (PLUME_LAYOUT.narrowPadX - PLUME_LAYOUT.padX) * narrow) * safeW;
+  const padY = (PLUME_LAYOUT.padY + (PLUME_LAYOUT.narrowPadY - PLUME_LAYOUT.padY) * narrow) * safeH;
+  const gap = (PLUME_LAYOUT.gapX + (PLUME_LAYOUT.narrowGapX - PLUME_LAYOUT.gapX) * narrow) * safeW;
+
+  const availW = Math.max(3, safeW - padX * 2 - gap * 2);
+  const availH = Math.max(1, safeH - padY * 2);
+
+  let sheetW = availW / 3;
+  let sheetH = availH;
+
+  if (sheetW > sheetH * PLUME_LAYOUT.maxSheetAspect) {
+    sheetW = sheetH * PLUME_LAYOUT.maxSheetAspect;
+  } else if (sheetH > sheetW / PLUME_LAYOUT.minSheetAspect) {
+    sheetH = sheetW / PLUME_LAYOUT.minSheetAspect;
+  }
+
+  const totalW = sheetW * 3 + gap * 2;
+  const startX = (safeW - totalW) * 0.5;
+  const startY = (safeH - sheetH) * 0.5;
+
+  return [
+    { x: startX, y: startY, w: sheetW, h: sheetH },
+    { x: startX + sheetW + gap, y: startY, w: sheetW, h: sheetH },
+    { x: startX + (sheetW + gap) * 2, y: startY, w: sheetW, h: sheetH },
+  ];
 }
 
 /**
@@ -134,11 +182,11 @@ export function getLanternSlotRects(scroll: number, w: number, h: number): Lante
       LANTERN_LAYOUT.minVertCardW,
       LANTERN_LAYOUT.maxVertCardW,
     );
-    const gap = clamp(safeH * 0.018, 8, 16);
+    const gap = clamp(safeH * 0.036, 16, 28);
 
     const heights: number[] = new Array(count);
     for (let i = 0; i < count; i++) {
-      const effAspect = clamp(LANTERN_SPECS[i].aspect * 0.98, 1.06, 1.5);
+      const effAspect = clamp(LANTERN_SPECS[i].aspect * 0.86, 0.90, 1.36);
       heights[i] = cardW / effAspect;
     }
 
@@ -181,15 +229,28 @@ export function getLanternSlotRects(scroll: number, w: number, h: number): Lante
     return rects;
   }
 
-  // Horizontal cyclic layout (wide stages)
-  const cardH = Math.max(
+  return rowRects(scroll, safeW, safeH, Math.max(
     LANTERN_LAYOUT.minCardH,
     Math.min(
       safeH * LANTERN_LAYOUT.heightRatioH,
       safeW * LANTERN_LAYOUT.heightRatioW,
       LANTERN_LAYOUT.maxCardH,
     ),
-  );
+  ));
+}
+
+/** On the front page's card: Tangent in the middle, swaying a little, and its neighbours looking in from the sides. */
+export function getLanternCardRects(time: number, w: number, h: number): LanternSlotRect[] {
+  return rowRects(0.02 * Math.sin(time * 0.45), w, h, Math.min(h * 0.52, w * 0.46));
+}
+
+/** The vessels side by side, each cardH high, going round. */
+function rowRects(scroll: number, safeW: number, safeH: number, cardH: number): LanternSlotRect[] {
+  const count = LANTERN_SPECS.length;
+  const baseIdx = Math.floor(scroll);
+  const frac = scroll - baseIdx;
+  const wrappedIdx = ((baseIdx % count) + count) % count;
+  const wrappedScroll = ((scroll % count) + count) % count;
   const gap = cardH * LANTERN_LAYOUT.gapRatio;
 
   const widths: number[] = new Array(count);
