@@ -3,19 +3,19 @@
 
 :root[data-world="crayon"] {
   --page-day: linear-gradient(#F8F7F2, #F8F7F2);
-  --page-night: linear-gradient(#1B2036, #1B2036);
+  --page-night: linear-gradient(#111A24, #111A24);
   --body-day: #F8F7F2;
-  --body-night: #1B2036;
+  --body-night: #111A24;
   --ink-day: #1B1B19;
   --paper-day: #F8F7F2;
   --ink-night: #F1EDE2;
-  --paper-night: #1B2036;
+  --paper-night: #111A24;
   --journey-day: #1B1B19;
   --journey-night: #F1EDE2;
 }
 
 .sky-paint--day { background: #F8F7F2; }
-.sky-paint--night { background: #1B2036; opacity: 0; transition: opacity var(--t-theme) ease; }
+.sky-paint--night { background: #111A24; opacity: 0; transition: opacity var(--t-theme) ease; }
 [data-theme="night"] .sky-paint--night { opacity: 1; }
 
 .sky, .scene {
@@ -29,11 +29,11 @@
   --c-haze: #F0CF9E; --c-star: transparent; --c-lamp: #6E5B47;
 }
 [data-theme="night"] .sky, [data-theme="night"] .scene {
-  --c-blue: #8098F2; --c-deep: #BFC9FF; --c-ochre: #F3D27A; --c-red: #F27E66; --c-maroon: #EFA996;
-  --c-green: #8FCB7A; --c-olive: #C9D27A; --c-pink: #F5ACBE; --c-violet: #B9A8F4; --c-graphite: #ECE7DA;
-  --c-pine: #A8DA94; --c-rust: #F2A66B; --c-cloud: #464F78; --c-mist: #7F8BB3; --c-lilac: #8E82C4;
+  --c-blue: #6FA3F2; --c-deep: #B9D0FA; --c-ochre: #F3D27A; --c-red: #F0684C; --c-maroon: #EFA996;
+  --c-green: #7FB87A; --c-olive: #C9D27A; --c-pink: #F5ACBE; --c-violet: #B39AEE; --c-graphite: #ECE7DA;
+  --c-pine: #93C79A; --c-rust: #F2A66B; --c-cloud: #35485E; --c-mist: #7890A8; --c-lilac: #8E82C4;
   --c-sage: #7E9874; --c-wheat: #CDB463;
-  --c-haze: #3B4675; --c-star: #F4EFE0; --c-lamp: #FFD978;
+  --c-haze: #2E4258; --c-star: #F4EFE0; --c-lamp: #FFD978;
 }
 .k-blue { stroke: var(--c-blue); } .k-deep { stroke: var(--c-deep); } .k-ochre { stroke: var(--c-ochre); }
 .k-red { stroke: var(--c-red); } .k-maroon { stroke: var(--c-maroon); } .k-green { stroke: var(--c-green); }

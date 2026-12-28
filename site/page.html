@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap">
 <script>
-{{FOOTER_EARLY}}</script>
+{{FOOTER_EARLY}}  try { if (localStorage.getItem("delineate-pace") === "full") document.documentElement.dataset.pace = "full"; } catch {}
+</script>
 <style>
 {{FOOTER_CSS}}
 {{WORLD_CSS}}
@@ -38,12 +39,12 @@
   }
   /* Night: the same page on dark paper, where crayon reads as pastel. */
   :root[data-theme="night"] {
-    --paper: #1B2036; --ink: #F1EDE2; --soft: #AEB0BE;
-    --c-blue: #8098F2; --c-deep: #BFC9FF; --c-ochre: #F3D27A; --c-red: #F27E66; --c-maroon: #EFA996;
-    --c-green: #8FCB7A; --c-olive: #C9D27A; --c-pink: #F5ACBE; --c-violet: #B9A8F4; --c-graphite: #ECE7DA;
-    --c-pine: #A8DA94; --c-rust: #F2A66B; --c-cloud: #464F78; --c-mist: #7F8BB3; --c-lilac: #8E82C4;
+    --paper: #111A24; --ink: #F1EDE2; --soft: #A9B2BB;
+    --c-blue: #6FA3F2; --c-deep: #B9D0FA; --c-ochre: #F3D27A; --c-red: #F0684C; --c-maroon: #EFA996;
+    --c-green: #7FB87A; --c-olive: #C9D27A; --c-pink: #F5ACBE; --c-violet: #B39AEE; --c-graphite: #ECE7DA;
+    --c-pine: #93C79A; --c-rust: #F2A66B; --c-cloud: #35485E; --c-mist: #7890A8; --c-lilac: #8E82C4;
     --c-sage: #7E9874; --c-wheat: #CDB463;
-    --c-haze: #3B4675; --c-star: #F4EFE0; --c-lamp: #FFD978;
+    --c-haze: #2E4258; --c-star: #F4EFE0; --c-lamp: #FFD978;
     color-scheme: dark;
   }
   /* Switching worlds in the footer uses footer.css's rising tide; switching light from the floating corner button
@@ -83,8 +84,11 @@
   /* Drawn icons. A label waits a moment before it shows, so a pointer passing over leaves no flicker, and
      goes at once when the pointer does; keyboard focus shows it too. */
   .tipped { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; color: var(--ink); }
-  .tipped .icon { width: 1.9rem; height: 1.9rem; transition: scale .35s var(--settle); }
-  .tipped:hover .icon { scale: 1.08; }
+  /* Pointed at, an icon swells a little, and the flower turns by one petal, which leaves it as it was. Each is a layer
+     of its own, so it moves as one picture and is not painted again on the way. */
+  .tipped .icon { width: 1.9rem; height: 1.9rem; transition: scale .35s var(--settle), rotate .9s var(--settle); will-change: scale, rotate; }
+  .tipped:is(:hover, :focus-visible) .icon { scale: 1.08; }
+  @media (prefers-reduced-motion: no-preference) { .tipped:is(:hover, :focus-visible) .icon--work { rotate: 72deg; } }
   .tip {
     position: absolute; top: calc(100% + .35rem); left: 50%; z-index: 2;
     padding: .38rem .62rem .42rem; border-radius: .45rem;
@@ -94,6 +98,14 @@
   }
   .tip::before { content: ""; position: absolute; left: 50%; top: -4px; width: 8px; height: 8px; background: inherit; translate: -50% 0; rotate: 45deg; border-radius: 1px; }
   .tipped:hover .tip, .tipped:focus-visible .tip { opacity: 1; translate: -50% 0; transition: opacity .2s ease .45s, translate .25s var(--settle) .45s; }
+  /* High performance: the bolt is framed and tinted while it is off; switched on, the hand colours it in, bright. */
+  button.tipped { border: 0; padding: 0; background: none; font: inherit; cursor: pointer; }
+  .icon--bolt { --tint: color-mix(in srgb, #F0B429 46%, var(--paper)); --lit: #FFAA00; --frame: #C98A1B; }
+  [data-theme="night"] .icon--bolt { --lit: #FFC93C; --frame: #D9A441; }
+  [data-pace="full"] .icon--bolt { --frame: #B5652A; } [data-theme="night"][data-pace="full"] .icon--bolt { --frame: #F08A3C; }
+  .bolt-tint path { stroke: var(--tint); } .bolt-frame path { stroke: var(--frame); transition: stroke .3s ease; }
+  .draw .bolt-lit path { stroke: var(--lit); animation: none; stroke-dashoffset: 1; opacity: 0; transition: opacity .2s ease, stroke-dashoffset 0s .2s; }
+  [data-pace="full"] .draw .bolt-lit path { stroke-dashoffset: 0; opacity: 1; transition: opacity 0s var(--d), stroke-dashoffset var(--t) linear var(--d); }
   .tip--up { top: auto; bottom: calc(100% + .35rem); }
   .tip--up::before { top: auto; bottom: -4px; }
   @supports (animation-timeline: scroll()) {
@@ -171,20 +183,24 @@
     }
   }
   /* The bouquet's frame shows it down to where its stems fade into the paper; each plane runs on below the
-     frame, so the planes can part without a stem showing its end. Planes move; the drawings in them grain.
+     frame, so the planes can part without a stem showing its end. Each plane is a canvas (site/live/bouquet).
      The frame keeps the drawing's proportions, so only the page's edges cut it: as tall as the screen allows,
      up to 56rem, and narrow enough that only its left third, the distant flowers, lies under the words. */
   .bouquet {
     position: absolute; right: 0; bottom: 0; aspect-ratio: 820 / 730; pointer-events: none;
     width: min(calc(.94 * min(100svh, 56rem) * 820 / 730), calc((100% - var(--margin) - min(30rem, 44vw) - 1rem) * 3 / 2));
     overflow: clip;
-    -webkit-mask: linear-gradient(to top, transparent, #000 16%), linear-gradient(to right, transparent, #000 8%);
+    -webkit-mask: linear-gradient(to top, transparent 1.2%, #000 17%), linear-gradient(to right, transparent, #000 8%);
     -webkit-mask-composite: source-in;
-    mask: linear-gradient(to top, transparent, #000 16%) intersect, linear-gradient(to right, transparent, #000 8%);
+    mask: linear-gradient(to top, transparent 1.2%, #000 17%) intersect, linear-gradient(to right, transparent, #000 8%);
   }
   .bouquet .hp { position: absolute; inset: 0 0 auto; height: calc(100% * 900 / 730); transition: translate .8s var(--settle); }
-  .bouquet .wax { display: block; width: 100%; height: 100%; }
-  .bouquet .hp--back { translate: calc(var(--px, 0) * -6px) calc(var(--py, 0) * -4px); opacity: .82; }
+  .bouquet canvas { display: block; width: 100%; height: 100%; }
+  /* Where it cannot be drawn live, a still of it stands in (site/raster.ts). */
+  .bouquet.is-still { background: url("assets/bouquet/day.webp") 0 0 / 100% 100% no-repeat; }
+  [data-theme="night"] .bouquet.is-still { background-image: url("assets/bouquet/night.webp"); }
+  .bouquet.is-still .hp { visibility: hidden; }
+  .bouquet .hp--back { translate: calc(var(--px, 0) * -6px) calc(var(--py, 0) * -4px); }
   .bouquet .hp--mid { translate: calc(var(--px, 0) * -12px) calc(var(--py, 0) * -8px); }
   .bouquet .hp--front { translate: calc(var(--px, 0) * -22px) calc(var(--py, 0) * -14px); }
   @supports (animation-timeline: scroll()) {
@@ -316,8 +332,23 @@
      rise into place once, as the row arrives. For a visitor who asks for less motion, or where scroll timelines
      are unknown, the fitted row stands still and the run is a strip to swipe, snapping from work to work. */
   .lineup { --fit: 16rem; --art: clamp(16rem, 25vw, 24rem); --gutter: clamp(2rem, 3.5vw, 3.5rem); --card: min(78vw, 24rem); padding: clamp(3rem, 6vw, 4.5rem) 0; view-timeline: --row block; }
-  .lineup-track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gutter); padding-inline: var(--margin); }
+  .lineup-track { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gutter); padding-inline: var(--margin); }
   .lineup-along { display: none; }
+  /* The line (site/live/line) lies over the page. Its canvas follows the reader and is taller than the window, so it is
+     kept inside a sheet the size of the page, or it would make the page longer. Along the row it runs above the works,
+     where it shows the way travelled better than the hairline does. The pen is seen over everything but the bar. */
+  body { position: relative; }
+  #line-sheet { position: absolute; inset: 0; z-index: 3; overflow: clip; pointer-events: none; }
+  #line { position: absolute; left: 0; top: 0; }
+  #rail { position: absolute; left: 0; z-index: 2; pointer-events: none; }
+  #line[hidden], #rail[hidden] { display: none; }
+  #pen { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .3s ease; --wax: var(--ink); }
+  #pen.on { opacity: 1; }
+  #pen svg { position: absolute; left: 0; bottom: 0; width: 84px; height: 84px; overflow: visible; filter: drop-shadow(5px 8px 5px rgb(20 18 14 / .22));
+    opacity: 0; scale: .7; transform-origin: 0 100%; transition: opacity .2s ease, scale .35s var(--settle); }
+  #pen svg.on { opacity: 1; scale: 1; }
+  .has-line .lineup-along { visibility: hidden; }
+  @media (max-width: 63.99rem) { .has-line .lineup-along { visibility: visible; } }
   .lineup.is-run { --art: clamp(15rem, 60vw, 21rem); }
   .lineup.is-run .lineup-track {
     grid-auto-columns: var(--card);
@@ -458,7 +489,7 @@
     transition: opacity var(--t-theme) ease;
   }
   .site-footer::before { background: linear-gradient(#F8F7F2, rgb(248 247 242 / 0)); }
-  .site-footer::after { background: linear-gradient(#1B2036, rgb(27 32 54 / 0)); opacity: 0; }
+  .site-footer::after { background: linear-gradient(#111A24, rgb(17 26 36 / 0)); opacity: 0; }
   [data-theme="night"] .site-footer::before { opacity: 0; }
   [data-theme="night"] .site-footer::after { opacity: 1; }
   .site-footer .footer-body {
@@ -544,24 +575,24 @@
       <span aria-hidden="true">d</span><span class="flip" style="--k:0" aria-hidden="true"><span>3</span><span class="e">e</span></span><span aria-hidden="true">lin</span><span class="flip" style="--k:1" aria-hidden="true"><span>3</span><span class="e">e</span></span><span aria-hidden="true">at</span><span class="flip" style="--k:2" aria-hidden="true"><span>3</span><span class="e">e</span></span>
     </a>
     <nav aria-label="Site">
-      <a class="tipped draw" data-time="1" href="#work" aria-label="Work">{{ICON_WORK}}<span class="tip" aria-hidden="true">Work</span></a>
-      <a class="tipped draw" data-time="1" href="https://github.com/appautomaton/delineate" aria-label="Source">{{ICON_SOURCE}}<span class="tip" aria-hidden="true">Source</span></a>
+      <button class="tipped draw" id="pace" type="button" aria-label="High performance" aria-pressed="false">{{ICON_BOLT}}<span class="tip" aria-hidden="true">High performance: off</span></button>
+      <a class="tipped draw" href="#work" aria-label="Work">{{ICON_WORK}}<span class="tip" aria-hidden="true">Work</span></a>
+      <a class="tipped draw" href="https://github.com/appautomaton/delineate" aria-label="Source">{{ICON_SOURCE}}<span class="tip" aria-hidden="true">Source</span></a>
     </nav>
   </header>
 
   <main>
     <section class="opening" aria-labelledby="headline">
       <div class="opening-text">
-        <h1 class="headline draw" id="headline" data-time="{{HEADLINE_TIME}}"><span class="line" style="--n: 0"><span class="said">Drawings</span>{{HEADLINE_0}}</span><span class="line" style="--n: 1"><span class="said">that move</span>{{HEADLINE_1}}</span><span class="line" style="--n: 2"><span class="said">when you do.</span>{{HEADLINE_2}}</span></h1>
+        <h1 class="headline draw" id="headline"><span class="line" style="--n: 0"><span class="said">Drawings</span>{{HEADLINE_0}}</span><span class="line" style="--n: 1"><span class="said">that move</span>{{HEADLINE_1}}</span><span class="line" style="--n: 2"><span class="said">when you do.</span>{{HEADLINE_2}}</span></h1>
         <noscript><style>.headline .said { color: inherit; } .headline .wax { display: none; }</style></noscript>
         <div class="lede">
           <p>Portraits that come apart, gardens that grow as you scroll, and small worlds at the foot of a page. Each comes with its source, and a skill your AI agent can follow to make one like it.</p>
           <a class="call" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills">Browse the skills<span class="arrow" aria-hidden="true">→</span></a>
         </div>
       </div>
-      <div class="bouquet draw" data-time="{{HERO_TIME}}" aria-hidden="true">
-{{HERO}}
-      </div>
+      <noscript><style>.bouquet { background: url("assets/bouquet/day.webp") 0 0 / 100% 100% no-repeat; }</style></noscript>
+      <div class="bouquet" aria-hidden="true"><div class="hp hp--back"><canvas></canvas></div><div class="hp hp--mid"><canvas></canvas></div><div class="hp hp--front"><canvas></canvas></div></div>
     </section>
 
     <div id="work">
@@ -691,7 +722,7 @@
 
 {{FOOTER_BODY}}
 
-  <button class="fab tipped draw" data-time="1" type="button" aria-label="Switch to night">{{ICON_SUN}}{{ICON_MOON}}<span class="tip tip--up" aria-hidden="true">Night</span></button>
+  <button class="fab tipped draw" type="button" aria-label="Switch to night">{{ICON_SUN}}{{ICON_MOON}}<span class="tip tip--up" aria-hidden="true">Night</span></button>
 
 <template id="lines">{{MARK_LINES}}</template>
 <script type="module">
@@ -707,11 +738,16 @@
   // A drawing is drawn at 24 frames a second, as film is. Its strands' animations are held, then moved together on
   // the screen's own frames, each to the time of the film frame it falls in, measured from the start, so the
   // cadence never drifts and no frame is skipped; at the end they are finished, as they would have been.
-  const FPS = 24, STEP_60 = 1000 / 60, SLACK = 3.5;
-  addEventListener("scroll", () => { window.__delineateScrollUntil = performance.now() + 140; }, { passive: true });
-  function film(el) {
+  const FPS = 24, SLACK = 3.5;
+  // What answers the reader is drawn at 60 a second, or on every refresh in high performance (site/live/pace.ts).
+  const step = () => (document.documentElement.dataset.pace === "full" ? 0 : 1000 / 60);
+  let stirred = 0;
+  addEventListener("scroll", () => { stirred = performance.now(); window.__delineateScrollUntil = stirred + 140; }, { passive: true });
+  for (const type of ["pointerdown", "keydown", "wheel"]) addEventListener(type, () => { stirred = performance.now(); }, { passive: true });
+  // Resolves when the last strand is down.
+  const film = (el) => new Promise((resolve) => {
     const strands = el.getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline);
-    if (!strands.length) return;
+    if (!strands.length) return resolve();
     for (const a of strands) a.pause();
     const start = performance.now();
     const end = Math.max(...strands.map((a) => a.effect.getComputedTiming().endTime));
@@ -723,22 +759,23 @@
         const t = Math.min(end, (k * 1000) / FPS);
         for (const a of strands) a.currentTime = t;
       }
-      if ((k * 1000) / FPS < end) requestAnimationFrame(frame);
-      else for (const a of strands) a.finish();
+      if ((k * 1000) / FPS < end) return requestAnimationFrame(frame);
+      for (const a of strands) a.finish();
+      resolve();
     };
     requestAnimationFrame(frame);
-  }
+  });
   // Every link to a work, its source or its skill is underlined in crayon, one of four lines in turn, drawn as it
   // comes into view and again when the pointer comes to it.
   const lines = document.querySelector("#lines").content.children;
   document.querySelectorAll(".call, .take a").forEach((a, k) => {
     a.append(lines[k % lines.length].cloneNode(true));
     a.classList.add("draw", "marked");
-    a.dataset.time = ".5";
   });
 
   // Viewport-priority helpers: stylesheets and heavy modules for offscreen sections wait until the reader scrolls
   // within `margin` of them, so the first screen downloads and parses only what it shows.
+  const NERD_FONT = "https://cdn.jsdelivr.net/gh/mshaugh/nerdfont-webfonts@3.3.0/build/victormono-nf-obl.css";
   const stylesLoaded = new Map();
   const loadStyle = (href) => stylesLoaded.get(href) ?? stylesLoaded.set(href, new Promise((resolve) => {
     const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href });
@@ -746,14 +783,28 @@
     document.head.append(link);
   })).get(href);
 
-  const whenNear = (el, fn, rootMargin = "45% 0px") => {
+  // Each is made once: when the reader comes near, or before that by `warm`, so that coming to it costs no frames.
+  const waiting = [];
+  const whenNear = (el, make, rootMargin = "45% 0px") => {
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      fn();
-    }, { rootMargin });
+    let made = null;
+    const go = () => { io.disconnect(); return (made ??= Promise.resolve(make()).catch(reportError)); };
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) go(); }, { rootMargin });
     io.observe(el);
+    waiting.push(go);
+  };
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const idle = (timeout) => ("requestIdleCallback" in window ? new Promise((resolve) => requestIdleCallback(resolve, { timeout })) : pause(50));
+  // Lets a frame go by between two heavy pieces of work.
+  const turn = async () => { await idle(250); await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))); };
+  // Once the opening is drawn, makes the sections below one at a time, each in a moment when the reader is still.
+  const warm = async () => {
+    if (navigator.connection?.saveData) return;
+    for (const go of waiting) {
+      while (performance.now() - stirred < 450) await pause(120);
+      await idle(1500);
+      await go();
+    }
   };
 
   // Both the headline and the bouquet lean with a fine pointer, coalesced into one animation frame and active only
@@ -765,7 +816,7 @@
     let queued = false, dueOpen = 0, cx = innerWidth / 2, cy = innerHeight / 2;
     const applyOpen = (now) => {
       if (now + SLACK < dueOpen) { requestAnimationFrame(applyOpen); return; }
-      dueOpen = Math.max(now, dueOpen) + STEP_60;
+      dueOpen = Math.max(now, dueOpen) + step();
       queued = false;
       const nx = cx / innerWidth, ny = cy / innerHeight;
       headline.style.setProperty("--px", (nx * 2 - 1).toFixed(3));
@@ -793,8 +844,7 @@
       draw.unobserve(el);
       if (calm) { settle(el); continue; }
       el.classList.add("is-drawing");
-      film(el);
-      setTimeout(() => settle(el), (Number(el.dataset.time) + .2) * 1000);
+      film(el).then(() => settle(el));
     }
   }, { threshold: .2 });
   document.querySelectorAll(".draw").forEach((el) => draw.observe(el));
@@ -882,7 +932,7 @@
   // The horizontal row of works (Patch, Zoom, Characters, Collage, Portraits, Monoline): all six wait until .lineup approaches.
   {
     const lineup = document.querySelector(".lineup");
-    whenNear(lineup, () => {
+    whenNear(lineup, async () => {
       // Patch: loads card styles and bakes one dealt embroidered badge into a 1x1 WebGL2 tile when near.
       Promise.all([
         loadStyle("patch/patch/card.css"),
@@ -891,6 +941,7 @@
         mountCard(document.querySelector("[data-patch-card]"));
       });
 
+      await turn();
       // Zoom: loads card styles and mounts the 18-stage off-center SVG zoom card when near.
       Promise.all([
         loadStyle("zoom/zoom/card.css"),
@@ -899,15 +950,17 @@
         mountCard(document.querySelector("[data-zoom-card]"));
       });
 
+      await turn();
       // Characters: loads NerdFont glyphs only when the row is near, then paints its glyph atlas once ready.
       Promise.all([
-        loadStyle("https://cdn.jsdelivr.net/gh/mshaugh/nerdfont-webfonts@3.3.0/build/victormono-nf-obl.css"),
+        loadStyle(NERD_FONT),
         import("./characters/field.js"),
       ]).then(async ([, { mount }]) => {
         try { await document.fonts.load('400 16px "VictorMono NF Obl"'); } catch {}
         mount(document.querySelector("[data-field] canvas"), { cell: 11, gather: 0.6 });
       });
 
+      await turn();
       // Collage: loads card styles and sculpture drawings only when near.
       Promise.all([
         loadStyle("collage/card.css"),
@@ -918,6 +971,7 @@
         mountCard(document.querySelector("[data-collage]"), pick(Object.keys(MOTIFS)), { art: "collage/art", ground: pick(Object.keys(GROUNDS)) });
       });
 
+      await turn();
       // Portraits: one plane per layer of the portrait, back to front.
       fetch("assets/portrait/layers.json").then((r) => r.json()).then((layers) => {
         const stack = document.querySelector("[data-layers]");
@@ -927,7 +981,7 @@
           plane.style.setProperty("--i", i);
           plane.style.setProperty("--n", layers.length);
           const img = new Image();
-          img.src = `assets/portrait/${layer.name}.svg`;
+          img.src = `assets/portrait/${layer.name}.webp`;
           img.alt = "";
           img.decoding = "async";
           plane.append(img);
@@ -939,7 +993,7 @@
         let tiltRaf = 0, dueTilt = 0, tx = 0, ty = 0;
         const applyTilt = (now) => {
           if (now + SLACK < dueTilt) { tiltRaf = requestAnimationFrame(applyTilt); return; }
-          dueTilt = Math.max(now, dueTilt) + STEP_60;
+          dueTilt = Math.max(now, dueTilt) + step();
           tiltRaf = 0;
           tilt.style.transform = `rotateY(${tx.toFixed(2)}deg) rotateX(${ty.toFixed(2)}deg)`;
         };
@@ -952,6 +1006,7 @@
         stage.addEventListener("pointerleave", () => { if (tiltRaf) { cancelAnimationFrame(tiltRaf); tiltRaf = 0; } tilt.style.transform = ""; });
       }
 
+      await turn();
       // Monoline: loads card styles and procedural flower-in-glass engine when near.
       Promise.all([loadStyle("monoline/card.css"), import("./monoline/show.js")]).then(([, { mount }]) => {
         const card = document.querySelector("[data-monoline]");
@@ -959,6 +1014,37 @@
         card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); } });
       });
     }, "50% 0px");
+  }
+
+  // The opening: the bouquet draws itself while the headline is lettered in. Once it is done, the pen is ready to set out
+  // from under the words, and the rest of the page is made ready while the reader looks. Where there is no WebGL2 there
+  // is a still of the bouquet, and no line; where the works are stacked, with no margin for a line to run in, it is not
+  // even fetched.
+  {
+    const live = "./assets/live/site/live/";
+    const still = () => bouquet.classList.add("is-still");
+    const typewriter = () => loadStyle(NERD_FONT).then(() => document.fonts.load('400 86px "VictorMono NF Obl"', "d3")).then(() => '"VictorMono NF Obl", "IBM Plex Mono", monospace');
+    const line = async () => {
+      const room = matchMedia("(min-width: 64rem)");
+      if (!room.matches) { room.addEventListener("change", () => line().catch(reportError), { once: true }); return; }
+      const { mountLine } = await import(`${live}line/show.js`);
+      mountLine(typewriter());
+      document.documentElement.classList.add("has-line");
+    };
+    const open = async () => {
+      if (!bouquet.querySelector("canvas").getContext("webgl2", { antialias: true })) return still();
+      try {
+        const { mountBouquet } = await import(`${live}bouquet/show.js`);
+        const { prepare } = await mountBouquet(bouquet, still);
+        await idle(500);
+        prepare();
+        await line();
+      } catch (error) {
+        if (!bouquet.classList.contains("is-drawn")) still();
+        reportError(error);
+      }
+    };
+    open().then(warm);
   }
 
   // Garden: deferred until the reader approaches the bottom of #work, with pre-baked O(1) limb prefix strings,
@@ -1099,7 +1185,7 @@
       let aim = 1, shown = 1, then = 0, dueGarden = 0, easing = false;
       const ease = (now) => {
         if (now + SLACK < dueGarden) { requestAnimationFrame(ease); return; }
-        dueGarden = Math.max(now, dueGarden) + STEP_60;
+        dueGarden = Math.max(now, dueGarden) + step();
         shown += (aim - shown) * (1 - Math.exp(-(now - then) / 75));
         then = now;
         if (Math.abs(aim - shown) < 5e-4) shown = aim;
@@ -1156,16 +1242,32 @@
     new MutationObserver(measure).observe(track, { childList: true });
   }
 
-  // A drawn icon draws itself again when a pointer comes to it.
+  // An underline draws itself again when a pointer comes to its link, and an icon when it changes. An icon only pointed
+  // at does not: so small a drawing, wiped and drawn again, is a flicker.
   const redraw = (el) => {
     if (calm || el.classList.contains("is-drawing")) return;
     el.classList.remove("is-drawn");
     void el.offsetWidth;
     el.classList.add("is-drawing");
-    film(el);
-    setTimeout(() => settle(el), (Number(el.dataset.time) + .2) * 1000);
+    film(el).then(() => settle(el));
   };
-  document.querySelectorAll(".tipped, .marked").forEach((el) => el.addEventListener("pointerenter", () => redraw(el)));
+  document.querySelectorAll(".marked").forEach((el) => el.addEventListener("pointerenter", () => redraw(el)));
+
+  // High performance is the reader's to switch on, and is remembered.
+  const pace = document.querySelector("#pace"), paceTip = pace.querySelector(".tip");
+  const showPace = () => {
+    const full = document.documentElement.dataset.pace === "full";
+    pace.setAttribute("aria-pressed", String(full));
+    paceTip.textContent = `High performance: ${full ? "on" : "off"}`;
+  };
+  showPace();
+  pace.addEventListener("click", () => {
+    const { dataset } = document.documentElement;
+    if (dataset.pace) delete dataset.pace;
+    else dataset.pace = "full";
+    try { localStorage.setItem("delineate-pace", dataset.pace ?? ""); } catch {}
+    showPace();
+  });
 
   // The light is the page's: the footer keeps it (its switch, its storage, its sun and moon), so the corner
   // presses the footer's switch, and docks away while the footer's own switch is in view.

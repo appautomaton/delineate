@@ -13,9 +13,10 @@
 //     and strictly monotonic 0.000px-overshoot glide into compact architectural windows!
 //   - Scale-continuous CSS opacity attenuation (`--z-burin-op`, `--z-contour-op`) for non-scaling copperplate
 //     burin strokes so hair-fine 0.35-1.35px lines stay razor-sharp up to S=12 AND never muddy black at S=1/36..1/216!
-//   - Pre-cached zero-DOM-query animated SVG driver (`data-anim`: rotate/sway/bob/drift/ripple/pulse).
+//   - Each scene enters the DOM shortly before it is first seen, one per idle moment, never all eighteen at once.
+//   - Zero-DOM-query animated SVG driver (`data-anim`: rotate/sway/bob/drift/ripple/pulse), its nodes cached as a scene is built.
 //   - Smooth analytical Spring-damped multi-plane pointer parallax strictly as a function of scale S.
-//   - Strict 0 / 24 / 60 fps pacing.
+//   - Strict 0 / 24 / 60 fps pacing; a host page in high performance (`data-pace="full"`) lifts the 60 to every refresh.
 
 import {
   cameraPanCurve,
@@ -35,6 +36,9 @@ import { smoothstep } from "./kit.ts";
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CRUISE_FPS = 24;
 const CRUISE_INTERVAL_MS = 1000 / CRUISE_FPS;
+const VSYNC_SLACK_MS = 3.5;
+// How many scenes ahead of the current one are kept built: the four on stage, and the next to come.
+const BUILT_AHEAD = 5;
 const INERTIA_LAMBDA = 6.8;
 const MAX_DT = 0.05;
 
@@ -94,7 +98,6 @@ export type ZoomState = {
 
 export type ZoomOptions = {
   svg: SVGSVGElement;
-  defsEl: SVGDefsElement;
   backdropEl: SVGRectElement;
   stackEl: SVGGElement;
   scenes: readonly OctaveScene[];
@@ -141,7 +144,9 @@ export class ZoomEngine {
   private readonly backdropEl: SVGRectElement;
   private readonly stackEl: SVGGElement;
   private readonly groups: SVGGElement[];
-  private readonly animNodes: AnimNode[][];
+  // Null until the scene is built.
+  private readonly animNodes: (AnimNode[] | null)[];
+  private building = false;
   private readonly burinOpCache: Float32Array;
   private readonly contourOpCache: Float32Array;
   private readonly onUpdate?: (state: ZoomState) => void;
@@ -184,10 +189,7 @@ export class ZoomEngine {
     this.theme = opts.initialTheme ?? "day";
     this.paused = Boolean(opts.still);
 
-    // Mount all scene <defs> once into shared SVG <defs>.
-    opts.defsEl.innerHTML = this.scenes.map((s) => s.defs).join("");
-
-    // Pre-build reusable <g> subtrees AND pre-cache all animated <g data-anim> refs once!
+    // One reusable <g> per scene, filled by `build` when the camera first comes near it.
     this.groups = [];
     this.animNodes = [];
     this.burinOpCache = new Float32Array(this.n).fill(-1);
@@ -200,30 +202,56 @@ export class ZoomEngine {
       g.setAttribute("class", "octave");
       g.setAttribute("data-octave", String(scene.index));
       g.setAttribute("data-portal", `${p.cx},${p.cy},${p.rx},${p.ry}`);
-      g.innerHTML = scene.markup;
       this.groups.push(g);
-
-      const nodes: AnimNode[] = [];
-      g.querySelectorAll<SVGGElement>("[data-anim]").forEach((el) => {
-        const kind = el.getAttribute("data-anim") as AnimKind;
-        nodes.push({
-          el,
-          kind,
-          cx: Number(el.getAttribute("data-cx") ?? "0"),
-          cy: Number(el.getAttribute("data-cy") ?? "0"),
-          amp: Number(el.getAttribute("data-amp") ?? "0"),
-          amp2: Number(el.getAttribute("data-amp2") ?? "0"),
-          freq: Number(el.getAttribute("data-freq") ?? "1"),
-          phase: Number(el.getAttribute("data-phase") ?? "0"),
-          base: Number(el.getAttribute("data-base") ?? "1"),
-        });
-      });
-      this.animNodes.push(nodes);
+      this.animNodes.push(null);
     }
 
     this.render();
     document.addEventListener("visibilitychange", this.handleVisibility);
     if (!this.paused) this.startLoop();
+  }
+
+  /** Puts a scene's drawing in its <g>, with the definitions it uses, and caches its animated nodes. */
+  private build(i: number): AnimNode[] {
+    const built = this.animNodes[i];
+    if (built) return built;
+    const g = this.groups[i];
+    const { defs, markup } = this.scenes[i];
+    g.innerHTML = `<defs>${defs}</defs>${markup}`;
+    const nodes = Array.from(g.querySelectorAll<SVGGElement>("[data-anim]"), (el): AnimNode => ({
+      el,
+      kind: el.getAttribute("data-anim") as AnimKind,
+      cx: Number(el.getAttribute("data-cx") ?? "0"),
+      cy: Number(el.getAttribute("data-cy") ?? "0"),
+      amp: Number(el.getAttribute("data-amp") ?? "0"),
+      amp2: Number(el.getAttribute("data-amp2") ?? "0"),
+      freq: Number(el.getAttribute("data-freq") ?? "1"),
+      phase: Number(el.getAttribute("data-phase") ?? "0"),
+      base: Number(el.getAttribute("data-base") ?? "1"),
+    }));
+    this.animNodes[i] = nodes;
+    return nodes;
+  }
+
+  /** Builds the next scene the camera will need, in an idle moment, so its arrival costs no frame. */
+  private buildAhead(): void {
+    if (this.building) return;
+    const base = Math.floor(this.t);
+    const step = this.baseSpeed < 0 ? -1 : 1;
+    const from = step > 0 ? 0 : 3; // travelling back, the next to come is behind the parent
+    let next = -1;
+    for (let k = 0; k < BUILT_AHEAD && next < 0; k++) {
+      const i = (((base + from + step * k) % this.n) + this.n) % this.n;
+      if (!this.animNodes[i]) next = i;
+    }
+    if (next < 0) return;
+    this.building = true;
+    const run = (): void => {
+      this.building = false;
+      this.build(next);
+    };
+    if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 2000 });
+    else setTimeout(run, 60);
   }
 
   private handleVisibility = (): void => {
@@ -442,6 +470,12 @@ export class ZoomEngine {
       return;
     }
 
+    const heldMs = document.documentElement.dataset.pace === "full" ? 0 : 1000 / 60;
+    if (interactive && this.lastTs && ts - this.lastTs < heldMs - VSYNC_SLACK_MS) {
+      this.rafId = requestAnimationFrame(this.tick);
+      return;
+    }
+
     const dt = this.lastTs ? Math.min(MAX_DT, Math.max(0, (ts - this.lastTs) / 1000)) : 1 / 60;
     this.lastTs = ts;
     this.activeFps = interactive ? 60 : 24;
@@ -569,6 +603,7 @@ export class ZoomEngine {
     }
 
     this.emitState(base, frac);
+    this.buildAhead();
   }
 
   private setLayerTransform(
@@ -581,6 +616,7 @@ export class ZoomEngine {
     A: number,
     opacity: number,
   ): void {
+    this.build(sceneIdx);
     const g = this.groups[sceneIdx];
     const depth = parallaxDepth(scale);
     const px = -this.ptrX * MAX_PARALLAX_X * depth;
@@ -632,7 +668,7 @@ export class ZoomEngine {
   private updateAnimations(...indices: number[]): void {
     const tm = this.animTime;
     for (let s = 0; s < indices.length; s++) {
-      const list = this.animNodes[indices[s]];
+      const list = this.build(indices[s]);
       for (let i = 0; i < list.length; i++) {
         const n = list[i];
         if (n.kind === "rotate") {

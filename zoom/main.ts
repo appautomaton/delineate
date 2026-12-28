@@ -62,7 +62,6 @@ document.documentElement.dataset.theme = currentTheme;
 
 const stageWrap = document.getElementById("stageWrap") as HTMLElement;
 const svg = document.getElementById("stage") as unknown as SVGSVGElement;
-const defsEl = document.getElementById("stageDefs") as unknown as SVGDefsElement;
 const backdropEl = document.getElementById("coreBackdrop") as unknown as SVGRectElement;
 const stackEl = document.getElementById("octaveStack") as unknown as SVGGElement;
 
@@ -110,7 +109,6 @@ const totalLabel = String(scenes.length).padStart(2, "0");
 
 const engine = new ZoomEngine({
   svg,
-  defsEl,
   backdropEl,
   stackEl,
   scenes,
