@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "rootDir": ".",
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["*.ts", "works/*.ts"],
+  "exclude": ["build.ts", "dev.ts", "stills.ts"]
+}

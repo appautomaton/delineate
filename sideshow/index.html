@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sideshow · delineate</title>
+    <meta name="description" content="A reel of seven posters for companies that look after what nobody owns: the wind, the dark, north, the future. Each is drawn in code, and each does its job under your hand." />
+    <script>try { if (localStorage.getItem("delineate-pace") === "full") document.documentElement.dataset.pace = "full"; } catch {}</script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='4' width='20' height='25' fill='%23df3320'/%3E%3C/svg%3E" type="image/svg+xml" />
+    <link rel="preload" href="sideshow/fonts/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="sideshow/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="sideshow/fonts.css" />
+    <link rel="stylesheet" href="sideshow/style.css" />
+  </head>
+  <body data-room="moth">
+    <header class="top">
+      <p class="home"><a href="../">delineate</a></p>
+      <h1>Sideshow</h1>
+      <p class="line">Seven companies that look after what nobody owns. <span>Pass a hand over one and it does its job.</span></p>
+    </header>
+
+    <p class="drawn">The up and down arrow keys turn the page. Enter sets the page in view moving.</p>
+    <main class="reel" data-reel>
+      <article class="poster" id="moth" aria-labelledby="name-moth">
+        <canvas aria-hidden="true"></canvas>
+        <div class="copy">
+          <h2 id="name-moth" class="drawn">Moth Post</h2>
+          <p>Night mail. Leave a light on and it will find you.</p>
+        </div>
+      </article>
+      <article class="poster" id="wind" aria-labelledby="name-wind">
+        <canvas aria-hidden="true"></canvas>
+        <div class="copy">
+          <h2 id="name-wind" class="drawn">Borrowed Wind</h2>
+          <p><b>A lending library.</b> Take as much as you need, and have it back by evening.</p>
+        </div>
+      </article>
+      <article class="poster" id="totality" aria-labelledby="name-totality">
+        <canvas aria-hidden="true"></canvas>
+        <div class="copy">
+          <h2 id="name-totality" class="drawn">Totality</h2>
+          <p>The night train that keeps to the shadow of the moon.</p>
+        </div>
+      </article>
+      <article class="poster" id="notyet" aria-labelledby="name-notyet">
+        <canvas aria-hidden="true"></canvas>
+        <div class="copy">
+          <h2 id="name-notyet" class="drawn">Not Yet</h2>
+          <p>Mutual insurance for everything that has still to happen.</p>
+        </div>
+      </article>
+      <article class="poster" id="old" aria-labelledby="name-old">
+        <canvas aria-hidden="true"></canvas>
+        <div class="copy">
+          <h2 id="name-old"><span class="drawn">Old,</span> The Old Bank</h2>
+          <p>Deposits only. Interest is paid in stone, a band an age.</p>
+        </div>
+      </article>
+      <article class="poster" id="north" aria-labelledby="name-north">
+        <canvas aria-hidden="true"></canvas>
+        <div class="copy">
+          <h2 id="name-north">The Office of North</h2>
+          <p>It moved again last night. We moved with it.</p>
+        </div>
+      </article>
+      <article class="poster" id="freight" aria-labelledby="name-freight">
+        <canvas aria-hidden="true"></canvas>
+        <div class="copy">
+          <h2 id="name-freight" class="drawn">Slow Freight</h2>
+          <p><b>Everything arrives.</b> We carry it by dune, at the pace of the sand.</p>
+        </div>
+      </article>
+    </main>
+
+    <nav class="bill" aria-label="The bill">
+      <ol>
+        <li><a href="#moth">Moth Post</a></li>
+        <li><a href="#wind">Borrowed Wind</a></li>
+        <li><a href="#totality">Totality</a></li>
+        <li><a href="#notyet">Not Yet</a></li>
+        <li><a href="#old">The Old Bank</a></li>
+        <li><a href="#north">The Office of North</a></li>
+        <li><a href="#freight">Slow Freight</a></li>
+      </ol>
+    </nav>
+    <p class="controls"><button type="button" data-play>Play the reel</button><button type="button" data-turn="-1" aria-label="Previous page">↑</button><button type="button" data-turn="1" aria-label="Next page">↓</button></p>
+    <script type="module" src="sideshow/main.ts"></script>
+  </body>
+</html>

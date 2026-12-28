@@ -216,6 +216,17 @@ export const CARDS: Card[] = [
       await settle(page, 900);
     },
   },
+  {
+    // Sideshow's first screen is its bill, every company in its own face, beside the first of its posters.
+    page: "sideshow/",
+    render: "sideshow/",
+    alt: "Sideshow: a bill of seven company names, each in its own lettering, beside a poster for the Moth Post, a rose and wine moth on an air letter, postmarks for the eyes on its wings, turned to one lit window.",
+    async prepare(page) {
+      await page.addStyleTag({ content: ".controls { display: none !important; }" });
+      await page.waitForFunction("document.querySelector('#moth canvas').width > 300");
+      await settle(page, 1200);
+    },
+  },
 ];
 
 // The card's file, beside its page.

@@ -14,6 +14,8 @@ export const SHARP = 640;
 export const BROAD = 256;
 
 export type Room = { w: number; h: number; d: number };
+/** A lamp: where it hangs, and how strong it is beside the others. */
+export type Lamp = [number, number, number, number];
 export type Eye = { x: number; y: number; far: number };
 
 /** Points spread evenly over a disc. */
@@ -31,9 +33,9 @@ const keyDisc = disc(KEYS), flameDisc = disc(FLAMES), skyDisc = disc(SKIES);
 /** How near a light a thing may stand and still be on its map. */
 const reach = (room: Room, k: number) => Math.min(room.d * 1.12, k ? 0.9 / k : Infinity);
 
-/** Every light of a room, four numbers each: sx, sy, k and how near things may come; and four more for its map: the
+/** Every light of a room, by the sun or, where one hangs, by a lamp `at` a place; four numbers each: sx, sy, k and how near things may come; and four more for its map: the
     corner of the back wall's plane it starts at, and one over its size. */
-export function lights(room: Room, night: boolean, flame: [number, number, number] | null): { light: Float32Array; map: Float32Array } {
+export function lights(room: Room, at: Lamp | null, flame: [number, number, number] | null): { light: Float32Array; map: Float32Array } {
   const light = new Float32Array(LIGHTS * 4), map = new Float32Array(LIGHTS * 4);
   const put = (n: number, sx: number, sy: number, k: number) => {
     const near = reach(room, k);
@@ -50,8 +52,7 @@ export function lights(room: Room, night: boolean, flame: [number, number, numbe
     map.set([x0, y0, 1 / (x1 - x0), 1 / (y1 - y0)], n * 4);
   };
   keyDisc.forEach(([a, b], n) => {
-    if (!night) return put(n, SUN.slope[0] + a * SUN.wide[0], SUN.slope[1] + b * SUN.wide[1], 0);
-    const at = lamp(room);
+    if (!at) return put(n, SUN.slope[0] + a * SUN.wide[0], SUN.slope[1] + b * SUN.wide[1], 0);
     put(n, (at[0] + a * LAMP.wide[0] * room.w * 0.5) / at[2], (at[1] + b * LAMP.wide[1]) / at[2], 1 / at[2]);
   });
   flameDisc.forEach(([a, b], n) => {
@@ -66,8 +67,8 @@ export function lights(room: Room, night: boolean, flame: [number, number, numbe
   return { light, map };
 }
 
-/** Where the lamp hangs by night: just inside the opening, under its top. */
-export const lamp = (room: Room): [number, number, number] => [-room.w * 0.08, room.h + 0.16, room.d * 1.06];
+/** Where the lamp hangs by night, unless a thing asks for it elsewhere: just inside the opening, under its top. */
+export const lamp = (room: Room): Lamp => [-room.w * 0.08, room.h + 0.16, room.d * 1.06, 1];
 
 /** Vertex shaders: `place` gives a point and its normal in the room, and this puts it before the reader or a light. */
 export const VERTEX = `#version 300 es
@@ -130,7 +131,7 @@ export const FRAGMENT = `#version 300 es
 precision highp float; precision highp sampler2DArrayShadow; precision highp sampler2DArray;
 in vec3 vP, vN; in vec4 vSkin;
 uniform vec4 uRoom, uEye, uLight[${LIGHTS}], uMap[${LIGHTS}];
-uniform vec3 uLining, uSecond; uniform vec4 uFlame; uniform float uNight;
+uniform vec3 uLining, uSecond; uniform vec4 uFlame; uniform float uNight, uLamp;
 uniform sampler2DArrayShadow uSharp, uBroad; uniform highp sampler2DArray uDepth;
 out vec4 colour;
 ${NOISE}
@@ -259,7 +260,7 @@ vec3 mirrored(vec3 p, vec3 r, float rough) {
   vec3 bulb = vec3(uLight[0].xy / max(uLight[0].z, 1e-3), 1. / max(uLight[0].z, 1e-3));
   if (uNight > .5) {
     vec3 to = bulb - p; float s = max(dot(to, r), 0.); vec3 off = to - r * s; off.x *= .28;
-    float size = .06 + rough * s * .8; seen += keyColour() * 7. * exp(-dot(off, off) / (size * size)) * (.0036 / (size * size) * .8 + .2) / (1. + s * .3);
+    float size = .06 + rough * s * .8; seen += keyColour() * uLamp * 7. * exp(-dot(off, off) / (size * size)) * (.0036 / (size * size) * .8 + .2) / (1. + s * .3);
   }
   if (uFlame.w > 0.) {
     vec3 to = uFlame.xyz - p; float s = max(dot(to, r), 0.); vec3 off = to - r * s; off.y *= .45;
@@ -286,7 +287,7 @@ vec3 lit(Skin s) {
   vec3 l = normalize(vec3((L.xy - q.xy * L.z) / w, 1.));
   if (uNight > .5) { vec3 to = vec3(L.xy, 1.) / L.z - q; l = normalize(to); }
   float key = keyed(q, geo), nl = dot(n, l), fall = 1.;
-  if (uNight > .5) { vec3 to = vec3(L.xy, 1.) / L.z - q; fall = 1.75 / (.5 + dot(to, to) * 3.0 / (uRoom.y * uRoom.y)); }
+  if (uNight > .5) { vec3 to = vec3(L.xy, 1.) / L.z - q; fall = uLamp * 1.75 / (.5 + dot(to, to) * 3.0 / (uRoom.y * uRoom.y)); }
   vec4 around = gathered(q, n, geo, s.body);
   float open = around.a * s.deep;
   vec3 back = bounce(0.) * (.5 - .5 * n.z) * mix(.35, 1., open);
