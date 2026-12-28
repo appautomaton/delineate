@@ -5,7 +5,7 @@
 [![Node.js 24+](https://img.shields.io/badge/node-24%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-2ea44f)](package.json)
-[![Agent skills: 11](https://img.shields.io/badge/agent%20skills-11-8957e5)](.agents/skills)
+[![Agent skills: 12](https://img.shields.io/badge/agent%20skills-12-8957e5)](.agents/skills)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/appautomaton/delineate)](https://github.com/appautomaton/delineate/commits/main)
 
@@ -42,12 +42,13 @@ And the studies, smaller pieces that delineate's page lists in its footer rather
 |---|---|---|---|
 | **Rain** | A figure seen from behind under an umbrella, in a rain of written characters that trail rings, break on the canopy and lie down where they land. She becomes him and he becomes her, and the colours turn, by day or by night. | [`rain/`](rain) | [glyph-rain](.agents/skills/glyph-rain) |
 | **Glass** | A solid of clear glass that follows your pointer over lines of words and drawings from the Garden, bending them and turning them over. The glass melts from a ring into a tetrahedron, a sphere, a cube and on, and the page beneath melts from words into a plant and back. | [`glass/`](glass) | [sdf-glass](.agents/skills/sdf-glass) |
+| **Sideshow** | A reel of seven posters for companies that look after what nobody owns, each name made of the thing itself: heaped in sand, printed on silk, ringed in agate, left bare by iron filings. Pass a hand over one and it does its job, and beside the reel a bill sets every company in its own face. | [`sideshow/`](sideshow) | [sideshow](.agents/skills/sideshow) |
 
 [`site/`](site) builds delineate's own page, which shows all of it on one long sheet.
 
 ## Agent skills
 
-A skill is a folder of instructions that an AI coding agent loads when a task calls for it. The eleven
+A skill is a folder of instructions that an AI coding agent loads when a task calls for it. The twelve
 here live in [`.agents/skills/`](.agents/skills), and `.claude/skills/` links to them for Claude Code.
 
 - **climate-garden** researches how a set of real plants looks, draws each one, colours the garden
@@ -77,6 +78,8 @@ here live in [`.agents/skills/`](.agents/skills), and `.claude/skills/` links to
 - **infinite-zoom** makes Zoom: an eighteen-stage off-center animated SVG infinite world with `6×`
   inter-scene depth, compound-batched architectural and botanical micro-craft, non-scaling copperplate
   burin lines, and zero-rebuild Day/Night lighting.
+- **sideshow** makes Sideshow: a poster for an invented company, from its one line of business to a picture worked out
+  in its own material, with its name made of that material and one movement under the reader's hand.
 
 Open the repository in your agent and ask for what you want, such as "a garden for the Patagonian
 steppe" or "this portrait as a line engraving". The matching skill takes it from there.
@@ -110,8 +113,9 @@ npm run dev    # the Garden at http://localhost:5173, rebuilt whenever you save
 | `npm run mesh` | Serves Mesh Gradient at http://localhost:5400/, with `?plate=veil\|plume\|prism\|lantern`, `?light=day\|night`, `?palette=0\|1\|2`, `?shape=0..5`, and `?still`, rebuilding on save. |
 | `npm run patch` | Serves Patch at http://localhost:5411/, with `?light=day\|night`, `?view=stitch\|split\|svg`, `?badge=2026..2031`, `?seed=`, and `?still=1`, rebuilding on save. |
 | `npm run zoom` | Serves Zoom at http://localhost:5420/, with `?t=0..18`, `?theme=day\|night`, `?speed=`, `?hud=0`, and `?still=1`, rebuilding on save. |
+| `npm run sideshow` | Serves Sideshow at http://localhost:5440/, with `#north`, or another poster's name, to open on it, rebuilding on save. |
 | `npm run flotsam:measure` | Measures Flotsam in a Chrome of its own: the page's frames, the water's thread, and whether the water sleeps when still. |
-| `npm run site` | Builds delineate's site into `site/dist/`: its page (ending in the seven-world Footers component), and Cut, the Garden, the Footers demo, Patch, Zoom, Characters, Collage, Paprika Girl's separation page, Assembly, Moments and Mesh Gradient that its sections open, Rain and Glass which its footer lists, and Flotsam as its `404.html`. Collage needs `npm run collage:draw` first. It also renders, in Chrome, the card a shared link shows. |
+| `npm run site` | Builds delineate's site into `site/dist/`: its page (ending in the seven-world Footers component), and Cut, the Garden, the Footers demo, Patch, Zoom, Characters, Collage, Paprika Girl's separation page, Assembly, Moments and Mesh Gradient that its sections open, Rain, Glass and Sideshow which its footer lists, and Flotsam as its `404.html`. Collage needs `npm run collage:draw` first. It also renders, in Chrome, the card a shared link shows. |
 | `npm run deploy` | Builds the site and publishes it to GitHub Pages, at https://delineate.appautomaton.com/. Pushing `main` runs it first, and holds the push back if the site fails to build; `git push --no-verify` skips it. |
 | `npm run check` | Type-checks every part of the repository. |
 
@@ -141,6 +145,7 @@ cut/         the eighteen-second 24 fps WebGL2 cinema film, shaders, LUT plates,
 mesh/        Mesh Gradient: four WebGL2 optical mesh studies, OKLab palettes, bento grid, and landing card
 patch/       Patch: six homologous SVG-to-WebGL2 embroidered patches, specimen sheet, modal, and landing card
 zoom/        Zoom: eighteen off-center 6x-depth animated archival SVG worlds, C2 compositor, and landing card
+sideshow/    Sideshow: seven posters drawn from one WebGL2 context, their reel, and the bill beside it
 site/        delineate's own page
 tools/       the small static server the dev tools share
 .agents/     the agent skills

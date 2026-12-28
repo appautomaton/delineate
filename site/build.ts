@@ -15,7 +15,7 @@
 // controls on this page), Mesh Gradient at mesh/, Patch at patch/, and Zoom at zoom/ (their cards, patch/card.js and
 // zoom/card.js, lead the horizontal row of works). Monoline has no page of its own here: its card (monoline/show.js and
 // card.css) lives in the row of works. The studies, small pieces the page does not show and the footer lists, each go at their own path with
-// their own page: Rain at rain/ and Glass at glass/. Flotsam is the page for every address that leads nowhere:
+// their own page: Rain at rain/, Glass at glass/ and Sideshow at sideshow/. Flotsam is the page for every address that leads nowhere:
 // 404.html, which GitHub Pages serves for those, with its scripts under flotsam/.
 
 import { execFileSync } from "node:child_process";
@@ -30,6 +30,7 @@ import { build as buildMoments } from "../moments/build.ts";
 import { build as buildMonoline } from "../monoline/build.ts";
 import { build as buildPatch } from "../patch/build.ts";
 import { build as buildSideshow } from "../sideshow/build.ts";
+import { paintStills } from "../sideshow/stills.ts";
 import { build as buildRain } from "../rain/build.ts";
 import { build as buildZoom } from "../zoom/build.ts";
 import { DIST as GARDEN, build as buildGarden } from "../garden/build.ts";
@@ -167,6 +168,7 @@ function share(card: Card): void {
 }
 CARDS.forEach(share);
 await paintBouquet(DIST);
+await paintStills(fileURLToPath(new URL("sideshow/", DIST)));
 await renderCards(DIST);
 
 console.log(`wrote site/dist: index.html ${Math.floor(Buffer.byteLength(page) / 1024)} KB, ${layers.length} portrait planes, and ${CARDS.length} cards`);

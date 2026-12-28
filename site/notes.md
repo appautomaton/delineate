@@ -26,7 +26,7 @@ region maps, which are media and stay local.
   its own: Cut at `cut/`, the Garden at `garden/` (built by `garden/build.ts`, its paths relative to the page),
   the Footers demo at `footers/`, Patch at `patch/`, Zoom at `zoom/`, Characters at `characters/`, Collage at `collage/`, Paprika Girl's separation
   page at `portraits/paprika-girl/`, Assembly at `assembly/`, Moments at `moments/`, Mesh Gradient at `mesh/`, and
-  the studies the footer lists under Studies: Rain at `rain/` and Glass at `glass/`. Each wears the site's tab mark,
+  the studies the footer lists under Studies: Rain at `rain/`, Glass at `glass/` and Sideshow at `sideshow/`. Each wears the site's tab mark,
   since a page with no icon of its own has the browser ask for a `/favicon.ico` the site does not have.
 - **`live/`**: what runs on the page itself, in WebGL2, compiled into `assets/live/`.
   - `live/bouquet/`: the opening's flowers. `flowers.ts` says how each kind is made and `grow.ts` where each stands;
