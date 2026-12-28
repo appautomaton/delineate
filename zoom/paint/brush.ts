@@ -32,6 +32,10 @@ export const BRUSH = {
   cell: 10,
   // A fleck of water that shows the sun or the moon, when it lies in their path.
   glint: 11,
+  // Something small and round that falls, or drifts: a flake of snow, a spark, a seed. Its wind is how fast it goes.
+  flake: 12,
+  // Rain: a fine line that falls the way it points.
+  rain: 13,
 } as const;
 // Added to the brush where a stroke runs on into the next, so its end is not rounded off.
 export const RUNS_ON = { start: 16, end: 32 } as const;
@@ -44,7 +48,7 @@ export type Touch = {
   alpha?: number;
   /** Its strength by night, where that differs. */
   alphaNight?: number;
-  /** How much of its full width a stroke starts and ends with. */
+  /** How much of its full width a stroke starts and ends with. For a leaf: where along it it is widest, and how full. */
   from?: number;
   to?: number;
   /** How soon the brush runs dry, 0 to 1. */
@@ -112,7 +116,10 @@ export class Painter {
   /** One stroke through `a` and `c`, drawn towards `b` between them. */
   curve(a: Pt, b: Pt, c: Pt, width: number, [day, night]: Tone, touch: Touch = {}): void {
     if (this.count === this.#room) this.#grow();
-    const { brush = "body", depth = this.depth, alpha = 1, alphaNight = alpha, from = 0.55, to = 0.4, dry = 0.35, streak = 0.5, sway, joined = 0, seed = Math.floor(this.rand() * 256) } = touch;
+    const { brush = "body", depth = this.depth, alpha = 1, alphaNight = alpha } = touch;
+    // No two leaves alike.
+    const leaf = brush === "leaf";
+    const { from = leaf ? this.rand.between(0.26, 0.58) : 0.55, to = leaf ? this.rand.between(0.1, 0.8) : 0.4, dry = 0.35, streak = 0.5, sway, joined = 0, seed = Math.floor(this.rand() * 256) } = touch;
     const at = this.count++ * STRIDE;
     const f = at >> 2;
     const F = this.#floats;

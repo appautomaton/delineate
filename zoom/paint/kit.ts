@@ -104,12 +104,19 @@ export function massif(p: Painter, { from, to, foot, peaks, rough, depth, size, 
     }
     columns.push(seen);
   }
+  // The skyline, with the crumbs taken off it: what is left is peaks and the lines between them.
+  const line = columns.map((c) => c.at(-1)!.y);
+  for (let k = 0; k < 2; k++) line.forEach((y, i) => { if (i && i < line.length - 1 && y < Math.min(line[i - 1], line[i + 1]) - 3.5) line[i] = Math.min(line[i - 1], line[i + 1]) - 3.5; });
+  const sky = (x: number): number => {
+    const f = clamp((x - from) / step, 0, line.length - 1.001);
+    return lerp(line[Math.floor(f)], line[Math.floor(f) + 1], f % 1);
+  };
   const at = (x: number, y: number): { z: number; top: number } => {
     const column = columns[clamp(Math.round((x - from) / step), 0, columns.length - 1)];
     let i = 1;
     while (i < column.length - 1 && column[i].y > y) i++;
     const [a, b] = [column[i - 1], column[Math.min(i, column.length - 1)]];
-    return { z: b === a ? a.z : lerp(a.z, b.z, clamp((a.y - y) / (a.y - b.y + 1e-6))), top: column.at(-1)!.y };
+    return { z: b === a ? a.z : lerp(a.z, b.z, clamp((a.y - y) / (a.y - b.y + 1e-6))), top: sky(x) };
   };
   const look = (x: number, y: number) => {
     const { z, top } = at(x, y);
@@ -124,13 +131,17 @@ export function massif(p: Painter, { from, to, foot, peaks, rough, depth, size, 
   };
   const put = (x: number, y: number, w: number, long: number, alpha: number): void => {
     const s = look(x, y);
-    if (y < s.top + w * 0.3) return;
-    p.dab(x, y, long, w, s.fall + rand.normal() * 0.12, hand(p, tone(x, y, s.day, s.night, s.steep, s.h), 0.03, 0.02), { depth, alpha, from: 0.55, to: 0.2, dry: 0.35, streak: 0.4 }, rand.normal() * 0.05);
+    const angle = s.fall + rand.normal() * 0.12;
+    const [dx, dy] = [(Math.cos(angle) * long) / 2, (Math.sin(angle) * long) / 2];
+    // The brush is set down under the skyline and drawn away from it, so that no end of a stroke stands up there.
+    const over = Math.max(0, sky(x - dx) + w * 0.62 - (y - dy), sky(x + dx) + w * 0.62 - (y + dy));
+    const yy = y + over;
+    p.stroke([x - dx, yy - dy], [x + dx, yy + dy], w, hand(p, tone(x, yy, s.day, s.night, s.steep, s.h), 0.03, 0.02), { depth, alpha, from: 0.55, to: 0.2, dry: 0.35, streak: 0.4 }, rand.normal() * 0.05);
   };
   // Its ground: columns of exact cells.
   for (let i = 0; i + 2 < columns.length; i += 2) {
     const x = from + i * step;
-    const [ta, tb] = [columns[i].at(-1)!.y, columns[i + 2].at(-1)!.y];
+    const [ta, tb] = [line[i] + 1.5, line[i + 2] + 1.5];
     const n = Math.max(2, Math.ceil((foot - Math.min(ta, tb)) / 13));
     for (let j = 0; j < n; j++) {
       const f = (t: number, j_: number) => lerp(t, foot + 20, j_ / n);
@@ -146,12 +157,15 @@ export function massif(p: Painter, { from, to, foot, peaks, rough, depth, size, 
       put(x, top + w * 0.4 + (foot - top) * rand() ** 1.25, w * rand.between(0.7, 1.2), w * rand.between(2.4, 4.6), 0.92);
     }
   }
-  // The skyline, drawn along, sharp.
-  for (let i = 0; i + 2 < columns.length; i++) {
-    const x = from + i * step;
-    const [a, c] = [columns[i].at(-1)!.y, columns[i + 2].at(-1)!.y];
-    const s = look(x + step, (a + c) / 2 + 3);
-    p.stroke([x, a + 1], [x + step * 2, c + 1], 3.2, tone(x + step, (a + c) / 2, s.day, s.night, s.steep, s.h), { depth, from: 0.8, to: 0.8, dry: 0, joined: 3 });
+  // The skyline, drawn along in one line, lit where it turns to the light.
+  for (let i = 0; i + 1 < line.length; i++) {
+    const x = from + (i + 0.5) * step;
+    const y = (line[i] + line[i + 1]) / 2;
+    const s = look(x, y + 4);
+    const slope = (line[i + 1] - line[i]) / step;
+    // A slope that climbs to the right faces left, to the light.
+    const facing = clamp(0.5 - slope * 0.7);
+    p.stroke([from + i * step - 0.4, line[i] + 1.3], [from + (i + 1) * step + 0.4, line[i + 1] + 1.3], 3.4, tone(x, y, Math.max(s.day, facing * 0.9 - 0.2), Math.max(s.night, facing * 1.1 - 0.2), s.steep, s.h), { depth, from: 1, to: 1, dry: 0, streak: 0.1, joined: 3 });
   }
 }
 
@@ -232,45 +246,86 @@ export function fir(p: Painter, x: number, y: number, high: number, tone: (side:
   }
 }
 
+/** How a leaf is lit: by how much of the light it takes, 0 to 1, where it hangs, and whether the light comes through it. */
+export type LeafTone = (light: number, x: number, y: number, through: boolean) => Tone;
+
+/** One maple leaf, from where its stalk joins it: five points, two of them small, turned and foreshortened as it hangs. */
+export function maple(p: Painter, x: number, y: number, size: number, angle: number, tone: Tone, touch: Touch = {}, fine = 1): void {
+  const { rand } = p;
+  const squash = rand.between(0.45, 1);
+  const skew = rand.normal() * 0.25;
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const q = (u: number, v: number): Pt => {
+    const w = v * squash + u * skew * (1 - squash);
+    return [x + (u * c - w * s) * size, y + (u * s + w * c) * size];
+  };
+  const dark = hand(p, lit(tone, 0.72), 0.05);
+  p.line([q(-0.62, 0.1), q(-0.3, -0.03), q(0.02, 0)], size * 0.035, lit(tone, 0.55), { ...touch, brush: "line", from: 0.6, to: 1 });
+  for (const [turn, long, wide] of [[2.05, 0.5, 0.34], [-2.05, 0.5, 0.34], [1.02, 0.86, 0.46], [-1.02, 0.86, 0.46], [0, 1.04, 0.56]] as const) {
+    const [u, v] = [Math.cos(turn) * long, Math.sin(turn) * long];
+    const t = hand(p, turn < 0 ? dark : tone, 0.06);
+    p.stroke(q(-0.05 * u, -0.05 * v), q(u, v), size * wide * lerp(squash, 1, Math.abs(Math.cos(turn))), t, { ...touch, brush: "leaf", from: 0.44, to: 0.28 });
+    if (fine && long > 0.6) {
+      // The teeth on each side of a point.
+      for (const side of [-1, 1]) {
+        const a = turn + side * 0.42;
+        p.stroke(q(u * 0.42, v * 0.42), q(u * 0.42 + Math.cos(a) * long * 0.38, v * 0.42 + Math.sin(a) * long * 0.38), size * wide * 0.4, t, { ...touch, brush: "leaf", from: 0.4, to: 0.2 });
+      }
+      p.stroke(q(0, 0), q(u * 0.86, v * 0.86), size * 0.024, lit(tone, 0.6), { ...touch, brush: "line", from: 1, to: 0.2, alpha: 0.7 });
+    }
+  }
+}
+
 export type Leaves = {
   at: Pt;
   /** Half its width and height. */
   size: Pt;
   count: number;
   leaf: number;
-  tone: (light: number, x: number, y: number) => Tone;
+  tone: LeafTone;
   touch?: Touch;
   /** The way the light comes from. */
   from?: Pt;
   /** The way leaves hang. */
   hang?: number;
   clumps?: number;
+  /** How many of them are drawn as maple leaves, 0 to 1; and how many the light comes through. */
+  maples?: number;
+  through?: number;
 };
 
-/** A mass of leaves: round clumps, dark ones first, each lit on the side the light comes from, and loose at the edge. */
-export function leaves(p: Painter, { at: [cx, cy], size: [rx, ry], count, leaf, tone, touch = {}, from = [-0.7, -0.7], hang = 0.6, clumps = 9 }: Leaves): void {
+/** A mass of leaves: first the mass, in a few broad touches, then the leaves that stand out of it, each clump lit on the
+    side the light comes from, some with the light coming through them, and a few loose at the edge. */
+export function leaves(p: Painter, { at: [cx, cy], size: [rx, ry], count, leaf, tone, touch = {}, from = [-0.7, -0.7], hang = 0.6, clumps = 9, maples = 0, through = 0.16 }: Leaves): void {
   const { rand } = p;
   const balls = Array.from({ length: clumps }, () => {
-    const [a, r] = [rand() * 6.283, Math.sqrt(rand()) * 0.78];
-    return { x: cx + Math.cos(a) * r * rx, y: cy + Math.sin(a) * r * ry, r: rand.between(0.3, 0.52) };
+    const [a, r] = [rand() * 6.283, Math.sqrt(rand()) * 0.8];
+    return { x: cx + Math.cos(a) * r * rx, y: cy + Math.sin(a) * r * ry, r: rand.between(0.26, 0.56) };
   }).sort((a, b) => b.y - a.y);
-  const put: { x: number; y: number; light: number; edge: number }[] = [];
-  for (let i = 0; i < count; i++) {
-    const b = balls[Math.floor((i / count) * clumps)];
-    const [a, r] = [rand() * 6.283, Math.sqrt(rand()) * 1.12];
-    const [nx, ny] = [Math.cos(a) * r, Math.sin(a) * r];
-    const x = b.x + nx * b.r * rx;
-    const y = b.y + ny * b.r * ry;
-    const whole = ((x - cx) * from[0]) / rx + ((y - cy) * from[1]) / ry;
-    put.push({ x, y, light: clamp(0.44 + (nx * from[0] + ny * from[1]) * 0.42 + whole * 0.2 + rand.normal() * 0.09), edge: r });
-  }
-  // Within a clump the dark lie under the light.
   const each = Math.ceil(count / clumps);
-  for (let c = 0; c < clumps; c++) {
-    for (const { x, y, light, edge } of put.slice(c * each, (c + 1) * each).sort((a, b) => a.light - b.light)) {
-      const s = leaf * rand.between(0.65, 1.25) * (edge > 0.95 ? 0.8 : 1.1);
-      const angle = Math.PI * hang + rand.normal() * 0.7;
-      p.dab(x, y, s, s * rand.between(0.34, 0.56), angle, hand(p, tone(light, x, y), 0.08), { brush: "leaf", ...touch }, rand.normal() * 0.2);
+  for (const b of balls) {
+    const whole = ((b.x - cx) * from[0]) / rx + ((b.y - cy) * from[1]) / ry;
+    for (let i = 0; i < 7; i++) {
+      const [a, r] = [rand() * 6.283, Math.sqrt(rand()) * 0.62];
+      const [nx, ny] = [Math.cos(a) * r, Math.sin(a) * r];
+      const l = clamp(0.24 + (nx * from[0] + ny * from[1]) * 0.4 + whole * 0.18);
+      const s = Math.min(b.r * rx, b.r * ry * 1.4) * rand.between(0.55, 1);
+      p.dab(b.x + nx * b.r * rx, b.y + ny * b.r * ry, s * 1.5, s, hang * Math.PI + rand.normal() * 0.6, hand(p, tone(l, b.x, b.y, false), 0.07), { brush: "body", dry: 0.5, from: 0.5, to: 0.3, ...touch, alpha: (touch.alpha ?? 1) * 0.92 }, rand.normal() * 0.2);
+    }
+    const put: { x: number; y: number; light: number; edge: number }[] = [];
+    for (let i = 0; i < each; i++) {
+      const [a, r] = [rand() * 6.283, Math.sqrt(rand()) * 1.16];
+      const [nx, ny] = [Math.cos(a) * r, Math.sin(a) * r];
+      put.push({ x: b.x + nx * b.r * rx, y: b.y + ny * b.r * ry, light: clamp(0.46 + (nx * from[0] + ny * from[1]) * 0.44 + whole * 0.2 + rand.normal() * 0.1), edge: r });
+    }
+    // The dark lie under the light.
+    for (const { x, y, light, edge } of put.sort((a, b) => a.light - b.light)) {
+      const s = leaf * rand.between(0.5, 1.35) * (edge > 0.95 ? 0.8 : 1);
+      const angle = Math.PI * hang + rand.normal() * 0.8;
+      const shone = light > 0.4 && rand.chance(through);
+      const c = hand(p, tone(light, x, y, shone), 0.08);
+      if (rand.chance(maples)) maple(p, x, y, s * 0.72, angle, c, touch, leaf > 9 ? 1 : 0);
+      else p.dab(x, y, s, s * rand.between(0.24, 0.66), angle, c, { ...touch, brush: "leaf" }, rand.normal() * 0.3);
     }
   }
 }
@@ -329,5 +384,47 @@ export function mist(p: Painter, from: Pt, to: Pt, count: number, size: Pt, tone
 /** A hill's line: long swells and short ones, about `y`, as high as `high`. */
 export const hills = (seed: number, y: number, high: number, wide: number) => (x: number): number =>
   y - high * (fbm(x / wide + seed, seed * 1.7, 3) * 1.5 - 0.25);
+
+
+
+/** The fox, who goes ahead. It sits, seen from the side and a little behind, facing left (or right, if `turn` is -1):
+    `tone` colours it from shade to light, `pale` its breast and the tip of its tail. `size` is its height. */
+export function fox(p: Painter, x: number, y: number, size: number, tone: (light: number) => Tone, pale: (light: number) => Tone, touch: Touch = {}, turn = 1, up = 0): void {
+  const s = size / 100;
+  const q = (px: number, py: number): Pt => [x + px * s * turn, y + py * s];
+  const body = { brush: "body", dry: 0.12, streak: 0.55, ...touch } as const;
+  const fur = (n: number, a: Pt, b: Pt, wide: number, long: number, angle: number, c: (l: number) => Tone, l0: number, l1: number): void => {
+    for (let i = 0; i < n; i++) {
+      const t = p.rand();
+      p.dab(lerp(a[0], b[0], t) + p.rand.normal() * wide * s, lerp(a[1], b[1], t) + p.rand.normal() * wide * s * 0.7, long * s * p.rand.between(0.7, 1.3), 2.4 * s, angle + p.rand.normal() * 0.25, hand(p, c(lerp(l0, l1, p.rand())), 0.07), { ...body, from: 0.6, to: 0.04 });
+    }
+  };
+  // The tail, laid round behind, thick, its tip pale.
+  p.line([q(30, -8), q(48, -4), q(64, -7), q(76, -17), q(82, -29)], (t) => 19 * s * (0.55 + 0.6 * Math.sin(t * 2.7)), (t) => (t > 0.72 ? pale(0.55) : tone(0.34)), { ...body, from: 0.6, to: 0.1 });
+  fur(24, q(36, -10), q(66, -13), 5, 17, turn > 0 ? -0.3 : 0.3, tone, 0.2, 0.8);
+  fur(12, q(74, -20), q(82, -30), 4, 13, turn > 0 ? -1 : 1, pale, 0.4, 1);
+  // Haunch, back and breast.
+  p.line([q(24, -2), q(27, -22), q(16, -44), q(3, -58), q(-3, -66)], (t) => 40 * s * (1 - 0.52 * t), tone(0.42), { ...body, from: 0.8, to: 0.8 });
+  p.dab(...q(20, -16), 40 * s, 32 * s, 1.35 * turn, tone(0.36), body);
+  p.line([q(-6, -3), q(-9, -20), q(-10, -40), q(-9, -56)], (t) => 13 * s * (0.7 + 0.5 * t), pale(0.5), { ...body, from: 0.7 });
+  // Forelegs, dark-stockinged.
+  for (const [dx, l] of [[-5, 0.2], [-11, 0.34]] as const) p.line([q(dx, -34), q(dx - 1.6, -16), q(dx - 2, -2), q(dx - 6, 0)], (t) => 7.4 * s * (1 - 0.35 * t), (t) => (t > 0.45 ? tone(0) : tone(l)), { ...body, to: 0.6 });
+  fur(30, q(26, -14), q(8, -50), 7, 16, turn > 0 ? 1.95 : 1.2, tone, 0.25, 0.95);
+  fur(12, q(-8, -24), q(-8, -52), 3, 12, turn > 0 ? 1.8 : 1.35, pale, 0.4, 1);
+  // The head, held up.
+  const h = (px: number, py: number): Pt => {
+    const [c, n] = [Math.cos(up), Math.sin(up)];
+    return q(-8 + px * c + py * n, -70 - px * n + py * c);
+  };
+  for (const [ex, l] of [[8, 0.16], [-1, 0.5]] as const) {
+    p.stroke(h(ex, -6), h(ex + 3, -27), 10 * s, tone(l), { ...body, from: 1, to: 0.08 });
+    p.stroke(h(ex + 0.6, -10), h(ex + 2.8, -25), 4 * s, tone(0), { ...body, from: 0.9, to: 0.05 });
+  }
+  p.dab(...h(1, -3), 25 * s, 20 * s, (0.1 - up) * turn, tone(0.55), body);
+  p.line([h(-2, -2), h(-12, 0.6), h(-24, 4.4)], (t) => 14 * s * (1 - 0.74 * t), tone(0.62), { ...body, from: 1, to: 0.6 });
+  p.line([h(2, 6), h(-8, 5), h(-20, 6)], (t) => 8 * s * (1 - 0.6 * t), pale(0.62), { ...body, from: 0.8, to: 0.4 });
+  p.dab(...h(-24.6, 4), 4 * s, 3.4 * s, 0, tone(-0.3), { ...body, brush: "leaf" });
+  p.stroke(h(-7.4, -3.4), h(-3.4, -4.6), 1.9 * s, tone(-0.3), { ...body, brush: "line" });
+}
 
 export { clamp, lerp, smooth };

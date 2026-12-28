@@ -140,6 +140,8 @@ export type Skin = {
   open?: number;
 };
 
+const STEPS = [0.8191725134, 0.6710436067, 0.5497004779] as const;
+
 /** The light that leaves a place towards the eye. */
 export function light(p: V3, n: V3, skin: Skin, { lamps, fill }: Lighting, blocks: readonly Block[], eye: V3, rand: Rng): RGB {
   const { colour, gloss = 0, tight = 30, thin = 0, open = 1 } = skin;
@@ -154,8 +156,11 @@ export function light(p: V3, n: V3, skin: Skin, { lamps, fill }: Lighting, block
     let seen = 0;
     let shine = 0;
     let behind = 0;
+    // Looks are spread evenly over the lamp, so that a soft edge comes out smooth.
+    const turn = [rand(), rand(), rand()];
     for (let k = 0; k < looks; k++) {
-      const jitter: V3 = [(rand() - 0.5) * 2 * lamp.size, (rand() - 0.5) * 2 * lamp.size, (rand() - 0.5) * 2 * lamp.size];
+      const spread = (i: 0 | 1 | 2) => (((turn[i] + k * STEPS[i]) % 1) - 0.5) * 2 * lamp.size;
+      const jitter: V3 = [spread(0), spread(1), spread(2)];
       const to = lamp.at ? sub(sum(lamp.at, jitter), off) : sum(lamp.from!, jitter);
       const far = Math.hypot(to[0], to[1], to[2]);
       const way: V3 = [to[0] / far, to[1] / far, to[2] / far];

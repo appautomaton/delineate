@@ -51,7 +51,16 @@ void main() {
   float gust = .6 * sin(time * .8 + seed * 6.283) + .4 * sin(time * 1.7 + seed2 * 6.283);
   int brush = int(aBrush.x & 15u);
   if (uPlain > .5 && (brush == ${BRUSH.air} || brush == ${BRUSH.glow})) return;
-  if (brush == ${BRUSH.air}) {
+  if (brush >= ${BRUSH.flake}) {
+    // It falls through a height of its own and begins again, and sidles as it goes; rain goes straight, the way it points.
+    vec2 fall_ = brush == ${BRUSH.rain} ? c - a : vec2(0., 1.); float high = 1500., speed = (aMove.y * 2. - 1.) * (brush == ${BRUSH.rain} ? 2600. : 260.);
+    fall_ /= max(abs(fall_.y), .2);
+    float gone = mod(a.y + 300. + speed * time * (.75 + seed * .5), high) - 300. - a.y;
+    vec2 by = vec2(fall_.x * gone, gone);
+    if (brush == ${BRUSH.flake}) by.x += (sin(time * (.4 + seed * .5) + seed2 * 6.3) * 22. + sin(time * .9 + seed * 9.) * 7.) * aMove.x * 4.;
+    a += by; b += by; c += by;
+    vAlpha *= smoothstep(-300., -230., a.y) * smoothstep(1200., 1130., a.y);
+  } else if (brush == ${BRUSH.air}) {
     // Air drifts whole, and slowly.
     float drift = sin(time * (.05 + seed * .06) + seed2 * 6.3) * aMove.x * SWAY * 4.;
     vec2 by = vec2(drift, -cos(time * (.07 + seed2 * .05) + seed * 6.3) * aMove.y * SWAY * 1.4);
@@ -66,14 +75,15 @@ void main() {
 
   vec3 colour = mix(aDay.rgb, aNight.rgb, night);
   if (brush == ${BRUSH.glint}) {
-    // The path lies towards the light wherever the eye goes, and is brightest where the light itself is mirrored.
-    vec2 sun = mix(uLights.xy, uLights.zw, step(.5, night)), mid = (a + c) * .5;
-    float down = max(mid.y - uWater.x, 0.), foot = uWater.x - sun.y;
-    float across = (mid.x - sun.x) / (10. + down * .16), off = (down - foot) / (60. + foot * .55);
-    float wink = sin(time * (1.1 + seed * 2.2) + seed2 * 40.) * .5 + .5;
-    vAlpha *= exp(-across * across) * (.16 + .84 * exp(-off * off)) * mix(.25, 1., wink * wink) * abs(night * 2. - 1.);
+    // The path lies under the light wherever the eye goes, widening as it comes, and is brightest where the light
+    // itself is mirrored. Across, a fleck is painted by how far out in the path it lies, a hundred to its edge.
+    vec2 sun = mix(uLights.xy, uLights.zw, step(.5, night)); float half_ = abs(c.x - a.x) * .5, y = (a.y + c.y) * .5;
+    float down = max(y - uWater.x, 0.), foot = uWater.x - sun.y, out_ = (aAB.x + aC.x) * .5 / 100.;
+    float off = (down - foot) / (70. + foot * .7), wink = sin(time * (1.1 + seed * 2.2) + seed2 * 40.) * .5 + .5;
+    vAlpha *= exp(-out_ * out_ * 1.6) * (.30 + .70 * exp(-off * off)) * mix(.35, 1., wink * wink) * abs(night * 2. - 1.) * smoothstep(0., 5., down);
     if (vAlpha < .01) return;
-    a.x += sin(time + seed * 6.3) * wide * .6; c.x += sin(time + seed * 6.3) * wide * .6;
+    float x = sun.x + out_ * (13. + down * .13) + sin(time * .8 + seed * 6.3) * wide * .7;
+    a = vec2(x - half_, y); b = vec2(x, y); c = vec2(x + half_, y);
   }
   if (brush == ${BRUSH.water}) {
     // Water takes the colour of what stands over it, from as far above its edge as this lies below it, shaken.
@@ -107,8 +117,8 @@ void main() {
   vec2 p = mix(mix(a, b, u), mix(b, c, u), u), t = mix(ab, bc, u);
   t = dot(t, t) > 1e-12 ? normalize(t) : vec2(1., 0.);
   float swell = mix(aMove.z, 1., smoothstep(0., .42, u)) * mix(aMove.w, 1., smoothstep(1., .52, u));
-  if (brush == ${BRUSH.leaf}) swell = pow(sin(3.14159 * clamp(pow(u, .8), .02, .985)), .75);
-  if (brush == ${BRUSH.flat} || brush == ${BRUSH.disc}) swell = 1.;
+  if (brush == ${BRUSH.leaf}) swell = pow(sin(3.14159 * clamp(pow(u, log(.5) / log(clamp(aMove.z, .15, .8))), .02, .985)), mix(1.35, .55, aMove.w));
+  if (brush == ${BRUSH.flat} || brush == ${BRUSH.disc} || brush == ${BRUSH.flake}) swell = 1.;
   // A bend sharper than the stroke is wide would fold it over.
   float across = max(w * swell, min(w, 1.)) * .5 / px;
   p += vec2(-t.y, t.x) * side * across;
@@ -132,6 +142,10 @@ void main() {
     float r = length(vec2(vAt.y, vAt.x * 2. - 1.)); if (r >= 1.) discard;
     float fall = 1. / (1. + r * r * 26.) - 1. / 27.;
     colour = vec4(c * alpha * fall * (1. - r * r) * 1.04, 0.); return;
+  }
+  if (vBrush.x == ${BRUSH.flake}) {
+    float r = length(vec2(vAt.y, vAt.x * 2. - 1.)); if (r >= 1.) discard;
+    colour = vec4(c, 1.) * alpha * mix(clamp((1. - r) * half_ + .5, 0., 1.), pow(1. - r * r, 1.5), streak); return;
   }
   // How far in from the edge, 0 to 1: the ends are round.
   float end = min((vBrush.y & 1) == 1 ? 1. : vAt.x, (vBrush.y & 2) == 2 ? 1. : 1. - vAt.x) * len;
@@ -164,15 +178,16 @@ void main() {
     float grain = mix(1., .62 + .76 * fine.g, streak);
     colour = vec4(c, 1.) * clamp(alpha * body * (.86 + pool) * grain, 0., 1.); return;
   }
-  if (vBrush.x == ${BRUSH.line}) {
+  if (vBrush.x == ${BRUSH.line} || vBrush.x == ${BRUSH.rain}) {
     float edge = into * half_ * 1.2 + .15;
     alpha *= clamp(edge, 0., 1.) * mix(1., smoothstep(.1, .5, bristle), dry * smoothstep(3., 9., half_));
     colour = vec4(c * (1. + (bristle - .5) * streak * .6), 1.) * alpha; return;
   }
   if (vBrush.x == ${BRUSH.leaf}) {
-    float edge = into * half_ * 1.5 - fine.r * min(half_ * .16, 3.);
-    float rib = smoothstep(.10, .0, side) * smoothstep(5., 14., half_);
-    c *= 1. + (bristle - .5) * streak * .9 + vAt.y * .10 * streak - rib * .16;
+    // One half turns from the light; near to, there are veins, and an edge that was never quite even.
+    float near_ = smoothstep(5., 14., half_), edge = into * half_ * 1.5 - (fine.r * .7 + coarse * .3) * min(half_ * .26, 5.);
+    float rib = smoothstep(.11, .02, side), vein = pow(1. - abs(2. * fract(vAt.x * 6. - side * 1.15 + seed) - 1.), 7.) * (1. - rib) * smoothstep(1., .5, side);
+    c *= 1. + (bristle - .5) * streak * .8 + sign(vAt.y) * (seed - .5) * .5 * streak + side * (seed2 - .5) * .3 - (rib * .30 + vein * .17) * near_;
     colour = vec4(c, 1.) * alpha * clamp(edge, 0., 1.); return;
   }
   if (vBrush.x == ${BRUSH.water} || vBrush.x == ${BRUSH.glint}) {
@@ -229,7 +244,7 @@ export const OPENING_FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 vAt, vScreen; out vec4 colour;
 uniform sampler2D uInner, uGrain; uniform vec4 uInnerFrame, uShape, uVeil, uView, uPlace; uniform vec3 uGain; uniform float uPx;
-// uShape: how square it is, how much its surface moves, how soft its edge is in pixels
+// uShape: how square it is, how much its surface moves, how soft its edge is in pixels, how much it bulges as a lens does
 void main() {
   float r = pow(pow(abs(vAt.x), uShape.x) + pow(abs(vAt.y), uShape.x), 1. / uShape.x);
   vec2 half_ = uPlace.zw * uPx; float edge = (1. - r) * min(half_.x, half_.y);
@@ -239,6 +254,7 @@ void main() {
     float t = uView.w; vec2 q = vAt * vec2(1., 1.);
     move = uShape.y * uPlace.zw * .05 * vec2(sin(q.y * 9. + t * 1.1 + sin(q.x * 5. + t * .7)), cos(q.x * 7. - t * .9 + sin(q.y * 6. - t * .6)));
   }
+  move += vAt * uPlace.zw * (dot(vAt, vAt) - 1.) * uShape.w;
   vec2 uv = (vScreen + move - uInnerFrame.zw) / uInnerFrame.xy * .5 + .5; uv.y = 1. - uv.y;
   vec2 half_texel = .5 / vec2(textureSize(uInner, 0)); vec3 c = texture(uInner, clamp(uv, half_texel, 1. - half_texel)).rgb * uGain;
   colour = vec4(mix(c, uVeil.rgb, uVeil.a), 1.) * mask;
@@ -283,7 +299,7 @@ void main() {
   c = mix(shoulder(c), c * shoulder(vec3(l)) / max(l, 1e-4), .38);
   c = clamp(c, 0., 1.);
   c = mix(12.92 * c, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c));
-  c = mix(c, c * c, mix(.17, .04, uNight));       // a little more depth in the middle tones
+  c = mix(c, c * c, mix(.12, .04, uNight));       // a little more depth in the middle tones
   c *= 1. + tooth * mix(.026, .05, uNight) * (1. - uPlain);
   c += (hash(gl_FragCoord.xy) + hash(gl_FragCoord.yx + 7.) - 1.) / 255.;
   colour = vec4(c, 1.);

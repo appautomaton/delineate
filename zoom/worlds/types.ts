@@ -15,8 +15,12 @@ export type Opening = {
   square: number;
   /** How much its surface moves, as liquid does. */
   liquid: number;
-  /** How soft its edge is, against its own size. */
-  soft: number;
+  /** How soft its edge is, against its own size: from afar, and once the eye is there. */
+  soft: readonly [far: number, near: number];
+  /** How much larger it has grown by the time the eye is there, as a pupil does in the dark. */
+  widens?: number;
+  /** How much it bends what is seen in it, as a drop does. */
+  bulge?: number;
   /** Where nothing of this world lies over the next: left, top, right and bottom of the middle, in units. When all that
       can be seen is inside it, this world is behind the eye, and is let go. */
   clear: readonly [left: number, top: number, right: number, bottom: number];

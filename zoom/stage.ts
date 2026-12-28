@@ -403,7 +403,7 @@ export class Stage {
     const [hw, hh] = [inside.w / 2 / px / sx, inside.h / 2 / px / sy];
     const [left, bottom] = [(inside.x - this.#width / 2) / px, (inside.y + inside.h - this.#height / 2) / px];
     gl.uniform4f(u.uInnerFrame, hw, hh, left + hw, bottom - hh);
-    gl.uniform4f(u.uShape, opening.square, opening.liquid * (1 - smooth(0.5, 1, shot.t)), Math.max(1, opening.soft * shot.opening[2] * px), 0);
+    gl.uniform4f(u.uShape, opening.square, opening.liquid * (1 - smooth(0.5, 1, shot.t)), Math.max(1, lerp(...opening.soft, smooth(0.45, 0.95, shot.t)) * shot.opening[2] * px), (opening.bulge ?? 0) * (1 - smooth(0.5, 0.95, shot.t)));
     gl.uniform3f(u.uGain, gain(0), gain(1), gain(2));
     gl.uniform4f(u.uVeil, over(0), over(1), over(2), over(3) * (1 - smooth(0.25, 0.9, shot.t)));
     gl.uniform4f(u.uView, shot.e, shot.open, night, time);

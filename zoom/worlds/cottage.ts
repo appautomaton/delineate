@@ -9,11 +9,15 @@ import { fbm } from "../paint/noise.ts";
 /** The open window: its middle, and half its size. */
 export const WINDOW = { at: [1012, 516] as Pt, half: [21, 17] as Pt } as const;
 
-const RED: Tone = [ink("#8C4335"), ink("#141619")];
-const RED_LIT: Tone = [ink("#C06A48"), ink("#2A3B42")];
-const WHITE: Tone = [ink("#DCD3C2"), ink("#34505A")];
-const SLATE: Tone = [ink("#4F5B5E"), ink("#0B1920")];
-const STONE: Tone = [ink("#7C7A72"), ink("#12222A")];
+// Its red has been painted over red for a hundred years, and the lake's side of it has gone grey.
+const RED: Tone = [ink("#8A3A36"), ink("#141619")];
+const RED_LIT: Tone = [ink("#BC5B47"), ink("#2A3B42")];
+const GREY: Tone = [ink("#8C8A92"), ink("#1C2C34")];
+const WHITE: Tone = [ink("#D3D8DE"), ink("#34505A")];
+const SLATE: Tone = [ink("#48586C"), ink("#0B1920")];
+const STONE: Tone = [ink("#747C88"), ink("#12222A")];
+const FROST: Tone = [ink("#E9F0F6"), ink("#5B7F89")];
+const LAMPLIT: Tone = [ink("#F3C9A4"), ink("#7FA3A6")];
 
 export function cottage(p: Painter, haze: Air, shore: number): void {
   const { rand } = p;
@@ -38,56 +42,160 @@ export function cottage(p: Painter, haze: Air, shore: number): void {
   const bank = (x: number) => shore - 3 - 7 * Math.exp(-(((x - cx - 40) / 120) ** 4)) - 1.4 * Math.sin(x / 9);
   for (let x = cx - 180; x < cx + 270; x += 6) {
     const d = smooth(cx - 180, cx - 130, x) * smooth(cx + 270, cx + 200, x);
-    p.stroke([x, bank(x) + 1], [x, shore + 3], 7, [ink("#4A583F"), ink("#0B1A1F")], { brush: "flat", alpha: d });
+    p.stroke([x, bank(x) + 1], [x, shore + 3], 7, [ink("#3E6668"), ink("#0B1A1F")], { brush: "flat", alpha: d });
   }
   for (let i = 0; i < 900; i++) {
     const x = rand.between(cx - 175, cx + 270);
     const top = bank(x);
     const y = lerp(top, shore + 1, rand());
     const d = smooth(cx - 175, cx - 120, x) * smooth(cx + 270, cx + 190, x);
-    const c: Tone = [stir(ink("#3C4D3A"), ink("#A39A5C"), clamp(fbm(x / 14, y / 5) * 1.6 - 0.5)), stir(ink("#061015"), ink("#1D3A3F"), clamp(fbm(x / 14, y / 5) * 1.6 - 0.5))];
+    const c: Tone = [stir(ink("#2F5557"), ink("#C2D2CE"), clamp(fbm(x / 14, y / 5) * 1.6 - 0.5)), stir(ink("#061015"), ink("#1D3A3F"), clamp(fbm(x / 14, y / 5) * 1.6 - 0.5))];
     p.dab(x, y, rand.between(5, 13), rand.between(1.6, 3.4), rand.normal() * 0.16, glow(hand(p, c, 0.1), x, y, 0.5), { alpha: d, brush: "body" });
   }
 
-  // The side of the house, going back to the right, out of the light.
-  const side: Quad = [at(46, -31), at(128, -27), at(128, base - 4), at(46, base)];
-  plane(p, side, 19, 15, (u, v) => hand(p, mixed(lit(RED, 0.62, 0.7), haze(cx + 90, cy), 0.12 + u * 0.12 + v * 0.02), 0.08), { over: 1.25, dry: 0.15 });
-  for (let r = 1; r < 19; r++) p.stroke(on(side, 0, r / 19), on(side, 1, r / 19), 0.42, lit(RED, 0.3), { brush: "line", alpha: 0.6 });
-  // A door in it, and one small dark pane.
-  plane(p, [at(66, -12), at(82, -11.4), at(82, base - 2.6), at(66, base - 1)], 6, 12, () => hand(p, [ink("#39534F"), ink("#0A171C")], 0.1), { upright: true });
-  plane(p, [at(98, -14), at(113, -13), at(113, 4), at(98, 4.4)], 5, 8, (u, v) => hand(p, [stir(ink("#40545A"), ink("#C9CDB8"), clamp(0.9 - u - v * 0.6)), stir(ink("#0A1A22"), ink("#3F6A74"), clamp(0.8 - u - v * 0.6))], 0.08));
-  for (const [a, b] of [[at(98, -14), at(113, -13)], [at(98, 4.4), at(113, 4)], [at(98, -14), at(98, 4.4)], [at(113, -13), at(113, 4)], [at(105.4, -13.4), at(105.4, 4.2)], [at(98, -5), at(113, -4.6)]] as const) p.stroke(a, b, 1.3, lit(WHITE, 0.62), { from: 1, to: 1 });
+  // The lean-to at the far end, of grey boards nobody painted, its door off the latch.
+  const shed: Quad = [at(124, -8), at(163, 4), at(163, base - 4), at(124, base - 3)];
+  plane(p, shed, 11, 17, (u, v) => hand(p, lit(mixed(GREY, STONE, clamp(fbm(u * 9, v * 3) * 1.4 - 0.3)), lerp(0.78, 0.5, v) * lerp(1, 0.8, u)), 0.13), { upright: true, over: 1.1, dry: 0.4 });
+  for (let i = 1; i < 11; i++) p.stroke(on(shed, i / 11 + rand.normal() * 0.006, 0), on(shed, i / 11 + rand.normal() * 0.012, 1), 0.5, lit(GREY, 0.22), { brush: "line", alpha: 0.8 });
+  plane(p, [at(140, 6), at(153, 9), at(153, base - 4), at(140, base - 4)], 4, 14, () => lit(GREY, 0.16), { upright: true });
+  plane(p, [at(150, 7.4), at(158, 11), at(158, base - 1.4), at(150, base - 3.6)], 3, 14, () => hand(p, lit(GREY, 0.72), 0.12), { upright: true });
+  const tin: Quad = [at(121, -17), at(163, -5), at(169, 6), at(121, -6)];
+  plane(p, tin, 5, 18, (u, v) => hand(p, mixed(mixed(SLATE, [ink("#8E5B4C"), ink("#1A2226")], clamp(fbm(u * 6, v * 3) * 2 - 0.8)), FROST, (1 - v) * 0.5), 0.1), { over: 1.2 });
 
-  // The roof on that side, slates in courses, its light along the top.
-  const roof: Quad = [at(-2, -88), at(88, -83), at(136, -24), at(50, -27.5)];
-  for (let r = 0; r < 12; r++) for (let k = 0; k < 6; k++) p.cell(on(roof, k / 6, r / 12), on(roof, (k + 1) / 6, r / 12), on(roof, (k + 1) / 6, (r + 1) / 12), lit(SLATE, 0.62));
-  for (let r = 0; r < 17; r++) {
-    // Each course throws a thin shade on the one below.
-    p.stroke(on(roof, 0, (r + 1) / 17), on(roof, 1, (r + 1) / 17), 0.8, lit(SLATE, 0.3), { alpha: 0.8, from: 1, to: 1, dry: 0.3 });
-    for (let u = 0.012 + (r % 2) * 0.014; u < 0.99; u += rand.between(0.026, 0.034)) {
-      const v = (r + 0.46 + rand.normal() * 0.06) / 17;
-      const [x, y] = on(roof, u, v);
-      const n = fbm(x / 10, y / 7);
-      const c = mixed(SLATE, [ink("#A7A08A"), ink("#45707A")], clamp(n * 1.5 - 0.55) * (1 - v * 0.6));
-      const moss: Tone = [ink("#78804C"), ink("#16302C")];
-      p.dab(x, y, 4, 2.5, lerp(0.86, 0.9, v) + rand.normal() * 0.04, hand(p, mixed(c, moss, smooth(0.56, 0.72, fbm(x / 22 + 9, y / 16)) * 0.8), 0.07), { from: 0.95, to: 0.9, dry: 0.08 });
+  // The side of the house, going back to the right, out of the light: its boards are not all of an age, and it has
+  // settled a little towards the lake.
+  const side: Quad = [at(46, -30), at(128, -25), at(127, base - 4), at(46, base)];
+  const settle = (u: number) => 1.3 * Math.sin(u * 3.1);
+  const along = (u: number, v: number): Pt => { const [x, y] = on(side, u, v); return [x, y + settle(u) * (1 - v)]; };
+  plane(p, side, 10, 24, () => lit(RED, 0.5, 0.62), {});
+  for (let r = 0; r < 18; r++) {
+    for (let u = -rand() * 0.2; u < 1; ) {
+      const long = rand.between(0.16, 0.5);
+      const [u0, u1] = [clamp(u), clamp(u + long)];
+      const v = (r + 0.5) / 18;
+      const age = rand();
+      const worn = clamp(fbm(u * 5 + 2, v * 6) * 1.9 - 0.62 + v * 0.22);
+      const c = lit(mixed(mixed(RED, RED_LIT, age * 0.5), GREY, worn * 0.8), lerp(0.94, 0.66, v) * lerp(0.98, 0.74, u) * rand.between(0.86, 1.08));
+      if (u1 > u0) p.stroke(along(u0, v + rand.normal() * 0.004), along(u1, v + rand.normal() * 0.006), 4.1, hand(p, mixed(c, haze(cx + 90, cy), 0.05 + u * 0.08), 0.07), { from: 1, to: 1, dry: 0.12, streak: 0.8, joined: 3 });
+      if (u1 < 1 && u1 > 0) p.stroke(along(u1, r / 18), along(u1, (r + 1) / 18), 0.4, lit(RED, 0.2), { brush: "line", alpha: 0.7 });
+      u += long;
+    }
+    p.stroke(along(0, (r + 1) / 18), along(1, (r + 1) / 18), 0.55, lit(RED, 0.2), { brush: "line", alpha: 0.75, from: 1, to: 0.7 });
+  }
+  for (let i = 0; i < 150; i++) {
+    const [u, v] = [rand(), rand()];
+    p.stroke(along(u, v), along(clamp(u + rand.between(0.03, 0.14)), v), rand.between(0.2, 0.7), lit(rand.chance(0.5) ? GREY : RED, rand.chance(0.5) ? 0.95 : 0.36), { brush: "dry", alpha: 0.6, dry: 0.6 });
+  }
+  // Damp, from the ground up, and moss where it stays.
+  for (let i = 0; i < 120; i++) {
+    const [u, v] = [rand(), 1 - rand() ** 2 * 0.24];
+    p.dab(...along(u, v), rand.between(2, 7), rand.between(0.8, 2.2), rand.normal() * 0.2, hand(p, rand.chance(0.4) ? [ink("#5F7D62"), ink("#12241F")] : lit(RED, 0.36), 0.1), { alpha: 0.6, brush: "dry" });
+  }
+  // The eaves' shade along the top of it.
+  for (let i = 0; i < 14; i++) p.stroke(along(i / 14, 0.03), along((i + 1.2) / 14, 0.035), 4.4, lit(RED, 0.2), { alpha: 0.5 });
+  // Its door, blue-green once, a little out of true, with a stone step worn in the middle.
+  const door: Quad = [at(65, -11), at(81.4, -10), at(80.8, base - 2.4), at(65.4, base - 1.4)];
+  for (const [a_, b_] of [[at(64.3, -12), at(64.6, base - 1.4)], [at(82, -10.8), at(81.6, base - 2.2)], [at(63.2, -12), at(83, -10.8)]] as const) p.stroke(a_, b_, 2.3, lit(WHITE, 0.62), { from: 1, to: 1, dry: 0.12, streak: 0.8 });
+  plane(p, door, 6, 14, (u, v) => hand(p, lit(mixed([ink("#2F5C62"), ink("#0A171C")], GREY, clamp(fbm(u * 5, v * 7) * 1.7 - 0.55 + v * v * 0.3) * 0.7), 1), 0.09), { upright: true, dry: 0.4, streak: 0.8 });
+  for (let i = 1; i < 6; i++) p.stroke(on(door, i / 6, 0), on(door, i / 6, 1), 0.36, lit(GREY, 0.18), { brush: "line", alpha: 0.8 });
+  for (const v of [0.12, 0.84]) p.stroke(on(door, 0.03, v), on(door, 0.62, v), 0.9, [ink("#2A2F36"), ink("#05090C")], { from: 1, to: 0.3 });
+  p.dab(...on(door, 0.86, 0.52), 1.6, 1.6, 0, [ink("#C6A468"), ink("#4C6266")], { brush: "disc" });
+  for (const [y, w, x0] of [[base - 0.4, 23, 62], [base + 3.2, 29, 59]] as const) {
+    for (let i = 0; i < 7; i++) p.stroke(at(x0 + rand.between(-0.6, 0.6), y - 1 + i * 0.4), at(x0 + w + rand.between(-0.6, 0.6), y - 1.3 + i * 0.4), 1.5, hand(p, lit(STONE, 1.1 - i * 0.11), 0.09), { from: 0.9, to: 0.9, dry: 0.3 });
+    p.stroke(at(x0 + 0.6, y - 1.7), at(x0 + w - 0.6, y - 2), 0.9, lit(FROST, 0.92, 0.8), { dry: 0.6, brush: "dry", from: 0.8, to: 0.8 });
+  }
+  // A pair of small yellow boots on it, one fallen over.
+  const boot = (x: number, y: number, a: number): void => {
+    const [c, n] = [Math.cos(a), Math.sin(a)];
+    const q = (u: number, v: number): Pt => at(x + u * c - v * n, y + u * n + v * c);
+    const rubber = (l: number): Tone => [stir(ink("#8E5C14"), ink("#FFD257"), l), stir(ink("#171A14"), ink("#6E8472"), l)];
+    p.line([q(0, -7), q(0.1, -3.4), q(-0.1, -0.9)], 2.9, rubber(0.55), { from: 1, to: 1, dry: 0 });
+    p.line([q(0.4, -1.2), q(-1.6, -0.9), q(-3.5, -0.6)], 2, rubber(0.5), { from: 1, to: 0.8, dry: 0 });
+    p.stroke(q(-0.9, -6.6), q(-0.9, -1.6), 0.6, rubber(1), { from: 0.6, to: 0.4, dry: 0.2 });
+    p.stroke(q(-1.4, -7.1), q(1.5, -7.1), 0.7, rubber(0.05), { from: 1, to: 1, dry: 0 });
+    p.stroke(q(-4.3, 0.4), q(1.5, 0.3), 0.7, [ink("#4A3A28"), ink("#06090B")], { from: 1, to: 1, dry: 0 });
+  };
+  boot(70, base - 2, 0);
+  boot(77.6, base - 2.6, 1.42);
+  // One small dark pane, its lace drawn, and the wood stacked beneath it for the winter.
+  const pane: Quad = [at(97, -14), at(113, -12.6), at(113, 4.4), at(97, 4.6)];
+  plane(p, pane, 6, 9, (u, v) => hand(p, [stir(ink("#2F4658"), ink("#C6CFE2"), clamp(0.9 - u - v * 0.6)), stir(ink("#0A1A22"), ink("#3F6A74"), clamp(0.8 - u - v * 0.6))], 0.06));
+  for (let i = 0; i < 18; i++) p.stroke(on(pane, i / 17, 0.02), on(pane, i / 17 + 0.01, 0.34 + 0.07 * Math.sin(i * 1.9)), 0.8, lit(WHITE, 0.66, 0.5), { alpha: 0.75, from: 0.9, to: 0.6 });
+  for (const [a_, b_] of [[at(97, -14), at(113, -12.6)], [at(97, 4.6), at(113, 4.4)], [at(97, -14), at(97, 4.6)], [at(113, -12.6), at(113, 4.4)], [at(105, -13.3), at(105, 4.5)], [at(97, -4.7), at(113, -4)]] as const) p.stroke(a_, b_, 1.4, hand(p, lit(WHITE, 0.72), 0.06), { from: 1, to: 1, dry: 0.2 });
+  p.stroke(at(95.4, 6), at(114.6, 5.8), 1.3, lit(FROST, 0.85, 0.8), { from: 1, to: 1, dry: 0.3 });
+  for (let r = 0; r < 6; r++) {
+    for (let i = 0; i < 11 - (r % 2); i++) {
+      const [x, y] = [88.6 + i * 3.7 + (r % 2) * 1.8 + rand.normal() * 0.3, base - 5.6 - r * 3.05 + rand.normal() * 0.25 - i * 0.05];
+      const k = rand();
+      p.dab(cx + x, cy + y, 3.9, 3.7, rand() * 3, hand(p, lit(mixed([ink("#C9A27C"), ink("#233238")], [ink("#8A6A58"), ink("#141F25")], k), rand.between(0.72, 1.05)), 0.08), { brush: "disc", streak: 0.6 });
+      p.dab(cx + x + 0.3, cy + y + 0.2, 1.7, 1.5, 0, lit([ink("#9A6E4C"), ink("#172226")], 0.8), { brush: "disc", alpha: 0.6 });
     }
   }
-  p.stroke(on(roof, 1.004, -0.02), on(roof, 1.004, 1.02), 2.2, lit(WHITE, 0.6), { from: 1, to: 1, dry: 0.1 });
-  p.stroke(on(roof, 0, 1.01), on(roof, 1.01, 1.01), 1.6, lit(SLATE, 0.32), { from: 1, to: 1, dry: 0.1 });
-  p.stroke(at(-3, -88.6), at(89, -83.6), 2.4, [ink("#E9C791"), ink("#7FA7AB")], { dry: 0.2 });
+  for (let i = 0; i < 26; i++) p.stroke(at(87 + rand() * 42, base - 23.6 + rand.normal() * 0.5), at(90 + rand() * 40, base - 23.8), 0.7, lit(FROST, 0.95, 0.8), { alpha: 0.5, brush: "dry" });
+  // A creeper that has got as far as the eaves, its leaves in fives, the last ones at the ends let go already.
+  for (const [x0, lean_, high] of [[119, -0.36, 60], [116, -0.7, 44], [125, 0.02, 66], [121, -0.16, 52], [113, -0.95, 30]] as const) {
+    const pts = Array.from({ length: 10 }, (_, i): Pt => at(x0 + lean_ * i * 4 + Math.sin(i * 1.3 + x0) * 2, base - 3 - (high * i) / 9));
+    p.line(pts, (t) => 1 * (1 - t * 0.75), lit(GREY, 0.3), { brush: "line" });
+    for (let i = 0; i < 74; i++) {
+      const t = rand() ** 0.8;
+      const [a_, b_] = [pts[Math.floor(t * 9)], pts[Math.min(9, Math.floor(t * 9) + 1)]];
+      const [x, y] = [lerp(a_[0], b_[0], (t * 9) % 1) + rand.normal() * lerp(4.4, 2, t), lerp(a_[1], b_[1], (t * 9) % 1) + rand.normal() * 2.6];
+      const l = clamp(0.36 + rand.normal() * 0.3 + (fbm(x / 9, y / 9) - 0.5) * 1.3);
+      const c: Tone = [stir(stir(ink("#4A2030"), ink("#A93A34"), smooth(0, 0.6, l)), ink("#EE8A5C"), smooth(0.6, 1, l)), stir(ink("#0A1115"), ink("#3E5054"), l)];
+      for (let k = 0; k < 4; k++) p.dab(x + rand.normal() * 0.8, y + 0.8 + rand.normal() * 0.6, rand.between(1.8, 3.4), rand.between(0.9, 1.6), 0.5 + k * 0.72 + rand.normal() * 0.2, hand(p, c, 0.1), { brush: "leaf", sway: [0, 0.12] });
+    }
+  }
 
-  // The chimney, and its smoke going up and leaning with the air.
-  const stack: Quad = [at(38, -106), at(50, -105.4), at(50, -78), at(38, -84)];
-  plane(p, stack, 8, 5, (u, v) => hand(p, mixed(STONE, [ink("#F0CB97"), ink("#7FA3A6")], clamp(0.95 - u * 1.8 + v * 0.1)), 0.12), { over: 1.3 });
-  p.stroke(at(36.6, -106.6), at(51.6, -106), 2.6, mixed(STONE, [ink("#F0CB97"), ink("#7FA3A6")], 0.4));
+  // The roof on that side: its ridge has sunk in the middle, and its slates lie as they were last mended.
+  const flat: Quad = [at(-2, -88), at(88, -83), at(136, -23), at(50, -27.5)];
+  const roof = (u: number, v: number): Pt => { const [x, y] = on(flat, u, v); return [x, y + 3.6 * Math.sin(clamp(u) * 3.1416) * (1 - v * 0.62) + 0.7 * Math.sin(u * 11) * v]; };
+  for (let r = 0; r < 12; r++) for (let k = 0; k < 10; k++) p.cell(roof(k / 10, r / 12), roof((k + 1) / 10, r / 12), roof((k + 1) / 10, (r + 1) / 12), lit(SLATE, 0.55));
+  for (let r = 0; r < 17; r++) {
+    // Each course throws a thin shade on the one below.
+    for (let k = 0; k < 6; k++) p.stroke(roof(k / 6, (r + 1) / 17), roof((k + 1.05) / 6, (r + 1) / 17), 0.8, lit(SLATE, 0.28), { alpha: 0.8, from: 1, to: 1, dry: 0.3 });
+    for (let u = 0.012 + (r % 2) * 0.014; u < 0.99; u += rand.between(0.024, 0.036)) {
+      const slipped = rand.chance(0.035);
+      const v = (r + 0.46 + rand.normal() * 0.07 + (slipped ? 0.35 : 0)) / 17;
+      if (rand.chance(0.012)) continue;
+      const [x, y] = roof(u, v);
+      const n = fbm(x / 10, y / 7);
+      const c = mixed(SLATE, [ink("#96A4B8"), ink("#45707A")], clamp(n * 1.5 - 0.55) * (1 - v * 0.6));
+      const moss: Tone = [ink("#66817A"), ink("#16302C")];
+      p.dab(x, y, 4, 2.5, lerp(0.86, 0.9, v) + rand.normal() * (slipped ? 0.2 : 0.05), hand(p, mixed(c, moss, smooth(0.54, 0.68, fbm(x / 13 + 9, y / 9)) * 0.62), 0.08), { from: 0.95, to: 0.9, dry: 0.08 });
+      // Frost, thickest near the ridge, where the smoke's warmth does not come.
+      if (rand.chance(0.5 * (1 - v) * smooth(0.12, 0.4, Math.abs(u - 0.47)))) p.dab(x - 0.5, y - 0.8, 3.4, 1, lerp(0.86, 0.9, v), lit(FROST, 0.95, 0.75), { brush: "dry", alpha: 0.75 });
+    }
+  }
+  const edge = (u: number, v0: number, v1: number, w: number, tone: Tone): void => { for (let k = 0; k < 4; k++) p.stroke(roof(u, lerp(v0, v1, k / 4)), roof(u, lerp(v0, v1, (k + 1.05) / 4)), w, tone, { from: 1, to: 1, dry: 0.1, joined: 3 }); };
+  edge(1.004, -0.02, 1.02, 2.2, lit(WHITE, 0.62));
+  p.line(Array.from({ length: 9 }, (_, i) => roof(i / 8, 1.012)), 1.7, lit(SLATE, 0.3), { dry: 0.1 });
+  p.line(Array.from({ length: 11 }, (_, i): Pt => { const [x, y] = roof(i / 10, 0); return [x, y - 0.6]; }), 2.3, LAMPLIT, { dry: 0.25 });
+
+  // The chimney, which leans, and its smoke going up and leaning with the air.
+  const stack: Quad = [at(39.4, -104), at(51.2, -102.4), at(50.4, -76), at(38, -80)];
+  plane(p, stack, 9, 4.6, (u, v) => hand(p, mixed(STONE, LAMPLIT, clamp(0.95 - u * 1.8 + v * 0.1)), 0.16), { over: 1.15, rough: 1.4 });
+  p.stroke(at(37.6, -104.8), at(53, -102.8), 3, mixed(STONE, LAMPLIT, 0.4), { from: 1, to: 1 });
+  p.stroke(at(37.4, -106), at(52.8, -104), 0.9, lit(FROST, 0.9, 0.8), { from: 1, to: 1, dry: 0.4 });
   for (let i = 0; i < 46; i++) {
     const t = i / 46;
-    const x = 44 + 58 * t ** 1.3 + Math.sin(t * 7) * 5 * t + rand.normal() * (1.5 + 10 * t);
-    const y = -109 - 150 * t ** 0.86;
+    const x = 45 + 58 * t ** 1.3 + Math.sin(t * 7) * 5 * t + rand.normal() * (1.5 + 10 * t);
+    const y = -107 - 150 * t ** 0.86;
     const r = 7 + 44 * t;
     const c = haze(cx + x, cy + y);
-    p.dab(cx + x, cy + y, r * 1.7, r, rand.normal() * 0.5 - 0.9, [stir(c[0], ink("#FFF2DC"), 0.5), stir(c[1], ink("#9FBFC4"), 0.4)], { brush: "air", alpha: 0.34 * (1 - t) ** 0.8, alphaNight: 0.2 * (1 - t) ** 0.8, streak: 0.8, sway: [3 * t, 1] });
+    p.dab(cx + x, cy + y, r * 1.7, r, rand.normal() * 0.5 - 0.9, [stir(c[0], ink("#FFF2EC"), 0.6), stir(c[1], ink("#9FBFC4"), 0.4)], { brush: "air", alpha: 0.34 * (1 - t) ** 0.8, alphaNight: 0.2 * (1 - t) ** 0.8, streak: 0.8, sway: [3 * t, 1] });
+  }
+  // And on the peak of the gable a weathervane, cut out of tin by someone who had seen a whale, or wished to.
+  {
+    const iron = (l: number): Tone => [stir(ink("#232C38"), ink("#E9B48C"), l), stir(ink("#04090D"), ink("#8FB3B8"), l)];
+    p.stroke(at(-2, -86), at(-1.4, -115), 1.1, iron(0.1), { from: 1, to: 0.8, dry: 0, depth: 1.012 });
+    const q = (x: number, y: number): Pt => at(-1.4 + x * 1.15, -112.4 + y * 1.15);
+    const vane = { depth: 1.012, dry: 0, from: 0.6, to: 0.12 } as const;
+    p.line([q(-14, 0.6), q(-9, -2.6), q(-1, -3), q(7, -1.2), q(13, -2.4), q(16.4, -5)], (t) => 8.6 * (Math.min(1, 0.62 + t * 3) * (1 - t) ** 0.9 + 0.09), iron(0.14), vane);
+    p.stroke(q(15.4, -4), q(20.6, -4.4), 2.6, iron(0.1), { ...vane, brush: "leaf" });
+    p.stroke(q(15.8, -4), q(15.6, -9.6), 2.6, iron(0.1), { ...vane, brush: "leaf" });
+    p.stroke(q(-6, 0), q(-2.6, 3.4), 2, iron(0.08), { ...vane, brush: "leaf" });
+    p.line([q(-13.4, -1.6), q(-8, -5), q(-1, -5.8), q(6, -4)], 0.6, iron(0.95), { ...vane, to: 0.3 });
+    p.dab(...q(-10.4, -1), 0.9, 0.9, 0, iron(1), { ...vane, brush: "disc" });
   }
 
   // The gable, facing the lake: boards laid flat, each its own red, with a shadow under each.
@@ -97,6 +205,9 @@ export function cottage(p: Painter, haze: Air, shore: number): void {
     return y < -30 ? [lerp(-2, -50, t), lerp(-2, 46, t)] : [-50, 46];
   };
   const board = 3.1;
+  // Every board has moved a little since it was nailed, and three have been replaced.
+  const slip = (y: number) => 0.5 * Math.sin(y * 7.7) + 0.34 * Math.sin(y * 3.1);
+  const patch = new Set([5, 17, 31]);
   const light = (x: number, y: number): Tone => {
     const l = clamp(fbm((cx + x) / 24, (cy + y) / 40) * 1.2 - 0.35 + smooth(20, -50, x) * 0.32);
     // The eaves shade the wall beneath them.
@@ -112,16 +223,17 @@ export function cottage(p: Painter, haze: Air, shore: number): void {
       for (let x = a - rand() * 6; x < b; x += rand.between(9, 22)) {
         const [x0, x1] = [Math.max(a, x), Math.min(b, x + rand.between(16, 34))];
         if (x1 - x0 < 1) continue;
-        const yy = y + board * rand.between(0.36, 0.62);
+        const yy = y + board * rand.between(0.36, 0.62) + slip(y) * (x / 60);
         const mid = (x0 + x1) / 2;
-        p.stroke(at(x0, yy), at(x1, yy + rand.normal() * 0.12), board * (pass ? 0.62 : 1.24), glow(hand(p, light(mid, yy), pass ? 0.05 : 0.07), cx + mid, cy + yy, 0.42), { from: 1, to: 0.8, dry: pass ? 0.6 : 0.1, brush: pass ? "dry" : "body", alpha: pass ? 0.6 : 1 });
+        p.stroke(at(x0, yy), at(x1, yy + rand.normal() * 0.12), board * (pass ? 0.62 : 1.24), glow(hand(p, mixed(light(mid, yy), patch.has(Math.round((y + 87) / board)) ? RED_LIT : GREY, patch.has(Math.round((y + 87) / board)) ? 0.7 : clamp(fbm(mid / 17 + 4, yy / 9) * 2.1 - 0.95 + smooth(14, base, yy) * 0.34) * 0.72), pass ? 0.05 : 0.08), cx + mid, cy + yy, 0.42), { from: 1, to: 0.8, dry: pass ? 0.6 : 0.1, brush: pass ? "dry" : "body", alpha: pass ? 0.6 : 1 });
       }
     }
   }
   for (let y = -86; y < base; y += board) {
     const [a, b] = gable(y);
-    p.stroke(at(a, y + board), at(b, y + board), 0.42, lit(RED, 0.26, 0.4), { brush: "line", alpha: 0.75, from: 1, to: 1 });
-    p.stroke(at(a, y + board + 0.4), at(b, y + board + 0.4), 0.26, glow(lit(RED_LIT, 1.05, 1.3), cx, cy + y, 0.05), { brush: "line", alpha: 0.3, from: 1, to: 1 });
+    const [ya, yb] = [y + board + slip(y) * (a / 60), y + board + slip(y) * (b / 60)];
+    p.stroke(at(a, ya), at(b, yb), rand.between(0.34, 0.6), lit(RED, 0.24, 0.4), { brush: "line", alpha: 0.8, from: 1, to: 1 });
+    p.stroke(at(a, ya + 0.4), at(b, yb + 0.4), 0.26, glow(lit(RED_LIT, 1.05, 1.3), cx, cy + y, 0.05), { brush: "line", alpha: 0.3, from: 1, to: 1 });
   }
   // The grain of the wood, and where the red has worn thin.
   for (let i = 0; i < 1500; i++) {
@@ -175,13 +287,26 @@ export function cottage(p: Painter, haze: Air, shore: number): void {
   const rise = (x: number) => 6.5 * smooth(-470, -120, x) * smooth(560, 170, x) + 0.5 * Math.sin(x / 7) + 0.3 * Math.sin(x / 2.9);
   for (let x = -480; x < 580; x += 5) {
     const y = shore - cy + 1.4;
-    p.stroke(at(x, y - rise(x) / 2 + 2), at(x + 5.4, y - rise(x + 5) / 2 + 2), rise(x) + 5, glow([ink("#465339"), ink("#0A181C")], cx + x, cy + base + 4, 0.5), { brush: "flat", depth: 1.002 });
+    p.stroke(at(x, y - rise(x) / 2 + 2), at(x + 5.4, y - rise(x + 5) / 2 + 2), rise(x) + 5, glow([ink("#3A6062"), ink("#0A181C")], cx + x, cy + base + 4, 0.5), { brush: "flat", depth: 1.002 });
   }
   for (let i = 0; i < 1900; i++) {
     const x = rand.between(-470, 560);
     const y = shore - cy + 1.4 - (rise(x) + 1) * rand() ** 0.8;
     const k = clamp(fbm(x / 11, y / 3) * 1.7 - 0.5);
-    p.dab(cx + x, cy + y, rand.between(3, 9), rand.between(0.9, 2), rand.normal() * 0.2, glow(hand(p, [stir(ink("#39482F"), ink("#A1975A"), k), stir(ink("#071216"), ink("#21403F"), k)], 0.1), cx + x, cy + y, 0.6), { depth: 1.002 });
+    p.dab(cx + x, cy + y, rand.between(3, 9), rand.between(0.9, 2), rand.normal() * 0.2, glow(hand(p, [stir(ink("#2C5150"), ink("#C6D6D2"), k), stir(ink("#071216"), ink("#21403F"), k)], 0.1), cx + x, cy + y, 0.6), { depth: 1.002 });
+  }
+
+  // A bucket turned over, and a rod leant in the corner by the trim, still baited.
+  {
+    const tin_: (l: number) => Tone = (l) => [stir(ink("#3C4B5C"), ink("#D9E1EA"), l), stir(ink("#0A151B"), ink("#5C7F88"), l)];
+    p.depth = 0.998;
+    for (let i = 0; i < 9; i++) { const u = i / 8; p.stroke(at(-41.4 + u * 7.4, base - 6.8), at(-42.6 + u * 9.8, base + 1.6), 1.6, glow(tin_(0.2 + 0.7 * Math.sin(u * 2.6)), cx - 38, cy + base, 0.7), { from: 1, to: 1, dry: 0.1 }); }
+    p.line([at(-41.6, -7 + base), at(-37.8, -7.8 + base), at(-33.8, -7 + base)], 1.5, tin_(0.9), { dry: 0.2 });
+    p.line([at(-42.8, 1.6 + base), at(-37.8, 2.4 + base), at(-32.6, 1.6 + base)], 0.9, tin_(0.05), { dry: 0 });
+    p.line([at(-55, base + 2), at(-49.4, 2), at(-43.6, -38)], (t) => 0.8 - 0.5 * t, glow([ink("#9C7B5E"), ink("#26363C")], cx - 49, cy, 0.5), { brush: "line" });
+    p.line([at(-43.6, -38), at(-42.4, -20), at(-46.6, -8)], 0.2, tin_(0.8), { brush: "line", alpha: 0.7, sway: [0, 0.3] });
+    p.dab(cx - 46.6, cy - 6.8, 1.6, 1.6, 0, [ink("#C8452F"), ink("#33201D")], { brush: "disc", sway: [0.3, 0.3] });
+    p.depth = 1.005;
   }
 
   // What the window looks into; then its frame over the edge of that.
@@ -195,9 +320,9 @@ export function cottage(p: Painter, haze: Air, shore: number): void {
   const tips = branch(p, cx - 122, cy + base + 2, -1.62, 38, 5, 4, bark, { sway: [0.1, 0.6] });
   for (const [x, y] of tips) {
     leaves(p, {
-      at: [x, y], size: [17, 12], count: 52, leaf: 4.4, clumps: 4, from: [-0.85, -0.45],
-      tone: (l, lx, ly) => glow([
-        stir(stir(ink("#80502C"), ink("#CB8434"), smooth(0.1, 0.5, l)), ink("#FBD07A"), smooth(0.5, 0.95, l)),
+      at: [x, y], size: [17, 12], count: 54, leaf: 4.8, clumps: 4, from: [-0.85, -0.45], maples: 0.35, through: 0.24,
+      tone: (l, lx, ly, shone) => glow([
+        shone ? times(stir(ink("#F08A34"), ink("#FFCB62"), l), 1.18) : stir(stir(ink("#6B3B34"), ink("#C4742F"), smooth(0.1, 0.5, l)), ink("#F9C671"), smooth(0.5, 0.95, l)),
         stir(stir(ink("#0B1518"), ink("#22383A"), smooth(0.1, 0.55, l)), ink("#7C9C93"), smooth(0.58, 1, l)),
       ], lx, ly, 0.7),
       touch: { sway: [0.5, 0.95] },
@@ -213,7 +338,7 @@ export function cottage(p: Painter, haze: Air, shore: number): void {
   for (let i = 0; i < 900; i++) {
     const x = cx + 20 + rand.normal() * 190;
     const h = rand.between(4, 13);
-    const g = glow(hand(p, rand.chance(0.3) ? [ink("#C2AC68"), ink("#33555A")] : [ink("#46593C"), ink("#0A181C")], 0.14), x, bank(x), 0.4);
+    const g = glow(hand(p, rand.chance(0.2) ? [ink("#BFD0D4"), ink("#42646A")] : rand.chance(0.3) ? [ink("#C9A06A"), ink("#33555A")] : [ink("#3F6C66"), ink("#0A181C")], 0.14), x, bank(x), 0.4);
     blade(p, x, shore + 0.6 - rise(x - cx) * rand() * 0.8, h * (0.5 + 0.08 * rise(x - cx)), rand.between(-0.5, 0.6), rand.between(0.45, 0.9), g, { sway: [0, h * 0.05] }, 0.6);
   }
   mist(p, [cx - 190, shore - 7], [cx + 260, shore + 3], 26, [120, 13], haze, 0.24, 0.16, { depth: 0.96 });
@@ -280,7 +405,7 @@ function window_(p: Painter, glow: (c: Tone, x: number, y: number, k?: number) =
   }
   // The box, and what grows in it.
   const box: Quad = [at(-hw - 2.6, hh + 2.6), at(hw + 2.6, hh + 2.6), at(hw + 1.6, hh + 8.6), at(-hw - 1.6, hh + 8.6)];
-  plane(p, box, 5, 9, (u, v) => glow(hand(p, [stir(ink("#4F6A62"), ink("#8FA08B"), 0.6 - v * 0.7), stir(ink("#0A1A1E"), ink("#2F5257"), 0.55 - v * 0.6)], 0.08), cx - hw + u * hw * 2, cy + hh + 4, 0.35), { over: 1.3 });
+  plane(p, box, 5, 9, (u, v) => glow(hand(p, [stir(ink("#3F646C"), ink("#9FB4B4"), 0.6 - v * 0.7), stir(ink("#0A1A1E"), ink("#2F5257"), 0.55 - v * 0.6)], 0.08), cx - hw + u * hw * 2, cy + hh + 4, 0.35), { over: 1.3 });
   bar(at(-hw - 4.4, hh + 1.4), at(hw + 4.4, hh + 1.4), 2.2, 1.06, 0.95);
   const leaf = (k: number): Tone => [stir(ink("#2F4B34"), ink("#9FB468"), k), stir(ink("#07130F"), ink("#46655A"), k)];
   for (let i = 0; i < 16; i++) {

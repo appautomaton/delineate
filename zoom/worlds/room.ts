@@ -41,10 +41,10 @@ export const ROOM: World = {
     half: tea.half,
     square: 2,
     liquid: 1,
-    soft: 0.13,
+    soft: [0.13, 0.02],
     clear: [40, 17, 40, 17],
-    light: [[1.05, 0.86, 0.6], [1.5, 1.3, 1.05]],
-    veil: [[0.62, 0.27, 0.07, 0.45], [0.2, 0.075, 0.018, 0.45]],
+    light: [[0.98, 0.62, 0.34], [1.5, 1.3, 1.05]],
+    veil: [[0.36, 0.085, 0.01, 0.56], [0.2, 0.075, 0.018, 0.45]],
   },
 };
 
@@ -88,13 +88,20 @@ const NIGHT: Lighting = {
   fill: { above: [0.022, 0.026, 0.034], below: [0.04, 0.022, 0.01], front: [0.01, 0.019, 0.027] },
 };
 
+// The cloth shows every shadow, so its sun is looked at longest. The cat has the light the cloth throws back.
+const ON_CLOTH: Lighting = { ...DAY, lamps: [{ ...DAY.lamps[0], looks: 30, size: 0.03 }, DAY.lamps[1]] };
+const BY_CLOTH: Lighting = {
+  lamps: [...DAY.lamps, { colour: [0.2, 0.158, 0.1], at: [8, 88, 40], size: 14, looks: 3, wrap: 0.7 }],
+  fill: { above: [0.4, 0.44, 0.52], below: [0.34, 0.27, 0.19], front: [0.2, 0.23, 0.27] },
+};
+
 export function paintRoom(): Painting {
   const p = new Painter(29);
   const { rand } = p;
-  const shaded = (skin: (u: number, v: number, q: V3) => Skin, bump?: (u: number, v: number, q: V3, n: V3) => V3): Shade => (q, n, u, v) => {
+  const shaded = (skin: (u: number, v: number, q: V3) => Skin, bump?: (u: number, v: number, q: V3, n: V3) => V3, day = DAY): Shade => (q, n, u, v) => {
     const s = skin(u, v, q);
     const m = bump ? bump(u, v, q, n) : n;
-    return hand(p, [light(q, m, s, DAY, BLOCKS, EYE.at, rand), light(q, m, s, NIGHT, GLOBE, EYE.at, rand)], 0.025);
+    return hand(p, [light(q, m, s, day, BLOCKS, EYE.at, rand), light(q, m, s, NIGHT, GLOBE, EYE.at, rand)], 0.025);
   };
   const flat = (a: V3, b: V3, c: V3) => (u: number, v: number): V3 => sum(sum(a, [b[0] - a[0], b[1] - a[1], b[2] - a[2]], u), [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v);
   const quad = (a: V3, b: V3, c: V3, d: V3): Quad => [EYE.see(a), EYE.see(b), EYE.see(c), EYE.see(d)];
@@ -129,7 +136,7 @@ export function paintRoom(): Painting {
   const plaster = (_u: number, _v: number, q: V3): Skin => {
     const low = q[1] < 95.8;
     const n = fbm(q[0] / 26 + 4, q[1] / 22 + q[2] / 30, 3);
-    const c = low ? stir(ink("#66776C"), ink("#8B9A86"), n) : stir(ink("#BC9A70"), ink("#DCC49A"), n);
+    const c = low ? stir(ink("#66776C"), ink("#8B9A86"), n) : stir(ink("#A79A98"), ink("#D3C6BE"), n);
     // Corners gather shade.
     const corner = smooth(0, 60, 205 - Math.abs(q[0] - 8)) * 0.18 + 0.82;
     return { colour: c, open: corner * smooth(-40, 120, q[1]) };
@@ -282,7 +289,7 @@ export function paintRoom(): Painting {
     let open_ = 1;
     for (const [bx, bz, r] of [[CUP.x, CUP.z, 8.4], [LAMP[0], LAMP[2], 8], [-66, 90, 5], [67, 74, 17], [-46, 32, 3.6]] as const) open_ *= 1 - 0.6 * Math.exp(-(Math.max(0, Math.hypot(x - bx, z - bz) - r) ** 2) / (r * 1.6));
     return { colour: linen(x, z), open: open_, thin: 0 };
-  }, (_u, _v, [x, , z]) => unit([-(lie(x + 0.3, z) - lie(x - 0.3, z)) / 0.6, 1, -(lie(x, z + 0.3) - lie(x, z - 0.3)) / 0.6]));
+  }, (_u, _v, [x, , z]) => unit([-(lie(x + 0.3, z) - lie(x - 0.3, z)) / 0.6, 1, -(lie(x, z + 0.3) - lie(x, z - 0.3)) / 0.6]), ON_CLOTH);
   const upright: V3 = [0, 1, 0];
   // Which way the edge of a shadow runs, near a place on the cloth: the sun's, or where there is none the lamp's.
   const lies = (o: V3, lamp: V3 | null): boolean => {
@@ -291,6 +298,8 @@ export function paintRoom(): Painting {
     return (!lamp || window_(o, way) > 0) && !(lamp ? BLOCKS : GLOBE).some((b) => b(o, way, far));
   };
   const along = (q: V3, reach: number): readonly [number, number] | null => {
+    // Nothing may stand up over the table's far edge.
+    if (q[2] > TABLE.z1 - 10) return null;
     for (const lamp of [SUN, null]) {
       // Round a small circle, where does light turn to shadow? Between two such places runs the edge.
       const n = 20;
@@ -313,17 +322,17 @@ export function paintRoom(): Painting {
   const inside = (_u: number, _v: number, [x, , z]: V3) => (z < TABLE.z1 - 1.6 && x > TABLE.x0 + 1 && x < TABLE.x1 - 1 ? 1 : 0);
   // A dark for the table's own far edge, then the ground of the cloth in strips across.
   strip([TABLE.x0, TOP - 1.6, TABLE.z1], [TABLE.x1, TOP - 1.6, TABLE.z1], 3, [0, 0, 1], woodwork(ink("#3B2C20")));
-  for (let j = 0; j < 66; j++) {
-    for (let i = 0; i < 40; i++) {
-      const f = (a: number, b: number): V3 => [lerp(TABLE.x0, TABLE.x1, a / 40), TOP, lerp(TABLE.z1, TABLE.z0, b / 66)];
+  for (let j = 0; j < 90; j++) {
+    for (let i = 0; i < 72; i++) {
+      const f = (a: number, b: number): V3 => [lerp(TABLE.x0, TABLE.x1, a / 72), TOP, lerp(TABLE.z1, TABLE.z0, b / 90)];
       const [a, b, c] = [f(i, j), f(i + 1, j), f(i + 1, j + 1)];
       p.cell(EYE.see(a), EYE.see(b), EYE.see(c), cloth(f(i + 0.5, j + 0.5), upright, 0, 0), EYE.depth(b), EYE.depth(c));
     }
   }
   wrap(p, EYE, top, cloth, [
-    { wide: 19, long: 84, cover: 1.8, along, where: inside, touch: { streak: 0.2, dry: 0.25 } },
-    { wide: 9, long: 48, cover: 1.9, along, where: inside, slant: 0.12, touch: { streak: 0.28, dry: 0.3 } },
-    { wide: 4.2, long: 24, cover: 1.1, along, slant: -0.1, touch: { streak: 0.3, alpha: 0.9 }, where: (u, v, q) => inside(u, v, q) * (Math.exp(-(((q[0] - CUP.x) ** 2 + (q[2] - CUP.z) ** 2) / 1500)) + 0.35) },
+    { wide: 17, long: 74, cover: 1.6, along, where: inside, split: 0.12, touch: { streak: 0.16, dry: 0.12 } },
+    { wide: 9, long: 48, cover: 1.8, along, where: inside, slant: 0.12, split: 0.1, touch: { streak: 0.2, dry: 0.15 } },
+    { wide: 4.2, long: 24, cover: 1.1, along, slant: -0.1, split: 0.12, touch: { streak: 0.24, alpha: 0.9 }, where: (u, v, q) => inside(u, v, q) * (Math.exp(-(((q[0] - CUP.x) ** 2 + (q[2] - CUP.z) ** 2) / 1500)) + 0.35) },
     { wide: 2, long: 10, cover: 2.2, along, touch: { streak: 0.25 }, where: (_u, _v, q) => { const d = Math.hypot(q[0] - CUP.x, q[2] - CUP.z); return d > 7.6 && d < 17 ? 1 - (d - 7.6) / 12 : 0; } },
   ], { ground: 0 });
   // Its two blue stripes, and its hem.
@@ -416,11 +425,11 @@ export function paintRoom(): Painting {
     // Each spray takes the sun through its leaves from behind, or the lamp from the right.
     for (const [x, y] of tips) {
       leaves(p, {
-        at: [x, y], size: [34, 25], count: 17, leaf: 19, clumps: 3, from: [-0.5, -0.8], hang: 0.6,
-        tone: (l, lx) => {
+        at: [x, y], size: [34, 25], count: 13, leaf: 25, clumps: 3, from: [-0.5, -0.8], hang: 0.6, maples: 0.75, through: 0.34,
+        tone: (l, lx, _ly, shone) => {
           const warm = smooth(80, 420, lx);
           return [
-            stir(stir(ink("#7C3A22"), ink("#D07A30"), smooth(0.1, 0.55, l)), [1.35, 0.86, 0.32], smooth(0.5, 1, l) * 0.85),
+            shone ? stir([1.05, 0.36, 0.08], [1.5, 0.86, 0.24], l) : stir(stir(ink("#6E3026"), ink("#C4682C"), smooth(0.1, 0.55, l)), [1.25, 0.76, 0.28], smooth(0.5, 1, l) * 0.8),
             stir(ink("#1C120E"), times(stir(ink("#A5521F"), ink("#F0A24A"), l), 0.75), smooth(0.2, 1, l) * (0.35 + 0.65 * warm)),
           ];
         },
@@ -484,7 +493,7 @@ export function paintRoom(): Painting {
   }
   {
     // Inside, down to the tea.
-    const inside = shaded((_u, v) => china(stir(WHITE, ink("#C98A4A"), smooth(0.55, 1, v) * 0.6)));
+    const inside = shaded((_u, v) => china(stir(WHITE, ink("#B8602A"), smooth(0.55, 1, v) * 0.6)));
     const inner = (u: number, v: number): V3 => {
       const a = u * 6.2832;
       const r = lerp(CUP.r - 0.18, CUP.r - 0.4, v);
@@ -497,7 +506,7 @@ export function paintRoom(): Painting {
     for (let k = 0; k < 60; k++) {
       const d = r * (1 - k / 60);
       const deep = (d / r) ** 5;
-      const c: Tone = [stir(ink("#B26A2A"), ink("#5E2D10"), deep), stir(ink("#4A2410"), ink("#1E0D06"), deep)];
+      const c: Tone = [stir(ink("#8A3410"), ink("#4A1707"), deep), stir(ink("#4A2410"), ink("#1E0D06"), deep)];
       ring(d - r / 120, CUP.tea, r / 60, () => c, Math.max(10, Math.round(72 * (d / r))), 2.4);
     }
   }
@@ -568,7 +577,7 @@ export function paintRoom(): Painting {
   return p.done();
 }
 
-type Shaded = (skin: (u: number, v: number, q: V3) => Skin, bump?: (u: number, v: number, q: V3, n: V3) => V3) => Shade;
+type Shaded = (skin: (u: number, v: number, q: V3) => Skin, bump?: (u: number, v: number, q: V3, n: V3) => V3, day?: Lighting) => Shade;
 
 function spoon(p: Painter, shaded: Shaded): void {
   const silver = shaded((u) => ({ colour: stir(ink("#A9AFB2"), ink("#E6E6DF"), Math.sin(u * 12) * 0.5 + 0.5), gloss: 1.3, tight: 26 }));
@@ -705,7 +714,8 @@ function book(p: Painter, shaded: Shaded): void {
   p.line([on(0.28, 0.72), on(0.36, 0.6, 0.8), on(0.62, 0.56, 0.7), on(0.8, 0.57, 0.4)].map((q) => EYE.see(q)), 2.4, wire(on(0.5, 0.6), [0, 1, 0], 0, 0), { depth: EYE.depth(on(0.5, 0.6)) });
 }
 
-function cat(p: Painter, shaded: Shaded): void {
+function cat(p: Painter, by: Shaded): void {
+  const shaded: Shaded = (skin, bump) => by(skin, bump, BY_CLOTH);
   const { rand } = p;
   // Curled: a low round of back and haunch, the head laid on the tail.
   const body = (u: number, v: number): V3 => {
@@ -716,7 +726,7 @@ function cat(p: Painter, shaded: Shaded): void {
   };
   const coat = (q: V3, k: number): RGB => {
     const stripe = smooth(0.52, 0.66, noise(k, q[1] * 0.12 + 3) * 0.7 + 0.3 * noise(q[0] * 0.5, q[2] * 0.5));
-    return stir(stir(ink("#8E7D6C"), ink("#B5A28A"), noise(q[0] * 0.4, q[1] * 0.4)), ink("#3E342D"), stripe * 0.78);
+    return stir(stir(ink("#9C8C7E"), ink("#C6B6A2"), noise(q[0] * 0.4, q[1] * 0.4)), ink("#4A3E38"), stripe * 0.74);
   };
   const fur: Coat[] = [
     { wide: 12, long: 32, cover: 3 },

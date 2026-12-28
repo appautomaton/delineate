@@ -97,7 +97,9 @@ export class Camera {
     const home = this.home(k);
     const over = this.#over(k, t);
     const moved: Pt = [over[0] - home[0] + lean[0] * e, over[1] - home[1] + lean[1] * e];
-    const { at: o, half } = w.opening;
+    const { at: o, widens = 0 } = w.opening;
+    const wide = 1 + widens * smooth(0.45, 0.95, t);
+    const half: Pt = [w.opening.half[0] * wide, w.opening.half[1] * wide];
     return { world: k, t, e, open: smooth(-0.55, 0, t), home, moved, opening: [(o[0] - home[0] - moved[0]) / e, (o[1] - home[1] - moved[1]) / e, half[0] / e, half[1] / e] };
   }
 
@@ -118,6 +120,6 @@ export class Camera {
     const [l, r, t, b] = [-this.wide / 2 - x, this.wide / 2 - x, -this.high / 2 - y, this.high / 2 - y];
     if (l < -left / e || r > right / e || t < -top / e || b > bottom / e) return false;
     const corner = ((Math.max(-l, r) / w) ** n + (Math.max(-t, b) / h) ** n) ** (1 / n);
-    return corner < 1 - (soft * w) / Math.min(w, h) - 0.02;
+    return corner < 1 - (soft[1] * w) / Math.min(w, h) - 0.02;
   }
 }
