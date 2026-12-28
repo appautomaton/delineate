@@ -72,7 +72,7 @@ export function buildS13Geode(): OctaveScene {
 
   // Crisp rectilinear stepped hexagonal-basalt rock cleft (`[676..1084, 832..1108]` = `408 x 276 px`!)
   // Strictly inside 6x sealBox [638..1122, 806..1134] AND encloses ALL of S14's 400x267 S=6x viewport
-  // -> ZERO rounded-TV stadium bezel wrapping day-o14.png / night-o14.png!
+  // -> ZERO rounded-TV stadium bezel wrapping day-o14.webp / night-o14.webp!
   const cleftX0 = Math.max(sealBox.x0 + 8, S13_PORTAL.cx - 204); // 676
   const cleftX1 = Math.min(sealBox.x1 - 8, S13_PORTAL.cx + 204); // 1084
   const cleftY0 = Math.max(sealBox.y0 + 8, S13_PORTAL.cy - 138); // 832

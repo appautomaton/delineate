@@ -84,7 +84,7 @@ An 18-stage (`s00`–`s17`) off-center infinite-zoom odyssey spanning **`46.53` 
 Run `tsc -p zoom --noEmit && tsc -p zoom/tsconfig.node.json --noEmit && node zoom/look.ts`:
 
 1. Zero TypeScript errors, zero `validatePortalHole` errors, zero browser console errors, zero `<filter>` blurs.
-2. Inspect all 54 rendered plates (`day-o00..o17.png`, `night-o00..o17.png`, `day-mid-o00..o17.png`) plus HUD plates (`hud-day.png`, `hud-night.png`) by eye: compact off-center architectural portals, zero ring collars, zero bloated cartoon strokes even mid-glide, and luminous 2 AM nocturnal lighting.
+2. Inspect all 54 rendered plates (`day-o00..o17.webp`, `night-o00..o17.webp`, `day-mid-o00..o17.webp`) plus HUD plates (`hud-day.webp`, `hud-night.webp`) by eye: compact off-center architectural portals, zero ring collars, zero bloated cartoon strokes even mid-glide, and luminous 2 AM nocturnal lighting.
 3. Confirm animated SVG delta proofs (`t=0.0s` vs `t=1.2s`) show crisp motion across stages.
 4. Confirm all **54** integer-boundary continuity audits (`18 Day + 18 Night + 18 Corner Parallax` at `ptr=[0.95, -0.85]`) stay strictly in `0.98×–1.02×`.
 5. Confirm Chrome Skia paint averages `< 2.5 ms/frame` at `1800×1200`.

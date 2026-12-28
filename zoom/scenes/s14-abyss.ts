@@ -49,7 +49,7 @@ export function buildS14Abyss(): OctaveScene {
   const clearBox = requiredPortalClearBox(S14_PORTAL, S15_PORTAL_PT);
 
   // Crisp architectural central stern-gallery window opening (`432 x 280 px`, strictly inside 484x328 sealBox
-  // AND enclosing ALL of S15's 400x267 S=6x viewport [1300..1700, 467..733] -> 0.0 px frame strip on day-o15.png!).
+  // AND enclosing ALL of S15's 400x267 S=6x viewport [1300..1700, 467..733] -> 0.0 px frame strip on day-o15.webp!).
   const rawHole = rectWindowHole(clearBox, { padL: 84, padR: 112, padTop: 56, padBot: 64 });
   const hole: Pt[] = rawHole.map(([hx, hy]) => [
     Math.max(sealBox.x0 + 6, Math.min(sealBox.x1 - 6, hx)),

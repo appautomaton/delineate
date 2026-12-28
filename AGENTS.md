@@ -10,12 +10,24 @@ When the work is done, fast-forward main to the branch in the main checkout and 
 Once the push has published the site, remove the worktree and delete the branch (`git worktree remove`,
 `git branch -d`). Locally, main is the only branch left between pieces of work.
 
+## No new packages, and one `node_modules`
+
+The site ships no packages, and the build uses the few pinned in `package.json`. Write what is missing rather
+than add a package; if one is truly needed, ask the user first. A worktree uses the main checkout's
+`node_modules`, which Node finds from inside `.claude/worktrees/`: never run `npm install` in one.
+
 ## Pushing main publishes the site
 
 The pre-push hook (`.githooks/pre-push`, which `npm install` turns on) builds the site from the checkout
 and publishes it to gh-pages before main goes up. Merging is therefore releasing: before main moves, run
 `npm run check` and look at the work in a browser, the way its audience will meet it. The hook builds
 what is committed, so push from a clean checkout whose HEAD is the main being pushed.
+
+## Screenshots
+
+Save a screenshot with `photograph()` from `portraits/harness/browser.ts`: WebP at quality 95, a quarter of a
+PNG's size or less. PNG is for pixels that a tool measures. Look through headless Chrome (`launch()`), so that
+no window opens on the user's screen, and close it when done.
 
 ## Skills
 

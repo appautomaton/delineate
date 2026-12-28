@@ -16,7 +16,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { launch } from "../portraits/harness/browser.ts";
+import { launch, photograph } from "../portraits/harness/browser.ts";
 import { serve } from "../tools/serve.ts";
 import { DIST, build } from "./build.ts";
 
@@ -94,7 +94,7 @@ try {
 
   // Capture 01: Desktop Day 3x2 Embroidered Sheet
   await waitFrames(2);
-  await page.screenshot({ path: join(OUT_DIR, "01_desktop_day.png"), type: "png" });
+  await photograph(page, join(OUT_DIR, "01_desktop_day.webp"));
 
   // Capture 02: Real Pointer-X Hover Split Curtain across 2026 APEX & 2028 FLORA
   const card0Box = await page.locator(".patch-card[data-badge='2026'] .card-stage").boundingBox();
@@ -102,7 +102,7 @@ try {
     await page.mouse.move(card0Box.x + card0Box.width * 0.54, card0Box.y + card0Box.height * 0.5);
     await page.waitForTimeout(420);
   }
-  await page.screenshot({ path: join(OUT_DIR, "03_hover_curtain_day.png"), type: "png" });
+  await photograph(page, join(OUT_DIR, "03_hover_curtain_day.webp"));
 
   // Move pointer off card and verify true 0.0 fps idle sleep returns after spring settles!
   await page.mouse.move(4, 4);
@@ -119,18 +119,18 @@ try {
   await page.goto(`${server.url}?light=night&seed=2026&still=1`, { waitUntil: "load" });
   await page.waitForFunction(() => Boolean((window as { __PATCH_READY__?: boolean }).__PATCH_READY__));
   await waitFrames(3);
-  await page.screenshot({ path: join(OUT_DIR, "02_desktop_night.png"), type: "png" });
+  await photograph(page, join(OUT_DIR, "02_desktop_night.webp"));
 
   // Capture 05 & 06: Pure Monochrome <svg> Blueprint Sheet (Day & Night)
   await page.goto(`${server.url}?light=day&view=svg&seed=2026&still=1`, { waitUntil: "load" });
   await page.waitForFunction(() => Boolean((window as { __PATCH_READY__?: boolean }).__PATCH_READY__));
   await waitFrames(3);
-  await page.screenshot({ path: join(OUT_DIR, "05_svg_all_day.png"), type: "png" });
+  await photograph(page, join(OUT_DIR, "05_svg_all_day.webp"));
 
   await page.goto(`${server.url}?light=night&view=svg&seed=2026&still=1`, { waitUntil: "load" });
   await page.waitForFunction(() => Boolean((window as { __PATCH_READY__?: boolean }).__PATCH_READY__));
   await waitFrames(3);
-  await page.screenshot({ path: join(OUT_DIR, "06_svg_all_night.png"), type: "png" });
+  await photograph(page, join(OUT_DIR, "06_svg_all_night.webp"));
 
   // Captures 07–12: Click-to-Inspect Dual-Plate Museum Modals for ALL 6 Badges!
   await page.goto(`${server.url}?light=day&still=1`, { waitUntil: "load" });
@@ -138,12 +138,12 @@ try {
   await waitFrames(2);
 
   const modalSpecs: ReadonlyArray<readonly [string, string]> = [
-    ["2026", "07_modal_2026_apex.png"],
-    ["2027", "08_modal_2027_pelagic.png"],
-    ["2028", "09_modal_2028_flora.png"],
-    ["2029", "10_modal_2029_helios.png"],
-    ["2030", "11_modal_2030_kinetic.png"],
-    ["2031", "12_modal_2031_relay.png"],
+    ["2026", "07_modal_2026_apex.webp"],
+    ["2027", "08_modal_2027_pelagic.webp"],
+    ["2028", "09_modal_2028_flora.webp"],
+    ["2029", "10_modal_2029_helios.webp"],
+    ["2030", "11_modal_2030_kinetic.webp"],
+    ["2031", "12_modal_2031_relay.webp"],
   ];
 
   for (const [year, file] of modalSpecs) {
@@ -151,7 +151,7 @@ try {
       (window as { __PATCH_STAGE__?: { openModal(yr: string): void } }).__PATCH_STAGE__?.openModal(y);
     }, year);
     await waitFrames(3);
-    await page.screenshot({ path: join(OUT_DIR, file), type: "png" });
+    await photograph(page, join(OUT_DIR, file));
   }
 
   // Capture 13: Macro Modal Split Loupe at 50% on 2028 FLORA (proving 0.00 px macro registration!)
@@ -165,13 +165,13 @@ try {
     st?.setModalSplit(0.5, true);
   });
   await waitFrames(3);
-  await page.screenshot({ path: join(OUT_DIR, "13_modal_split_macro.png"), type: "png" });
+  await photograph(page, join(OUT_DIR, "13_modal_split_macro.webp"));
 
   // Capture 14: Night-Mode Dual-Plate Modal on 2031 RELAY (verifying darkroom modal & Night <svg> blueprint!)
   await page.goto(`${server.url}?light=night&badge=2031&still=1`, { waitUntil: "load" });
   await page.waitForFunction(() => Boolean((window as { __PATCH_READY__?: boolean }).__PATCH_READY__));
   await waitFrames(3);
-  await page.screenshot({ path: join(OUT_DIR, "14_modal_night.png"), type: "png" });
+  await photograph(page, join(OUT_DIR, "14_modal_night.webp"));
 
   // Verify final GPU telemetry + DOM SVG integrity
   const finalCheck = await page.evaluate(() => {
@@ -223,7 +223,7 @@ try {
     console.error("STAGE-2 QA GATE FAILURES:\n - " + failures.join("\n - "));
     process.exitCode = 1;
   } else {
-    console.log(`ALL STAGE-2 GPU/IDLE/DOM ASSERTIONS PASSED! Saved 13 PNGs + telemetry.json to ${OUT_DIR}`);
+    console.log(`ALL STAGE-2 GPU/IDLE/DOM ASSERTIONS PASSED! Saved 13 pictures + telemetry.json to ${OUT_DIR}`);
   }
 } finally {
   await browser.close();

@@ -1,27 +1,32 @@
 // One pen draws one line down the whole page, a little ahead of the reader, changing its medium at every work. The
 // scroll says how far it may go; the hand keeps its own speed on the way there, and never takes back what it drew.
 //
-// The line lies on two canvases. One is a little taller than the window and lies in the page, moving on when the window
-// nears its edge; the other lies in the row and slides with it. Nothing runs while nothing moves.
+// The line lies on three canvases. One is a little taller than the window and lies in the page, moving on when the window
+// nears its edge. The other two lie in the row and slide with it: the rail over its works, and the tail, which takes the
+// line down past the last of them. Nothing runs while nothing moves.
 
 import { beat } from "../pace.ts";
-import { STEP, type Step, type Walk } from "./path.ts";
+import { STEP, type Rib, type Step, type Walk } from "./path.ts";
 import { Ribbon, type Stretch } from "./ribbon.ts";
-import { along, down, home, type Box, type Leg, type Places } from "./route.ts";
+import { route, type Box, type Leg, type Places } from "./route.ts";
 import { toolbox } from "./tools.ts";
 
-// Narrower than this, the works are stacked and there is no margin for a line to run in.
-const ROOM = 1024;
-// The row's canvas: how tall it is, and how far above the row it starts.
-const RAIL = { height: 200, above: 80 };
+// How far under the line the rail's canvas reaches, and how wide the tail's is.
+const UNDER = 60;
+const TAIL = 64;
 // The hand's speed, px a second: at least the first, at most the last, and between them so many times the way to go.
 const SPEED = { least: 90, most: 5200, eager: 4.2 };
 // How far down the window the line is drawn to, as a share of its height, and how far across it along the row.
 const DOWN = 0.66;
 const ACROSS = 0.62;
+// How many windows behind the reader the hand may fall before it leaves out what nobody is there to see drawn.
+const BEHIND = 2.5;
 
 const root = document.documentElement;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Where the works are stacked under their words, and whether a row too wide for the page can slide as the page scrolls.
+const beside = matchMedia("(min-width: 64rem)");
+const slides = !calm && CSS.supports("animation-timeline: view()");
 const find = (selector: string) => document.querySelector<HTMLElement>(selector)!;
 
 // Where an element is laid out in the page. Not where it is seen: a work is still scaled and shifted while it develops.
@@ -57,9 +62,14 @@ class Run {
   get done(): boolean {
     return this.head >= this.walk.length;
   }
+  /** How far to draw it. The line thins towards the hand, and once the hand has gone on it no longer does. */
+  get shown(): number {
+    return this.done ? this.head + 100 : this.head;
+  }
 
-  /** Takes the head on for `dt` seconds towards where the line reaches `place`, and says whether it moved. */
-  follow(place: number, dt: number): boolean {
+  /** Takes the head on for `dt` seconds towards where the line reaches `place`, and says whether it moved. It is never
+      left further behind than `most`. */
+  follow(place: number, dt: number, most: number): boolean {
     let [lo, hi] = [0, this.#reach.length - 1];
     while (lo < hi) {
       const m = (lo + hi + 1) >> 1;
@@ -70,6 +80,7 @@ class Run {
     const gap = aim - this.head;
     if (gap <= 0) return false;
     if (calm || gap < 0.5) this.head = aim;
+    else if (gap > most) this.head = aim - most;
     else this.head += Math.min(gap, Math.max(SPEED.least, Math.min(gap * SPEED.eager, SPEED.most)) * dt);
     return true;
   }
@@ -83,23 +94,25 @@ class Run {
 /** Lays the line over the page. `font` resolves to the family its letters are set in, once that has loaded. */
 export function mountLine(font: Promise<string>): void {
   const lineup = find(".lineup");
+  const band = find(".lineup-frame");
   const track = find(".lineup-track");
   const work = find("#work");
-  const canvas = (id: string) => Object.assign(document.createElement("canvas"), { id, hidden: true });
+  const canvas = (id: string, parent: Element) => {
+    const made = Object.assign(document.createElement("canvas"), { id });
+    made.setAttribute("aria-hidden", "true");
+    parent.append(made);
+    return made;
+  };
 
   const sheet = Object.assign(document.createElement("div"), { id: "line-sheet" });
-  sheet.setAttribute("aria-hidden", "true");
-  const page = new Ribbon(canvas("line"));
-  sheet.append(page.canvas);
-  const rail = new Ribbon(canvas("rail"));
-  rail.canvas.setAttribute("aria-hidden", "true");
-  rail.canvas.style.top = `${-RAIL.above}px`;
-  track.append(rail.canvas);
+  const page = new Ribbon(canvas("line", sheet));
+  const rail = new Ribbon(canvas("rail", track));
+  const tail = new Ribbon(canvas("tail", track));
   const { element: pen, take } = toolbox();
   document.body.append(sheet, pen);
 
-  let runs: { down: Run; home: Run; along: Run; gap: number } | null = null;
-  let slides = false; // whether the row slides through a pinned screen
+  // The three legs, and how far along the whole line the second and third begin. `slid` is how far the row goes.
+  let runs: { down: Run; along: Run | null; home: Run; second: number; third: number; slid: number } | null = null;
   let [width, screen] = [0, 0];
   let top = -Infinity; // where the page's canvas starts
   let stale = true; // whether what is drawn is out of date, whatever the heads say
@@ -107,31 +120,49 @@ export function mountLine(font: Promise<string>): void {
 
   const measure = () => {
     [width, screen] = [root.clientWidth, innerHeight];
-    slides = lineup.classList.contains("is-run");
+    const row = box(lineup);
+    const strip = box(track);
+    const runsOn = lineup.classList.contains("is-run");
+    const slid = runsOn && slides ? track.offsetWidth - width : 0;
     const places: Places = {
-      width, screen, runs: slides,
+      width, margin: parseFloat(getComputedStyle(track).paddingLeft), stacked: !beside.matches, row,
+      strip: runsOn && !slides ? null : {
+        top: strip.y - row.y, h: slid ? band.offsetHeight : row.h, slid,
+        works: [...track.querySelectorAll<HTMLElement>(".work-art")].map(box).map((o) => ({ x: o.x - strip.x, r: o.r - strip.x })),
+      },
       call: box(find(".call")), cut: box(find("[data-cut-stage]")), moments: box(find(".moments-host")), mesh: box(find(".mesh-host")),
-      assembly: box(find(".assembly-host")), row: box(lineup), garden: box(find("#garden > span")),
+      assembly: box(find(".assembly-host")), cabinet: box(find(".cabinet-host")), garden: box(find("#garden > span")),
     };
-    const row = box(track);
-    const works = [...track.querySelectorAll<HTMLElement>(".work-art")].map(box);
-    const y = Math.min(...works.map((o) => o.y)) - row.y - 46 + RAIL.above;
-    const legs = { down: down(places), home: home(places), along: along(works.map((o) => ({ x: o.x - row.x, r: o.r - row.x })), track.scrollWidth, y) };
-    // One ribbon holds the way down and the way home, a gap in arc length between them.
-    const gap = legs.down.walk.length + 300;
+    const legs = route(places);
+    // The legs are numbered on from one another, so that a hand crosses from one to the next without a seam.
+    const second = legs.down.walk.length;
+    const third = second + (legs.along?.walk.length ?? 0);
+    const on = ({ walk, stretches }: Leg, by: number): [Rib[], Stretch[]] =>
+      [walk.ribs.map((q) => ({ ...q, s: q.s + by })), stretches.map((o) => ({ ...o, from: o.from + by, to: o.to + by, ...(o.folds && { folds: o.folds.map((f) => f + by) }) }))];
     runs = {
       down: new Run(legs.down, "y", runs?.down.head ?? 0),
+      along: legs.along && new Run(legs.along, "x", runs?.along?.head ?? 0),
       home: new Run(legs.home, "y", runs?.home.head ?? 0),
-      along: new Run(legs.along, "x", runs?.along.head ?? 0),
-      gap,
+      second, third, slid,
     };
     page.resize(width, Math.round(screen * 1.7));
-    page.lay(
-      [...legs.down.walk.ribs, ...legs.home.walk.ribs.map((q) => ({ ...q, s: q.s + gap }))],
-      [...legs.down.stretches, ...legs.home.stretches.map((s) => ({ ...s, from: s.from + gap, to: s.to + gap }))],
-    );
-    rail.resize(track.scrollWidth + 60, RAIL.height);
-    rail.lay(legs.along.walk.ribs, legs.along.stretches);
+    page.lay([on(legs.down, 0), on(legs.home, third)]);
+    rail.canvas.hidden = tail.canvas.hidden = !legs.along;
+    if (legs.along) {
+      const above = strip.y - row.y;
+      const { steps } = legs.along.walk;
+      const [level, end] = [steps[steps.length >> 1].y, steps.at(-1)!];
+      const deep = Math.round(level + UNDER);
+      const laid = on(legs.along, second);
+      rail.resize(track.offsetWidth, deep);
+      rail.lay([laid]);
+      rail.canvas.style.top = `${-above}px`;
+      tail.resize(TAIL, Math.max(1, Math.round(end.y) - deep));
+      tail.look(end.x - TAIL / 2, deep);
+      tail.lay([laid]);
+      tail.canvas.style.top = `${deep - above}px`;
+      tail.canvas.style.left = `${end.x - TAIL / 2}px`;
+    }
     top = -Infinity;
     stale = true;
   };
@@ -148,50 +179,53 @@ export function mountLine(font: Promise<string>): void {
   // page scrolls under it.
   const frame = (now: number) => {
     asked = 0;
-    const room = innerWidth >= ROOM;
-    page.canvas.hidden = !room;
-    // For less motion the row is a strip to swipe, which clips what lies above it.
-    rail.canvas.hidden = !room || (calm && slides);
-    if (!room || !runs) {
-      pen.classList.remove("on");
-      then = 0;
-      return;
-    }
-    const { down, home, along, gap } = runs;
+    if (!runs) return;
+    const { down, along, home, second, third, slid } = runs;
     const y = scrollY;
     const eye = y + screen * DOWN;
     const row = lineup.getBoundingClientRect();
-    const strip = track.getBoundingClientRect();
-    const inRow = row.top < screen * 0.5;
+    const held = band.getBoundingClientRect();
+    const left = track.getBoundingClientRect().left;
+    const near = row.top < screen * 1.2 && row.bottom > -screen * 0.2;
     const onBeat = due(now);
     const dt = Math.min(0.05, then ? (now - then) / 1000 : 1 / 60);
     if (onBeat) {
       then = now;
       moving = false;
-      if (y > 24 && down.follow(eye, dt)) moving = true;
-      // A row that stands still is crossed as it comes up the screen.
-      const across = slides ? width * ACROSS - strip.left : (width * 1.1 * (screen * 0.5 - row.top)) / (screen * 0.5);
-      if (inRow && along.follow(across, dt)) moving = true;
-      if (eye > home.start.y && home.follow(eye - screen * 0.06, dt)) moving = true;
+      const most = screen * BEHIND;
+      // Each leg sets out when the one before it has arrived.
+      if (y > 24 && down.follow(eye, dt, most)) moving = true;
+      if (along && down.done && row.top < screen * 0.5) {
+        // A row that slides is drawn a little ahead of the reader, and to its end while it rests. One that stands still is
+        // crossed as it comes up the screen.
+        const rest = (-row.top - slid) / ((row.height - held.height - slid) * 0.5);
+        const across = row.bottom < screen * 0.5 ? Infinity
+          : slid ? width * (ACROSS + (1.05 - ACROSS) * Math.min(1, Math.max(0, rest))) - left
+          : (width * 1.1 * (screen * 0.5 - row.top)) / (screen * 0.5);
+        if (along.follow(across, dt, most)) moving = true;
+      }
+      if ((along ?? down).done && eye > home.start.y && home.follow(eye - screen * 0.06, dt, most)) moving = true;
 
       if (y < top + screen * 0.1 || y > top + screen * 0.6) {
         top = Math.max(0, Math.round(y - screen * 0.35));
         page.move(top);
         stale = true;
       }
-      const head = home.head ? gap + home.head : down.head;
+      const head = home.head ? third + home.shown : down.shown;
       if (stale || head !== drawn.page) page.draw(head);
-      const near = row.top < screen * 1.2 && row.bottom > -screen * 0.2;
-      if (near && (stale || along.head !== drawn.rail)) rail.draw(along.head);
-      drawn = { page: head, rail: near ? along.head : stale ? -1 : drawn.rail };
+      const across = second + (along?.shown ?? 0);
+      if (along && near && (stale || across !== drawn.rail)) {
+        rail.draw(across);
+        tail.draw(across);
+      }
+      drawn = { page: head, rail: near ? across : stale ? -1 : drawn.rail };
       stale = false;
     }
 
-    const onRail = !home.head && along.head > 0 && inRow && !rail.canvas.hidden;
-    const run = home.head ? home : onRail ? along : down.head ? down : null;
+    const run = home.head ? home : along?.head ? along : down.head ? down : null;
     if (run) {
       const at = run.tip();
-      const [px, py] = onRail ? [at.x + strip.left, at.y - RAIL.above + strip.top] : [at.x, at.y - y];
+      const [px, py] = run === along ? [at.x + left, at.y + (slid ? held : row).top] : [at.x, at.y - y];
       // It is put down once it has drawn the rule under the last title.
       pen.classList.toggle("on", px > -40 && px < width + 40 && !home.done);
       take(at.hand);
@@ -203,11 +237,11 @@ export function mountLine(font: Promise<string>): void {
   };
 
   const again = () => {
-    if (innerWidth >= ROOM) measure();
+    measure();
     wake();
   };
   const relight = () => {
-    for (const ribbon of [page, rail]) ribbon.light(root.dataset.theme === "night");
+    for (const ribbon of [page, rail, tail]) ribbon.light(root.dataset.theme === "night");
     stale = true;
     wake();
   };
@@ -217,14 +251,14 @@ export function mountLine(font: Promise<string>): void {
   let wait = 0;
   let laid = "";
   const settle = () => {
-    const now = `${innerWidth} ${innerHeight} ${work.offsetHeight} ${track.scrollWidth}`;
+    const now = `${innerWidth} ${innerHeight} ${work.offsetHeight} ${track.offsetWidth} ${box(track).y}`;
     if (now === laid) return;
     laid = now;
     clearTimeout(wait);
     wait = setTimeout(again, 160);
   };
   const sizes = new ResizeObserver(settle);
-  for (const el of [work, track]) sizes.observe(el);
+  for (const el of [work, lineup, track]) sizes.observe(el);
   addEventListener("resize", settle);
   addEventListener("scroll", wake, { passive: true });
   new MutationObserver(relight).observe(root, { attributes: true, attributeFilter: ["data-theme"] });

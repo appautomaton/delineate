@@ -27,7 +27,7 @@ screens (phone, tablet, laptop, wide, short), by day and by night. The laptop is
 first wider tier, so the base landscape tier (a screen between square and 1200px wide) is seen
 only in a browser. A garden
 that shows a year is then shown on a laptop at summer, early autumn, late autumn, and winter
-(`laptop-<season>-<light>.png`), pinned through the address; any moment opens the same way,
+(`laptop-<season>-<light>.webp`), pinned through the address; any moment opens the same way,
 `/?garden=<key>&u=0.82`. It writes the screenshots to `garden/look/<key>/` and prints
 what a screenshot hides: how many plants each layout shows, the ones the solver left out, and any
 whose paint reaches the controls. A phone is Chrome at a phone's width: no device emulation, no

@@ -8,7 +8,7 @@
 //     glowing red strobe), `denseAudioRack` (5U anodized faceplates, dual amber VU meters, rotary knobs w/ ticks,
 //     12-band EQ faders, 24-jack patch bay), and 28 upright colorful vinyl LP sleeves!
 //   - Hero Swung-Open Dark-Bronze Miesian Chicago Casement Window (`403x269px` open bay at (880, 580) -> 0px
-//     frame crop on day-o00.png!): upper transom & flanking sidelights rendered with `curtainSkyscraper3D` &
+//     frame crop on day-o00.webp!): upper transom & flanking sidelights rendered with `curtainSkyscraper3D` &
 //     `brickLoftBuilding3D` (`3–5px` micro-windows matching Stage-5 s00 Chicago!), overhead slatted horizontal
 //     blinds, 3D swung-open steel casement sashes with brass latches, deep mitered oak/limestone sill, bronze
 //     radiator grille & 4 slim flat-file blueprint drawers + stacked monographs!
@@ -56,7 +56,7 @@ export function buildS17Library(): OctaveScene {
 
   const clearBox = requiredPortalClearBox(S17_PORTAL, NEXT_PORTAL);
   // Crisp open central casement bay centered on S17_PORTAL: x=[678.8..1081.8] (403px), y=[445.4..714.4] (269px)
-  // Encloses 236x160 clearBox, stays inside 484x328 sealBox, AND clears all 4 edges at S=6 (`day-o00.png` 0px crop)!
+  // Encloses 236x160 clearBox, stays inside 484x328 sealBox, AND clears all 4 edges at S=6 (`day-o00.webp` 0px crop)!
   const hole = rectWindowHole(clearBox, {
     padL: 106,
     padR: 61,

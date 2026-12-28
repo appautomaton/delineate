@@ -160,9 +160,9 @@ export function buildS09Orrery(): OctaveScene {
       // 2. FOUR Dense `@kiuzyx` Bays of `denseBookshelf` (~380+ varied 3-7px spines, title bands, stacks & binders!)
       // Bay 1: Full-height outer-left mahogany bookcase (`x = -120..172, y = 72..1205`)
       denseBookshelf(p, { x: -120, y: 72, w: 292, h: 1132 }, { shelves: 6, binders: true });
-      // Bay 2: Inner-left upper bookcase (`x = 180..388, y = 72..506`, prominently visible inside `day-o09.png`!)
+      // Bay 2: Inner-left upper bookcase (`x = 180..388, y = 72..506`, prominently visible inside `day-o09.webp`!)
       denseBookshelf(p, { x: 180, y: 72, w: 208, h: 432 }, { shelves: 4, binders: true });
-      // Bay 3: Upper-right inner bookcase (`x = 1838..2112, y = 72..506`, directly visible in `day-o09.png`!)
+      // Bay 3: Upper-right inner bookcase (`x = 1838..2112, y = 72..506`, directly visible in `day-o09.webp`!)
       denseBookshelf(p, { x: 1838, y: 72, w: 274, h: 432 }, { shelves: 4, binders: true });
       // Bay 4: Upper-right outer bookcase (`x = 2120..2440, y = 72..506`)
       denseBookshelf(p, { x: 2120, y: 72, w: 320, h: 432 }, { shelves: 4, binders: true });

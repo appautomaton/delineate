@@ -10,7 +10,7 @@
 //     dial, walnut rack holding 12 burins/rockers/burnishers, hung burnished master plates, AND a freshly pulled
 //     high-detail copperplate proof impression (`0.38px` city/bridge mullions & voussoirs) on the press bed!
 //   - Portal (1520, 920 -> S17 Library): Large framed architectural proof / glazed interior studio partition
-//     window (`403x269px`, 0px bezel crop on day-o17.png!) framed in beveled burnished copper & oak molding!
+//     window (`403x269px`, 0px bezel crop on day-o17.webp!) framed in beveled burnished copper & oak molding!
 //   - Foreground planked oak workbench: proof stack, leather *tampon*, porphyry cinnabar muller, proofing
 //     brayer, steel lozenge burins, acid etching tray, stoneware ink crock, tarlatan cloth & glowing studio lamps!
 
@@ -55,7 +55,7 @@ export function buildS16Printshop(): OctaveScene {
 
   const clearBox = requiredPortalClearBox(S16_PORTAL, NEXT_PORTAL);
   // Generous framed architectural proof / interior studio opening centered on S16_PORTAL:
-  // x=[1318.6..1721.6] (403px), y=[785.3..1054.3] (269px) -> clears all 4 edges at S=6 (`day-o17.png` 0px crop)!
+  // x=[1318.6..1721.6] (403px), y=[785.3..1054.3] (269px) -> clears all 4 edges at S=6 (`day-o17.webp` 0px crop)!
   const hole = rectWindowHole(clearBox, {
     padL: 62,
     padR: 105,
@@ -854,7 +854,7 @@ export function buildS16Printshop(): OctaveScene {
     "press-clip",
   );
 
-  // 7. Sleek `10px` Burnished Copperplate Bevel + Embossed Rag Plate-Mark (`0px` bezel crop on day-o17.png!)
+  // 7. Sleek `10px` Burnished Copperplate Bevel + Embossed Rag Plate-Mark (`0px` bezel crop on day-o17.webp!)
   const plateMark: Pt[] = [[hx0 - 18, hy0 - 16], [hx1 + 18, hy0 - 16], [hx1 + 18, hy1 + 16], [hx0 - 18, hy1 + 16]];
   const plateOuter: Pt[] = [[hx0 - 10, hy0 - 9], [hx1 + 10, hy0 - 9], [hx1 + 10, hy1 + 9], [hx0 - 10, hy1 + 9]];
   const plateBevel: Pt[] = [[hx0 - 3.5, hy0 - 3.5], [hx1 + 3.5, hy0 - 3.5], [hx1 + 3.5, hy1 + 3.5], [hx0 - 3.5, hy1 + 3.5]];

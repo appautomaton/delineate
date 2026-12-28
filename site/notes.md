@@ -10,7 +10,7 @@ region maps, which are media and stay local.
 
 - **`page.html`**: the page, with `{{NAME}}` holes for what is drawn. In order: the opening, a headline beside a
   crayon bouquet that draws itself, comes off the paper under the pointer, and parts as the page scrolls; Cut, an eighteen-second 24 fps WebGL2 film resting as a keyframe
-  poster until played; Moments, Mesh Gradient, and Assembly, alternating left and right across the sheet; the
+  poster until played; Moments, Mesh Gradient, Assembly and Cabinet, alternating left and right across the sheet; the
   horizontal row of works (Patch, Zoom, Characters, Collage, Portraits, Monoline); Garden, plants from six gardens round its
   words, growing as the bed crosses the screen directly above the horizon; and at the foot of the page, the real
   Footers component itself as `delineate`'s own footer — opening on
@@ -32,9 +32,9 @@ region maps, which are media and stay local.
   - `live/bouquet/`: the opening's flowers. `flowers.ts` says how each kind is made and `grow.ts` where each stands;
     both run in a worker, since the drawing is half a million numbers. `crayon.ts` lays the Footers' crayon down as
     triangles, `plane.ts` draws one of the three planes, and `show.ts` times the drawing and answers the pointer.
-  - `live/line/`: the one line that leaves the opening's call and passes every work in that work's own medium.
-    `route.ts` says where it goes, measured from the works; `hands.ts` is its seven media in one shader; `show.ts`
-    follows the scroll. It needs a page 64rem wide.
+  - `live/line/`: the one line that leaves the opening's call, passes every work in that work's own medium, and ends as
+    the rule under Garden, unbroken at every width. `route.ts` says where it goes, measured from the works, and keeps to
+    the margins where they are stacked; `hands.ts` is its eight media in one shader; `show.ts` follows the scroll.
   - `live/pace.ts`: how often anything may draw (see below).
 - **`icons.ts`**: the icons, drawn with the Footers' crayon (`footers/crayon/`), and the tab's mark, flat, since at
   sixteen pixels the grain is only noise.
@@ -56,6 +56,11 @@ is the browser's own and is never held back.
   solid is made from it, so when a flower stands up it is the flower that was drawn, in the same place.
 - **A line has one medium at a time, and it comes from the work it passes.** The bouquet draws itself without a pen:
   the page has one pen, and it belongs to the line.
+- **Part a line only where nobody can see it.** The row slides under a page that scrolls, so the line is laid in three
+  legs on canvases that move apart. They meet at the row's top and bottom edges, which lie at the window's own edges for
+  as long as the row slides. When the line ran off one side of the page and came in lower down, it read as broken.
+- **A narrow page gets the idea too.** The line was once left out below 64rem for want of a margin, and a reader with a
+  small window met a page without it. Half of the narrowest margin is enough for a line.
 - **Measure from the layout, not from what is seen.** A work is still scaled and shifted while it develops, so
   `getBoundingClientRect()` puts the line too low; `offsetTop` does not move.
 - **Never wipe a small drawing to draw it again.** An icon redrawn each time it was pointed at read as a flicker. It keeps
