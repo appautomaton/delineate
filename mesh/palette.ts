@@ -175,7 +175,8 @@ export const PALETTES: Record<PlateId, readonly OpticalPalette[]> = {
     },
   ],
 
-  // Plate III: [skyLight, skyDeep, filmCyan, filmCobalt, filmMagenta]
+  // Plate III: [the studio's light, its dark, and the three colours of the glass]. Each palette is a glass of its own
+  // kind: see GLASSES in crystal.ts.
   prism: [
     {
       id: "dichroic",
