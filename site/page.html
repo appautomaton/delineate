@@ -84,8 +84,11 @@
   /* Drawn icons. A label waits a moment before it shows, so a pointer passing over leaves no flicker, and
      goes at once when the pointer does; keyboard focus shows it too. */
   .tipped { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; color: var(--ink); }
-  .tipped .icon { width: 1.9rem; height: 1.9rem; transition: scale .35s var(--settle); }
-  .tipped:hover .icon { scale: 1.08; }
+  /* Pointed at, an icon swells a little, and the flower turns by one petal, which leaves it as it was. Each is a layer
+     of its own, so it moves as one picture and is not painted again on the way. */
+  .tipped .icon { width: 1.9rem; height: 1.9rem; transition: scale .35s var(--settle), rotate .9s var(--settle); will-change: scale, rotate; }
+  .tipped:is(:hover, :focus-visible) .icon { scale: 1.08; }
+  @media (prefers-reduced-motion: no-preference) { .tipped:is(:hover, :focus-visible) .icon--work { rotate: 72deg; } }
   .tip {
     position: absolute; top: calc(100% + .35rem); left: 50%; z-index: 2;
     padding: .38rem .62rem .42rem; border-radius: .45rem;
@@ -95,9 +98,14 @@
   }
   .tip::before { content: ""; position: absolute; left: 50%; top: -4px; width: 8px; height: 8px; background: inherit; translate: -50% 0; rotate: 45deg; border-radius: 1px; }
   .tipped:hover .tip, .tipped:focus-visible .tip { opacity: 1; translate: -50% 0; transition: opacity .2s ease .45s, translate .25s var(--settle) .45s; }
-  /* High performance: a bolt in outline while it is off, coloured in while it is on. */
+  /* High performance: the bolt is framed and tinted while it is off; switched on, the hand colours it in, bright. */
   button.tipped { border: 0; padding: 0; background: none; font: inherit; cursor: pointer; }
-  .bolt-wax { opacity: 0; transition: opacity .3s ease; } [data-pace="full"] .bolt-wax { opacity: 1; }
+  .icon--bolt { --tint: color-mix(in srgb, #F0B429 46%, var(--paper)); --lit: #FFAA00; --frame: #C98A1B; }
+  [data-theme="night"] .icon--bolt { --lit: #FFC93C; --frame: #D9A441; }
+  [data-pace="full"] .icon--bolt { --frame: #B5652A; } [data-theme="night"][data-pace="full"] .icon--bolt { --frame: #F08A3C; }
+  .bolt-tint path { stroke: var(--tint); } .bolt-frame path { stroke: var(--frame); transition: stroke .3s ease; }
+  .draw .bolt-lit path { stroke: var(--lit); animation: none; stroke-dashoffset: 1; opacity: 0; transition: opacity .2s ease, stroke-dashoffset 0s .2s; }
+  [data-pace="full"] .draw .bolt-lit path { stroke-dashoffset: 0; opacity: 1; transition: opacity 0s var(--d), stroke-dashoffset var(--t) linear var(--d); }
   .tip--up { top: auto; bottom: calc(100% + .35rem); }
   .tip--up::before { top: auto; bottom: -4px; }
   @supports (animation-timeline: scroll()) {
@@ -556,16 +564,16 @@
       <span aria-hidden="true">d</span><span class="flip" style="--k:0" aria-hidden="true"><span>3</span><span class="e">e</span></span><span aria-hidden="true">lin</span><span class="flip" style="--k:1" aria-hidden="true"><span>3</span><span class="e">e</span></span><span aria-hidden="true">at</span><span class="flip" style="--k:2" aria-hidden="true"><span>3</span><span class="e">e</span></span>
     </a>
     <nav aria-label="Site">
-      <button class="tipped draw" id="pace" data-time="1" type="button" aria-label="High performance" aria-pressed="false">{{ICON_BOLT}}<span class="tip" aria-hidden="true">High performance: off</span></button>
-      <a class="tipped draw" data-time="1" href="#work" aria-label="Work">{{ICON_WORK}}<span class="tip" aria-hidden="true">Work</span></a>
-      <a class="tipped draw" data-time="1" href="https://github.com/appautomaton/delineate" aria-label="Source">{{ICON_SOURCE}}<span class="tip" aria-hidden="true">Source</span></a>
+      <button class="tipped draw" id="pace" type="button" aria-label="High performance" aria-pressed="false">{{ICON_BOLT}}<span class="tip" aria-hidden="true">High performance: off</span></button>
+      <a class="tipped draw" href="#work" aria-label="Work">{{ICON_WORK}}<span class="tip" aria-hidden="true">Work</span></a>
+      <a class="tipped draw" href="https://github.com/appautomaton/delineate" aria-label="Source">{{ICON_SOURCE}}<span class="tip" aria-hidden="true">Source</span></a>
     </nav>
   </header>
 
   <main>
     <section class="opening" aria-labelledby="headline">
       <div class="opening-text">
-        <h1 class="headline draw" id="headline" data-time="{{HEADLINE_TIME}}"><span class="line" style="--n: 0"><span class="said">Drawings</span>{{HEADLINE_0}}</span><span class="line" style="--n: 1"><span class="said">that move</span>{{HEADLINE_1}}</span><span class="line" style="--n: 2"><span class="said">when you do.</span>{{HEADLINE_2}}</span></h1>
+        <h1 class="headline draw" id="headline"><span class="line" style="--n: 0"><span class="said">Drawings</span>{{HEADLINE_0}}</span><span class="line" style="--n: 1"><span class="said">that move</span>{{HEADLINE_1}}</span><span class="line" style="--n: 2"><span class="said">when you do.</span>{{HEADLINE_2}}</span></h1>
         <noscript><style>.headline .said { color: inherit; } .headline .wax { display: none; }</style></noscript>
         <div class="lede">
           <p>Portraits that come apart, gardens that grow as you scroll, and small worlds at the foot of a page. Each comes with its source, and a skill your AI agent can follow to make one like it.</p>
@@ -694,7 +702,7 @@
 
 {{FOOTER_BODY}}
 
-  <button class="fab tipped draw" data-time="1" type="button" aria-label="Switch to night">{{ICON_SUN}}{{ICON_MOON}}<span class="tip tip--up" aria-hidden="true">Night</span></button>
+  <button class="fab tipped draw" type="button" aria-label="Switch to night">{{ICON_SUN}}{{ICON_MOON}}<span class="tip tip--up" aria-hidden="true">Night</span></button>
 
 <template id="lines">{{MARK_LINES}}</template>
 <script type="module">
@@ -716,9 +724,10 @@
   let stirred = 0;
   addEventListener("scroll", () => { stirred = performance.now(); window.__delineateScrollUntil = stirred + 140; }, { passive: true });
   for (const type of ["pointerdown", "keydown", "wheel"]) addEventListener(type, () => { stirred = performance.now(); }, { passive: true });
-  function film(el) {
+  // Resolves when the last strand is down.
+  const film = (el) => new Promise((resolve) => {
     const strands = el.getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline);
-    if (!strands.length) return;
+    if (!strands.length) return resolve();
     for (const a of strands) a.pause();
     const start = performance.now();
     const end = Math.max(...strands.map((a) => a.effect.getComputedTiming().endTime));
@@ -730,18 +739,18 @@
         const t = Math.min(end, (k * 1000) / FPS);
         for (const a of strands) a.currentTime = t;
       }
-      if ((k * 1000) / FPS < end) requestAnimationFrame(frame);
-      else for (const a of strands) a.finish();
+      if ((k * 1000) / FPS < end) return requestAnimationFrame(frame);
+      for (const a of strands) a.finish();
+      resolve();
     };
     requestAnimationFrame(frame);
-  }
+  });
   // Every link to a work, its source or its skill is underlined in crayon, one of four lines in turn, drawn as it
   // comes into view and again when the pointer comes to it.
   const lines = document.querySelector("#lines").content.children;
   document.querySelectorAll(".call, .take a").forEach((a, k) => {
     a.append(lines[k % lines.length].cloneNode(true));
     a.classList.add("draw", "marked");
-    a.dataset.time = ".5";
   });
 
   // Viewport-priority helpers: stylesheets and heavy modules for offscreen sections wait until the reader scrolls
@@ -815,8 +824,7 @@
       draw.unobserve(el);
       if (calm) { settle(el); continue; }
       el.classList.add("is-drawing");
-      film(el);
-      setTimeout(() => settle(el), (Number(el.dataset.time) + .2) * 1000);
+      film(el).then(() => settle(el));
     }
   }, { threshold: .2 });
   document.querySelectorAll(".draw").forEach((el) => draw.observe(el));
@@ -1201,16 +1209,16 @@
     new MutationObserver(measure).observe(track, { childList: true });
   }
 
-  // A drawn icon draws itself again when a pointer comes to it.
+  // An underline draws itself again when a pointer comes to its link, and an icon when it changes. An icon only pointed
+  // at does not: so small a drawing, wiped and drawn again, is a flicker.
   const redraw = (el) => {
     if (calm || el.classList.contains("is-drawing")) return;
     el.classList.remove("is-drawn");
     void el.offsetWidth;
     el.classList.add("is-drawing");
-    film(el);
-    setTimeout(() => settle(el), (Number(el.dataset.time) + .2) * 1000);
+    film(el).then(() => settle(el));
   };
-  document.querySelectorAll(".tipped, .marked").forEach((el) => el.addEventListener("pointerenter", () => redraw(el)));
+  document.querySelectorAll(".marked").forEach((el) => el.addEventListener("pointerenter", () => redraw(el)));
 
   // High performance is the reader's to switch on, and is remembered.
   const pace = document.querySelector("#pace"), paceTip = pace.querySelector(".tip");

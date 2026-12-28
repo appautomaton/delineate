@@ -47,17 +47,22 @@ function moon(): Icon {
 }
 
 // The tab's mark: the same flower, flat, since at sixteen pixels the grain is only noise.
-// High performance: a bolt, whose wax the page shows only while it is on.
+// High performance: a bolt in three layers, a tint, the full colour over it, and a frame. The page shows the full colour
+// only while it is on, laid in stroke by stroke as it is switched on, and says what each layer's colour is.
 function bolt(): Icon {
   const sheet = new Sheet("ic-bolt-");
   const h = new Hand(11, 0);
-  const edge: Pt[] = [[96, 12], [36, 90], [74, 92], [60, 148], [126, 64], [86, 62]];
+  const edge: Pt[] = [[102, 8], [24, 92], [73, 95], [54, 152], [138, 63], [88, 61]];
   sheet.clips.push(`<clipPath id="${sheet.prefix}0"><path d="${closedD(edge)}"/></clipPath>`);
-  h.fill(edge, "ochre", { angle: -38, spacing: 9, width: 11, n: 6, secs: 0.4, weight: [1.9, 3.2] });
-  const wax = h.take();
-  h.clock = 0;
-  edge.forEach((p, i) => h.stroke([p, edge[(i + 1) % edge.length]], "ochre", { width: 5, n: 3, secs: 0.1, weight: [2.2, 3.4], alpha: [0.7, 1] }));
-  return { sheet, body: `<g class="bolt-wax" clip-path="url(#${sheet.prefix}0)">${wax}</g>${h.take()}` };
+  const layer = (name: string, draw: () => void, clipped = true) => {
+    h.clock = 0;
+    draw();
+    return `<g class="bolt-${name}"${clipped ? ` clip-path="url(#${sheet.prefix}0)"` : ""}>${h.take()}</g>`;
+  };
+  const tint = layer("tint", () => h.fill(edge, "ochre", { angle: -38, spacing: 9, width: 11, n: 6, secs: 0.4, weight: [1.9, 3.2], alpha: [0.6, 1] }));
+  const lit = layer("lit", () => h.fill(edge, "ochre", { angle: -52, spacing: 9, width: 11, n: 6, secs: 0.45, weight: [2.2, 3.5], alpha: [0.85, 1] }));
+  const frame = layer("frame", () => edge.forEach((p, i) => h.stroke([p, edge[(i + 1) % edge.length]], "ochre", { width: 6, n: 4, secs: 0.08, weight: [2.4, 3.6], alpha: [0.7, 1] })), false);
+  return { sheet, body: tint + lit + frame };
 }
 
 export function favicon(): string {

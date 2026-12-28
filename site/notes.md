@@ -58,6 +58,10 @@ is the browser's own and is never held back.
   the page has one pen, and it belongs to the line.
 - **Measure from the layout, not from what is seen.** A work is still scaled and shifted while it develops, so
   `getBoundingClientRect()` puts the line too low; `offsetTop` does not move.
+- **Never wipe a small drawing to draw it again.** An icon redrawn each time it was pointed at read as a flicker. It keeps
+  its drawing and moves as one layer; only what has changed, the bolt or the light, is drawn anew.
+- **A drawing is done when its last strand is down.** Timed by hand, the flower in the bar was cut off at 60% and jumped
+  to the end; `film` now says when it is finished.
 - **A canvas that follows the reader can lengthen the page.** The line's is taller than the window; left free, it pushed
   the foot of the page away for as long as the reader scrolled. It lies in a sheet the size of the page, and clipped.
 - **Make the sections below while the reader looks at the opening.** Each is made in an idle moment, or on approach if

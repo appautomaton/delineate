@@ -80,7 +80,7 @@ const page = fill(
     TOOTH,
     ...Object.fromEntries(Object.entries(icons()).map(([k, v]) => [`ICON_${k.toUpperCase()}`, v])),
     ...marks(),
-    ...(({ lines, time }) => ({ HEADLINE_TIME: String(time), ...Object.fromEntries(lines.map((svg, k) => [`HEADLINE_${k}`, svg])) }))(headline()),
+    ...Object.fromEntries(headline().lines.map((svg, k) => [`HEADLINE_${k}`, svg])),
   },
   "site/page.html",
 );
