@@ -1,7 +1,7 @@
 /* Mesh Gradient v5 Pure 4-Tile 8+4 Bento Grid:
    Zero banner, zero hero, zero dedicated header, zero developer jargon.
    Fits all four live optical media cleanly into one 1440×900 viewport on neutral stone/obsidian
-   ground, unified in Cabinet Grotesk + IBM Plex Mono. */
+   ground, set in delineate's sans (ductus/). */
 
 * { box-sizing: border-box; }
 
@@ -12,8 +12,7 @@ html {
 }
 
 body {
-  --m-sans: "Cabinet Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --m-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --m-sans: "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif;
   --stone-bg: #F2F1EC;
   --page-bg: #FCFCFB;
   --page-ink: #161618;
@@ -26,8 +25,7 @@ body {
   min-height: 100%;
   background: var(--stone-bg);
   color: var(--page-ink);
-  font: 400 14px/1.5 var(--m-sans);
-  font-variation-settings: "wght" 440;
+  font: 440 14px/1.5 var(--m-sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
   transition: background-color 280ms ease, color 280ms ease;
@@ -204,7 +202,7 @@ a { color: inherit; }
 }
 
 .tile-num {
-  font-family: var(--m-mono);
+  font-family: var(--m-sans);
   font-size: 10.5px;
   line-height: 1;
   font-weight: 400;
@@ -219,7 +217,6 @@ a { color: inherit; }
   font-size: 13.5px;
   line-height: 1.1;
   font-weight: 540;
-  font-variation-settings: "wght" 540;
   letter-spacing: -0.01em;
 }
 
@@ -235,7 +232,7 @@ a { color: inherit; }
   justify-content: center;
 }
 
-/* Inline Specimen & Chord Links (IBM Plex Mono) */
+/* Inline Specimen & Chord Links */
 .spec-row {
   pointer-events: auto;
   display: inline-flex;
@@ -243,7 +240,7 @@ a { color: inherit; }
   align-items: baseline;
   justify-content: center;
   gap: 4px 6px;
-  font-family: var(--m-mono);
+  font-family: var(--m-sans);
   font-size: 10.5px;
   line-height: 1.3;
   font-weight: 400;
@@ -282,7 +279,7 @@ a { color: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 10px 24px;
-  font-family: var(--m-mono);
+  font-family: var(--m-sans);
   font-size: 10.5px;
   line-height: 1.4;
   letter-spacing: 0.02em;
@@ -296,7 +293,6 @@ a { color: inherit; }
   font-family: var(--m-sans);
   font-size: 13px;
   font-weight: 560;
-  font-variation-settings: "wght" 560;
   letter-spacing: -0.01em;
 }
 
@@ -329,7 +325,7 @@ a { color: inherit; }
   align-items: center;
   gap: 6px;
   padding: 2px 0;
-  font: 500 10.5px/1 var(--m-mono);
+  font: 500 10.5px/1 var(--m-sans);
   letter-spacing: 0.04em;
   opacity: 0.66;
   transition: opacity 140ms ease;

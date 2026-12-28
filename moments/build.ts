@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { writeType } from "../ductus/type.ts";
 
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 export const DIST = join(HERE, "dist");
@@ -45,5 +46,6 @@ if (import.meta.main) {
   const out = process.argv[2];
   if (!out) rmSync(DIST, { recursive: true, force: true });
   build(out);
+  writeType(out ?? DIST);
   if (!out) console.log("built moments/dist");
 }

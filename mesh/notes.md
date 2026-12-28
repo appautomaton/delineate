@@ -1,7 +1,7 @@
 # Mesh Gradient
 
 A pure 4-tile `8 + 4` responsive Bento Grid of physical optical mesh studies rendered in WebGL2 GLSL 300 es
-with OKLab colour science, single-family Fontshare studio typography (`Cabinet Grotesk` + `IBM Plex Mono`),
+with OKLab colour science, delineate's own sans throughout (`ductus/`),
 autonomous vertical backlit-vessel scrolling, and nonlinear spring scroll & morph choreography — with **zero
 banner, zero hero, and zero dedicated header**, fitting all four live optical media cleanly inside one
 `1440 × 900` desktop viewport: **01 Frosted Halo** (anisotropic frosted morphing halo on pure porcelain /
@@ -47,12 +47,12 @@ triptych of analytical asymmetric silk-curtain plumes), and **04 Backlit Vessels
   `prism: 1.65`), autonomous `2.6 s` vertical spring auto-scrolling on Lantern yielding instantly on
   hover/drag/click and resuming `3.8 s` after leave, passive nonlinear scroll surge routing, staggered
   out-of-phase morphs (`Veil ~4.2 s`, `Prism ~5.1 s` offset `2.3 s`), strict per-tile `IntersectionObserver`
-  GPU culling (`0%` off-screen draws), zero-reflow `Cabinet Grotesk` variable typography, `1 px` `.plume-rule`
+  GPU culling (`0%` off-screen draws), vessel names that thin out of focus, `1 px` `.plume-rule`
   hairlines, bare-ground colophon controls synced to `delineate-theme`, and deep-link query params (`?plate=`,
   `?light=`, `?palette=`, `?shape=`, `?still`).
 - `card.ts` & `card.css`: the four-window landing-page preview card (`.mesh-show`), sharing ONE WebGL2 canvas
   across a `4 × 1` desktop (`2 × 2` narrow) grid on delineate's `--paper`/`--ink` tokens (`01`–`04` tabular
-  `IBM Plex Mono` numerals + `Cabinet Grotesk` names), syncing hovered slots to `mesh/?plate=<plate>`, caching
+  numerals and names), syncing hovered slots to `mesh/?plate=<plate>`, caching
   rects strictly inside `ResizeObserver`, pacing ambient drift at `24 fps` (including during host-page scroll)
   and ramping to `60 fps` on hover or spring motion, and sleeping completely off-screen.
 - `npm run mesh`: serves Mesh Gradient at http://localhost:5400/, rebuilding on save.
@@ -64,10 +64,9 @@ triptych of analytical asymmetric silk-curtain plumes), and **04 Backlit Vessels
    neutral colophon line beneath the grid. Each tile compiles only its own shader via
    `new MeshRenderer(canvas, { plates })` and sleeps off-screen (`0%` GPU/CPU). The landing card shares one
    4-plate WebGL2 context using `gl.viewport` and `gl.scissor`.
-2. **One disciplined Fontshare studio grotesque (`Cabinet Grotesk` + `IBM Plex Mono`).** Never clash three
-   competing display voices. Set tile titles (`540`), Plume poster headlines (`560` paper / `450` obsidian),
-   and Lantern vessel labels (`560 → 250` optical DOF on `contain: layout style` spans) in `Cabinet Grotesk`,
-   and tabular indices `01`–`04`, Plume micro-specs, and specimen links in `IBM Plex Mono`. Keep Plume's
+2. **One sans, delineate's own (`ductus/`).** Set tile titles (`540`), Plume poster headlines (`560` paper / `450` obsidian),
+   and Lantern vessel labels (`560 → 300` optical DOF on `contain: layout style` spans) by `font-weight`, and indices `01`–`04` in
+   tabular figures. Keep Plume's
    2-column Swiss poster grid uncollapsed above `145 px` sheet width with real `1 px` `.plume-rule` hairlines.
 3. **Unified porcelain/obsidian ground for Veil and Prism.** Never paint a separate bright blue/teal box behind
    3D crystals; float Prism solids directly on `uGround` (`#FCFCFB` Day / `#070913` Night) with crisp grazing

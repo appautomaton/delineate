@@ -2,7 +2,7 @@
 name: optical-mesh
 description: >
   Make or change Mesh Gradient (mesh/): a pure 4-tile 8+4 asymmetric WebGL2 GLSL 300 es optical mesh Bento
-  Grid with OKLab color science, unified Fontshare Cabinet Grotesk + IBM Plex Mono typography, autonomous
+  Grid with OKLab color science, delineate's own sans throughout, autonomous
   vertical backlit-vessel scrolling, nonlinear spring scroll & morph motion, and Day/Night optical physics —
   01 Frosted Halo (anisotropic frosted morphing halo on pure porcelain/obsidian), 02 Thin-Film Crystal
   (precision-cut raymarched 3D Cauchy & Airy crystal solids floating directly on pure porcelain/obsidian with
@@ -32,13 +32,12 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
 - **Radical chrome restraint — zero developer jargon.** Never dump `GLSL 300 ES`, `IOR`, `OPD`, watermarks, or
   control instructions onto the art. Every tile carries only its quiet `01`–`04` tabular index, title, and
   inline specimen strip (`04` keeps its top-right completely empty above `Reeded`'s flutes).
-- **One disciplined studio grotesque (`Cabinet Grotesk` `@1` + `IBM Plex Mono`).**
-  - Never mix three competing display voices. Load `https://api.fontshare.com/v2/css?f%5B%5D=cabinet-grotesk@1&display=swap`
-    paired with `IBM Plex Mono` (`400;500`).
-  - Set tile titles (`13.5 px`, `wght 540`), all 3 Plume poster headlines (`wght 560` paper vs `450` obsidian
-    halation compensation), and all 6 Lantern vessel labels (`wght 560 → 250` optical DOF on `contain: layout
-    style` spans, quantized to integer steps) in `Cabinet Grotesk`.
-  - Set tabular `01`–`04` indices, Plume micro-specs, and specimen strips in `IBM Plex Mono`. Use real `1 px`
+- **One sans, delineate's own (`ductus/`).**
+  - Link `../type/type.css`, as every work does, and set nothing in another face.
+  - Set tile titles (`13.5 px`, `font-weight: 540`), all 3 Plume poster headlines (`560` paper vs `450` obsidian
+    halation compensation), and all 6 Lantern vessel labels (`560 → 300` optical DOF on `contain: layout
+    style` spans, quantized to integer steps) by `font-weight`.
+  - Set `01`–`04` indices in tabular figures. Use real `1 px`
     `.plume-rule` hairline bars instead of ASCII underscores and keep Plume's 2-column Swiss poster grid
     uncollapsed above `145 px` sheet width.
 - **Unified porcelain/obsidian ground (`uGround`) and zero PowerPoint gloss dots.**
@@ -99,17 +98,17 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
 
 `npm run check` and `npm run site` pass with zero TypeScript or console errors, and in real GPU Chrome on
 `npm run mesh` (http://localhost:5400/):
-- Confirm `Cabinet Grotesk` and `IBM Plex Mono` report `status === "loaded"` (zero 3-font clash).
+- Confirm `AppAutomaton Sans` reports `status === "loaded"` and no page asks another host for a font.
 - Inspect the pure 4-tile `8 + 4` Bento Grid across **Desktop (`1440 × 900`, Day & Night)**, **Tablet
   (`820 × 1180`)**, and **Mobile (`390 × 844`)**, confirming:
   - Zero `#horizon` banner, zero coloured box behind controls, and all 4 live optical tiles + frameless
     colophon fit cleanly in one `1440 × 900` desktop viewport.
   - `01 Frosted Halo` and `02 Thin-Film Crystal` share pure `#FCFCFB` porcelain / `#070913` obsidian ground
     with zero painted sky-box behind crystals, zero circular Phong orb dots, and zero equator aliasing on `dome`.
-  - `03 Atmospheric Plumes` preserves crisp 2-column Swiss poster grids with `Cabinet Grotesk`, `1 px`
+  - `03 Atmospheric Plumes` preserves crisp 2-column Swiss poster grids with `1 px`
     `.plume-rule` hairlines, and readable Night Sheet 01 ink contrast.
   - `04 Backlit Vessels` spans full height on the right in `#070A10` obsidian with a clean empty top-right
     corner, auto-scrolls vertically every `2.6 s` with Y-axis anamorphic trails, pauses on hover, and snaps
-    `Cabinet Grotesk` labels sharp (`wght 560`, `filter: none`) at center lock.
+    labels sharp (`wght 560`, `filter: none`) at center lock.
   - Off-screen tiles burn `0` `gl.drawArrays` calls; `.mesh-show` on `site/dist/index.html` and
     `site/dist/mesh/card.jpg` render cleanly.

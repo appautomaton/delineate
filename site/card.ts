@@ -24,7 +24,6 @@ export type Card = {
   prepare(page: Page): Promise<void>;
 };
 
-const FONTS = "https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=IBM+Plex+Mono:wght@500&display=block";
 const settle = (page: Page, ms: number) => page.waitForTimeout(ms);
 
 export const CARDS: Card[] = [
@@ -40,9 +39,9 @@ export const CARDS: Card[] = [
         content: `.bar nav, .fab, .lede { display: none !important; }
           .opening-text { max-width: none; }
           .headline { font-size: 80px; }
-          .opening .works { max-width: 30rem; margin: 1.75rem 0 0; font: 500 .75rem/1.9 var(--mono); letter-spacing: .12em; text-transform: uppercase; text-wrap: balance; color: var(--soft); }`,
+          .opening .works { max-width: 30rem; margin: 1.75rem 0 0; font: 500 .75rem/1.9 var(--sans); letter-spacing: .1em; text-transform: uppercase; text-wrap: balance; color: var(--soft); }`,
       });
-      await page.evaluate(`document.querySelector(".headline").insertAdjacentHTML("afterend", '<p class="works">Cut · Moments · Mesh · Assembly · Cabinet · Patch · Zoom · Characters · Collage · Portraits · Garden · Footers</p>')`);
+      await page.evaluate(`document.querySelector(".headline").insertAdjacentHTML("afterend", '<p class="works">Cut&nbsp;· Moments&nbsp;· Mesh&nbsp;· Assembly&nbsp;· Cabinet&nbsp;· Patch&nbsp;· Zoom&nbsp;· Characters&nbsp;· Collage&nbsp;· Portraits&nbsp;· Garden&nbsp;· Footers</p>')`);
       await page.waitForFunction("document.querySelector('.headline.is-drawn') && document.querySelector('.bouquet.is-drawn')");
       await settle(page, 1600); // the headline's wash settles under its strokes
     },
@@ -57,7 +56,7 @@ export const CARDS: Card[] = [
           .share { height: 100vh; display: grid; grid-template-columns: 1fr 34rem; align-items: center; gap: 4rem; padding: 0 5.5rem 0 6.25rem; }
           .share h1 { margin: 0; font: 400 80px/1 var(--serif); letter-spacing: -.015em; }
           .share p { margin: 1.4rem 0 0; max-width: 26rem; color: var(--soft); font-size: 1.0625rem; line-height: 1.55; }
-          .share .works { margin-top: 2rem; font: 500 .75rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+          .share .works { margin-top: 2rem; font: 500 .75rem/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; }
           .share .mark { position: fixed; top: 1.25rem; left: 6.25rem; font: 400 1.375rem/1 var(--serif); }`,
       });
       await page.evaluate(`(async () => {
@@ -85,12 +84,11 @@ export const CARDS: Card[] = [
     description: "Twelve gardens from around the world, drawn plant by plant in watercolour and ink, that grow in round whatever they frame.",
     alt: "The word Garden in the clearing of a tropical garden drawn in watercolour and ink: frangipani, mango, monstera and bird of paradise.",
     async prepare(page) {
-      await page.addStyleTag({ url: FONTS });
       await page.addStyleTag({
         content: `.controls { display: none !important; }
           .share { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; text-align: center; pointer-events: none; color: #1B1B19; }
-          .share h1 { margin: 0; font: 400 80px/1 "Hedvig Letters Serif", serif; letter-spacing: -.015em; }
-          .share p { margin: 1.25rem 0 0; font: 500 .75rem/1 "IBM Plex Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: #62625C; }`,
+          .share h1 { margin: 0; font: 400 80px/1 "AppAutomaton Serif", serif; letter-spacing: -.015em; }
+          .share p { margin: 1.25rem 0 0; font: 500 .75rem/1 "AppAutomaton Sans", sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #62625C; }`,
       });
       await page.evaluate(`document.body.insertAdjacentHTML("beforeend", '<div class="share"><h1>Garden</h1><p>Twelve gardens · drawn plant by plant</p></div>')`);
       await page.evaluate("document.fonts.ready");
@@ -161,15 +159,14 @@ export const CARDS: Card[] = [
     render: "mesh/?still",
     alt: "Mesh Gradient: four optical mesh studies—frosted halo, rising laminar plumes, thin-film dispersive crystal, and backlit superellipse glass vessels.",
     async prepare(page) {
-      await page.addStyleTag({ url: FONTS });
       await page.addStyleTag({ url: "mesh/card.css" });
       await page.addStyleTag({
         content: `body > *:not(.share) { display: none !important; }
-          body { background: #F8F7F2; color: #1B1B19; --paper: #F8F7F2; --ink: #1B1B19; --soft: #62625C; --serif: "Hedvig Letters Serif", Georgia, serif; --sans: "Cabinet Grotesk", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace; }
+          body { background: #F8F7F2; color: #1B1B19; --paper: #F8F7F2; --ink: #1B1B19; --soft: #62625C; --serif: "AppAutomaton Serif", Georgia, serif; --sans: "AppAutomaton Sans", system-ui, sans-serif; }
           .share { height: 100vh; display: grid; grid-template-columns: 1fr 41rem; align-items: center; gap: 3rem; padding: 0 4.25rem 0 4.75rem; }
           .share h1 { margin: 0; font: 400 72px/1.02 var(--serif); letter-spacing: -.018em; }
-          .share p { margin: 1.35rem 0 0; max-width: 24rem; color: var(--soft); font: 440 1.04rem/1.55 var(--sans); font-variation-settings: "wght" 440; }
-          .share .works { margin-top: 1.85rem; font: 500 .72rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: var(--soft); }
+          .share p { margin: 1.35rem 0 0; max-width: 24rem; color: var(--soft); font: 440 1.04rem/1.55 var(--sans); }
+          .share .works { margin-top: 1.85rem; font: 500 .72rem/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: var(--soft); }
           .share .mark { position: fixed; top: 1.5rem; left: 4.75rem; font: 400 1.375rem/1 var(--serif); }
           .share .mg-foot { display: none; }`,
       });

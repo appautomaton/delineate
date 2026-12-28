@@ -3,7 +3,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
-  font: 13px/1.4 ui-sans-serif, system-ui, sans-serif;
+  font: 13px/1.4 "AppAutomaton Sans", system-ui, sans-serif;
 }
 
 .sheet {

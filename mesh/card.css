@@ -1,6 +1,6 @@
 /* Mesh Gradient landing-page entry card: wears delineate's own --paper and --ink tokens, rendering
    all four live optical plates inside one shared WebGL2 canvas (4×1 desktop, 2×2 below 560px) paired
-   with IBM Plex Mono tabular numerals (01-04) and Cabinet Grotesk plate names. */
+   with tabular numerals (01-04) and plate names, in delineate's sans. */
 
 .mesh-host {
   display: block;
@@ -19,8 +19,7 @@
   --mg-paper: var(--paper, #F8F7F2);
   --mg-ink: var(--ink, #1B1B19);
   --mg-soft: var(--soft, #62625C);
-  --mg-sans: "Cabinet Grotesk", var(--sans, ui-sans-serif, system-ui, sans-serif);
-  --mg-mono: var(--mono, "IBM Plex Mono", ui-monospace, monospace);
+  --mg-sans: var(--sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
 
   display: grid;
   gap: 10px;
@@ -118,7 +117,7 @@
 }
 
 .mg-num {
-  font-family: var(--mg-mono);
+  font-family: var(--mg-sans);
   font-size: 10px;
   line-height: 1;
   font-weight: 400;
@@ -132,7 +131,6 @@
   font-size: 12px;
   line-height: 1;
   font-weight: 540;
-  font-variation-settings: "wght" 540;
   letter-spacing: -0.01em;
   color: var(--mg-ink);
   contain: layout style;
@@ -143,7 +141,7 @@
 }
 
 .mg-slot.is-hot .mg-name {
-  font-variation-settings: "wght" 620;
+  font-weight: 620;
 }
 
 /* Graceful static gradient preview if WebGL2 is unavailable. */
@@ -167,7 +165,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 1px 3px 0;
-  font: 500 10.5px/1 var(--mg-mono);
+  font: 500 10.5px/1 var(--mg-sans);
   letter-spacing: 0.04em;
   white-space: nowrap;
   color: var(--mg-soft);

@@ -1,6 +1,6 @@
 /* Assembly's page, as the hands leave it. It keeps delineate's paper, ink, crayons and margins, by day and by
-   night, so it sits in the site as its other works do; its type is its own: Hedvig Letters Serif for display, its
-   sister Hedvig Letters Sans for reading, and Fragment Mono for everything the tool says. */
+   night, so it sits in the site as its other works do; its type is delineate's own (ductus/): the serif for
+   display, the sans for reading and for everything the tool says. */
 
 :root {
   --paper: #f8f7f2;
@@ -9,9 +9,9 @@
   --quiet: color-mix(in srgb, var(--ink) 48%, var(--paper));
   --rule: color-mix(in srgb, var(--ink) 14%, transparent);
   --card: color-mix(in srgb, var(--paper) 72%, #fff);
-  --serif: "Hedvig Letters Serif", Georgia, serif;
-  --sans: "Hedvig Letters Sans", system-ui, sans-serif;
-  --mono: "Fragment Mono", ui-monospace, monospace;
+  --serif: "AppAutomaton Serif", Georgia, serif;
+  --sans: "AppAutomaton Sans", system-ui, sans-serif;
+  --code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --margin: clamp(1.25rem, 5vw, 5rem);
   --c-blue: #2f4fb8; --c-deep: #1e2f7e; --c-ochre: #d9a532; --c-red: #cf3f2c; --c-maroon: #8e2a24;
   --c-green: #4c7e37; --c-olive: #8c9b3c; --c-pink: #de7c93; --c-violet: #6b55b3; --c-graphite: #3a3a38;
@@ -44,7 +44,7 @@ html {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
-  /* Each face comes in one weight; a weight the browser makes up would undo it. */
+  /* A weight or a slant the browser makes up would undo the drawing. */
   font-synthesis: none;
   transition: background-color 0.5s, color 0.5s;
 }
@@ -122,7 +122,7 @@ h3 {
 .path,
 .work-n,
 .work-medium {
-  font: 400 0.6875rem/1.4 var(--mono);
+  font: 400 0.6875rem/1.4 var(--sans);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--quiet);
@@ -405,7 +405,7 @@ h2 {
   gap: 7px;
   padding: 0.8rem 1rem;
   border-bottom: 1px solid rgb(255 255 255 / 0.07);
-  font: 0.75rem var(--mono);
+  font: 0.75rem var(--sans);
   color: #8e8b83;
 }
 
@@ -422,7 +422,7 @@ h2 {
 
 .editor-lines {
   padding: 1.4rem 1.6rem 1.6rem;
-  font: 0.8125rem/1.8 var(--mono);
+  font: 0.8125rem/1.8 var(--code);
   overflow-x: auto;
 }
 
@@ -503,7 +503,7 @@ h2 {
 
 .confession-lead {
   margin-bottom: 0.75rem;
-  font: 400 0.8125rem/1.6 var(--mono);
+  font: 400 0.8125rem/1.6 var(--sans);
   color: var(--c-red);
 }
 
@@ -569,7 +569,8 @@ h2 {
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink) 92%, transparent);
   color: var(--paper);
-  font: 400 0.75rem/1.4 var(--mono);
+  font: 400 0.75rem/1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
   white-space: pre;
   box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.5);
   backdrop-filter: blur(8px);

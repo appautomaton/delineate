@@ -10,10 +10,9 @@
 [![Last commit](https://img.shields.io/github/last-commit/appautomaton/delineate)](https://github.com/appautomaton/delineate/commits/main)
 
 Portraits that come apart, gardens that grow as you scroll, small worlds at the foot of a web page,
-a page made in front of you by a crew of hands, a vase that keeps changing its flowers, and a page not
-found that has sunk. Everything is
-drawn in code, and each piece comes with its source, and most with a skill your AI agent can follow
-to make one like it.
+a page made in front of you by a crew of hands, a vase that keeps changing its flowers, and a page
+not found that has sunk. Everything is drawn in code, down to the letters it is set in, and each
+piece comes with its source, and most with a skill your AI agent can follow to make one like it.
 
 The name is *delineate*: to draw the outline of something. Its handle, d3lin3at3, writes each e as
 a 3. On the project's page the 3s turn over as you scroll and show the e on their backs.
@@ -118,6 +117,7 @@ npm run dev    # the Garden at http://localhost:5173, rebuilt whenever you save
 | `npm run zoom` | Serves Zoom at http://localhost:5420/, with `?at=0..6` for where to begin, in worlds, `?theme=day\|night`, and `?still` to begin at rest, rebuilding on save. |
 | `npm run cabinet` | Serves Cabinet at http://localhost:5430/, with `?light=day\|night` and `?look=<slug>` to come close to one opening, rebuilding on save. |
 | `npm run sideshow` | Serves Sideshow at http://localhost:5440/, with `#north`, or another poster's name, to open on it, rebuilding on save. |
+| `npm run ductus` | Serves the type bench at http://localhost:5450/: the serif and the sans every page is set in, at every weight and size, their strokes with a grip on each part, and the fonts to take away. `npm run ductus:check` holds the compiled fonts to their drawings. |
 | `npm run flotsam:measure` | Measures Flotsam in a Chrome of its own: the page's frames, the water's thread, and whether the water sleeps when still. |
 | `npm run site` | Builds delineate's site into `site/dist/`: its page (ending in the seven-world Footers component), and Cut, the Garden, the Footers demo, Patch, Zoom, Characters, Collage, Paprika Girl's separation page, Assembly, Moments and Mesh Gradient that its sections open, Rain, Glass and Sideshow which its footer lists, and Flotsam as its `404.html`. Collage needs `npm run collage:draw` first. It also renders, in Chrome, the card a shared link shows. |
 | `npm run deploy` | Builds the site and publishes it to GitHub Pages, at https://delineate.appautomaton.com/. Pushing `main` runs it first, and holds the push back if the site fails to build; `git push --no-verify` skips it. |
@@ -151,6 +151,7 @@ mesh/        Mesh Gradient: four WebGL2 optical mesh studies, OKLab palettes, be
 patch/       Patch: six homologous SVG-to-WebGL2 embroidered patches, specimen sheet, modal, and landing card
 zoom/        Zoom: six painted worlds, each inside the last, the brush they are painted with, the fall, and landing card
 cabinet/     Cabinet: six openings and the things in them, the light, the flat prints, and landing card
+ductus/      delineate's type: the serif and the sans every page is set in, drawn stroke by stroke, their compiler, and the bench
 sideshow/    Sideshow: seven posters drawn from one WebGL2 context, their reel, and the bill beside it
 site/        delineate's own page
 tools/       the small static server the dev tools share
@@ -159,7 +160,7 @@ tools/       the small static server the dev tools share
 AGENTS.md    how to work here: a worktree per piece of work, and what a push to main does
 ```
 
-Assembly, Cabinet, Characters, Cut, Flotsam, Footers, Glass, Mesh Gradient, Moments, Monoline, Patch, Rain, Zoom and the site keep a `notes.md` beside their code with
+Assembly, Cabinet, Characters, Cut, Ductus, Flotsam, Footers, Glass, Mesh Gradient, Moments, Monoline, Patch, Rain, Zoom and the site keep a `notes.md` beside their code with
 the rules a change must keep; [`garden/climates.md`](garden/climates.md) holds the gardens' botany.
 
 ## License

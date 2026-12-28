@@ -22,7 +22,7 @@ body {
   overscroll-behavior: none;
   background: var(--paper);
   color: var(--ink);
-  font-family: "Hedvig Letters Serif", "Iowan Old Style", Palatino, Georgia, serif;
+  font-family: "AppAutomaton Serif", Georgia, serif;
   transition: background-color var(--dusk) ease-in-out, color var(--dusk) ease-in-out;
   -webkit-tap-highlight-color: transparent;
 }

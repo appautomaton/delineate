@@ -44,9 +44,9 @@ the pace they scroll: every frame of it should hold as a page, mid-build or done
   buds, a butterfly and a fallen petal. The stems show through the glass, paler and set aside at the water line.
   Its shapes beyond the crayon's own (aster, daisy, lavender, fern, berries, butterfly, vase) are built here from
   the crayon's petal, stroke, line, spiral and colouring.
-- **Type**: Hedvig Letters Serif for display and its sister Hedvig Letters Sans for reading, so the page speaks in
-  one family; Fragment Mono for everything the tool says (tags, badges, rulers, the readout, code). Each comes in
-  one weight, so the page sets `font-synthesis: none` and never asks for another.
+- **Type**: delineate's own (`ductus/`), the serif for display and the sans for reading and for everything the tool says
+  (tags, badges, rulers, the readout, whose figures are tabular so that it holds still as it counts). Code alone is in the
+  system's monospace.
 - **`index.html`, `style.css`, `main.ts`**: the page the crew builds.
 - **`show.ts`**, **`show.html`**, **`show.css`**: Assembly as delineate's page shows it, a sheet on which six
   hands build a miniature of its first screen, rest, clear it and build it again while it is in view.

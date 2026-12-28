@@ -18,8 +18,7 @@
   --mc-paper: var(--paper, #F8F7F2);
   --mc-ink: var(--ink, #1B1B19);
   --mc-soft: var(--soft, #62625C);
-  --mc-mono: var(--mono, "IBM Plex Mono", ui-monospace, monospace);
-  --mc-sans: var(--sans, "General Sans", ui-sans-serif, system-ui, sans-serif);
+  --mc-sans: var(--sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
 
   display: grid;
   gap: 10px;
@@ -160,7 +159,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 0 3px;
-  font: 500 10.5px/1 var(--mc-mono);
+  font: 500 10.5px/1 var(--mc-sans);
   letter-spacing: 0.04em;
   color: var(--mc-soft);
 }

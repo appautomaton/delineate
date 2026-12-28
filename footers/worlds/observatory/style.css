@@ -73,7 +73,7 @@
 :global .ob-seefill { fill: var(--ob-paper); }
 :global .ob-starfill { fill: var(--ob-ink); }
 :global .ob-balloon { fill: var(--ob-paper); stroke: var(--ob-ink); stroke-width: .6; }
-:global .ob-label { fill: var(--ob-ink); font: 500 8.5px "Alegreya Sans", sans-serif; letter-spacing: .08em; }
+:global .ob-label { fill: var(--ob-ink); font: 500 8.5px "AppAutomaton Sans", sans-serif; letter-spacing: .08em; }
 :global .ob-label--small { font-size: 7px; opacity: .8; }
 :global .ob-label--num { font-size: 8.5px; text-anchor: middle; }
 :global .ob-label--big { font-size: 15px; font-weight: 700; }

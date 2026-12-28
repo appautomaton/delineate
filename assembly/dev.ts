@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "../tools/serve.ts";
 import { build } from "./build.ts";
+import { writeType } from "../ductus/type.ts";
 
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 const OUT = join(tmpdir(), "d3lin3at3-assembly");
@@ -17,6 +18,7 @@ const OUT = join(tmpdir(), "d3lin3at3-assembly");
 const IGNORED = /^dist(\/|$)/;
 
 build(OUT);
+writeType(OUT);
 const { url, notify } = await serve(OUT, { port: Number(process.argv[2] ?? 5310), reload: true });
 console.log(`Assembly at ${url}, the pointers at ${url}studies/pointers/, built in ${OUT}`);
 

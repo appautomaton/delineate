@@ -9,7 +9,7 @@
 import type { Shape } from "./water/bodies.ts";
 import type { Pt } from "./water/sim.ts";
 
-const FACE = "Hedvig Letters Serif";
+const FACE = "AppAutomaton Serif";
 const VENEERS = 8; // layers of the edge
 const SIDE = { x: 0.5, y: 0.9 }; // px each veneer lies along the light's way
 const BALLAST = 5; // how much heavier the foot is than the head, less one

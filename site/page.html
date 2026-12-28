@@ -6,10 +6,9 @@
 <title>delineate</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="description" content="Drawings that move when you do. Each comes with its source and a skill your AI agent can follow to make one like it.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap">
+<link rel="preload" href="type/serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="type/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="type/type.css">
 <script>
 {{FOOTER_EARLY}}  try { if (localStorage.getItem("delineate-pace") === "full") document.documentElement.dataset.pace = "full"; } catch {}
 </script>
@@ -24,9 +23,8 @@
     --ink: #1B1B19;
     --soft: #62625C;
     --rule: color-mix(in srgb, var(--ink) 14%, transparent);
-    --serif: "Hedvig Letters Serif", Georgia, serif;
-    --sans: "General Sans", system-ui, sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --serif: "AppAutomaton Serif", Georgia, serif;
+    --sans: "AppAutomaton Sans", system-ui, sans-serif;
     --margin: clamp(1.25rem, 5vw, 5rem);
     --settle: cubic-bezier(.2, .8, .2, 1);
     --c-blue: #2F4FB8; --c-deep: #1E2F7E; --c-ochre: #D9A532; --c-red: #CF3F2C; --c-maroon: #8E2A24;
@@ -116,7 +114,7 @@
 
   /* Crayon. Every strand draws on in the time the hand took over it. Once the drawing is done the strands
      stop, and the paper's tooth comes up through the wax: the drawing is masked by the tooth under a solid
-     layer that fades out. Icons are too small for grain, and the lettered headline must read as ink. */
+     layer that fades out. Icons are too small for grain, and the written headline must read as ink. */
   @property --bare { syntax: "<number>"; inherits: false; initial-value: 1; }
   .wax path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
   .draw.is-drawing .wax path { animation: draw var(--t) linear var(--d) forwards; }
@@ -153,12 +151,12 @@
     content: ""; position: absolute; z-index: -1; inset: -3rem -4rem; pointer-events: none;
     background: radial-gradient(closest-side, var(--paper) 58%, transparent);
   }
-  /* The call and the links are set in the typewriter's capitals, each underlined by a fine line of crayon. */
-  /* The headline is drawn: each line of words lies under a crayon drawing of itself, traced from the same serif
-     at the same size, which letters it in on arrival, outline first, then colour. The words stay in the page,
+  /* The call and the links are set in small capitals, spaced out, each underlined by a fine line of crayon. */
+  /* The headline is written: each line of words lies under a crayon drawing of itself, which writes the same letters
+     at the same size, weight and spacing, stroke by stroke (site/headline.ts). The words stay in the page,
      unseen, for reading aloud, finding and copying. Under the pointer the three lines lean apart, each by its own
      amount; as the page moves on, they drift off in turn. */
-  .headline { margin: 0; font: 400 clamp(2.5rem, 4.4vw, 4rem)/1.04 var(--serif); letter-spacing: -.015em;
+  .headline { margin: 0; font: 460 clamp(2.5rem, 4.4vw, 4rem)/1.04 var(--serif); letter-spacing: -.015em;
     --px: 0; --py: 0; }
   .headline .line { position: relative; display: block; width: max-content;
     transform: translate(calc(var(--px) * (var(--n) + 1) * 3px), calc(var(--py) * (var(--n) + 1) * 2px)); transition: transform .8s var(--settle); }
@@ -166,8 +164,8 @@
   .headline .wax { position: absolute; left: -.12em; top: 0; overflow: visible; }
   .headline .tone { fill: var(--ink); stroke: none; opacity: 0; transition: opacity 1.2s ease; }
   .headline.is-drawn .tone { opacity: .58; }
-  .opening p { margin: 1.5rem 0 0; color: var(--soft); max-width: 28rem; font-size: 1rem; text-wrap: pretty; }
-  .call { position: relative; display: inline-block; margin-top: 2.25rem; padding-bottom: .55rem; font: 500 .6875rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; color: var(--ink); }
+  .opening p { margin: 1.5rem 0 0; color: var(--soft); max-width: 31rem; font-size: 1rem; text-wrap: pretty; }
+  .call { position: relative; display: inline-block; margin-top: 2.25rem; padding-bottom: .55rem; font: 500 .6875rem/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; text-decoration: none; color: var(--ink); }
   .call .mark { left: -4%; bottom: -.1rem; width: 108%; height: .7rem; }
   .arrow { display: inline-block; margin-left: .55em; transition: translate .35s var(--settle); }
   .call:hover .arrow { translate: .3em 0; }
@@ -219,7 +217,7 @@
 
   .bed h2, .work h2 { margin: 0; font: 400 clamp(1.75rem, 2.4vw, 2rem)/1.1 var(--serif); letter-spacing: -.01em; }
   .bed p, .work p { margin: .85rem 0 0; color: var(--soft); max-width: 26rem; font-size: .9375rem; text-wrap: pretty; }
-  .take { display: flex; flex-wrap: wrap; gap: .9rem 1.5rem; margin: 1.25rem 0 0; font: 500 .6875rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+  .take { display: flex; flex-wrap: wrap; gap: .9rem 1.5rem; margin: 1.25rem 0 0; font: 500 .6875rem/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; }
   .take a { position: relative; padding-bottom: .55rem; color: inherit; text-decoration: none; }
   .take .mark { left: -4%; bottom: -.15rem; width: 108%; height: .7rem; }
   h2 > span { display: inline-block; }
@@ -864,13 +862,12 @@
     });
   }
 
-  // Mesh Gradient: defers WebGL2 context creation, shader compilation, and Cabinet Grotesk until approached.
+  // Mesh Gradient: defers WebGL2 context creation, and shader compilation until approached.
   {
     const host = document.querySelector("[data-mesh-card]");
     whenNear(host, async () => {
-      const [, , { mountCard }] = await Promise.all([
+      const [, { mountCard }] = await Promise.all([
         loadStyle("mesh/mesh/card.css"),
-        loadStyle("https://api.fontshare.com/v2/css?f%5B%5D=cabinet-grotesk@1&display=swap"),
         import("./mesh/mesh/card.js"),
       ]);
       mountCard(host);
@@ -988,7 +985,7 @@
   {
     const live = "./assets/live/site/live/";
     const still = () => bouquet.classList.add("is-still");
-    const typewriter = () => loadStyle(NERD_FONT).then(() => document.fonts.load('400 86px "VictorMono NF Obl"', "d3")).then(() => '"VictorMono NF Obl", "IBM Plex Mono", monospace');
+    const typewriter = () => loadStyle(NERD_FONT).then(() => document.fonts.load('400 86px "VictorMono NF Obl"', "d3")).then(() => '"VictorMono NF Obl", ui-monospace, monospace');
     const line = async () => {
       const { mountLine } = await import(`${live}line/show.js`);
       mountLine(typewriter());

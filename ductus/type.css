@@ -1,0 +1,8 @@
+/* delineate's type, drawn in ductus/. One file holds every weight from 300 to 700, and a drawing for every size: open and
+   sturdy at 16 px, fine and close at 72 and more. The browser picks the one for the size it sets. */
+@font-face { font-family: "AppAutomaton Serif"; src: url("serif.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "AppAutomaton Sans"; src: url("sans.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+
+/* Light letters on a dark page look heavier than dark ones on a light page, so by night they are drawn a little lighter.
+   Grade changes no letter's width: nothing moves when the light does. */
+:root:is([data-theme="night"], [data-theme="dark"], [data-light="night"]), body[data-light="night"] { font-variation-settings: "GRAD" -40; }

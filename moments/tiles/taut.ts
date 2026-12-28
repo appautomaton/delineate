@@ -742,7 +742,7 @@ export const bellToggle: TileSpec = {
       "text-anchor": "middle",
       "dominant-baseline": "central",
       fill: "var(--m-paper)",
-      "font-family": "var(--m-mono)",
+      "font-family": "var(--m-sans)",
       "font-size": 10.8,
       "font-weight": 600,
     });

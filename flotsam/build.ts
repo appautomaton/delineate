@@ -10,10 +10,11 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sea } from "./drawings.ts";
+import { writeType } from "../ductus/type.ts";
+import { TSC } from "../tools/tsc.ts";
 
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 export const DIST = join(HERE, "dist");
-const TSC = fileURLToPath(new URL("../node_modules/.bin/tsc", import.meta.url));
 
 // Into `out`, as its root: out/404.html and out/flotsam/. Clears only what it writes, so a site can build into
 // its own root.
@@ -33,5 +34,6 @@ export function build(out = DIST): void {
 if (import.meta.main) {
   rmSync(DIST, { recursive: true, force: true });
   build();
+  writeType(DIST);
   console.log("built flotsam/dist");
 }

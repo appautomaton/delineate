@@ -98,7 +98,7 @@ export const detentDial: TileSpec = {
       "text-anchor": "middle",
       "dominant-baseline": "central",
       fill: "var(--m-ink)",
-      "font-family": "var(--m-mono)",
+      "font-family": "var(--m-sans)",
       "font-size": 14.5,
       "font-weight": 600,
     });
@@ -747,7 +747,7 @@ export const odometer: TileSpec = {
           "text-anchor": "middle",
           "dominant-baseline": "central",
           fill: "var(--m-ink)",
-          "font-family": "var(--m-mono)",
+          "font-family": "var(--m-sans)",
           "font-size": 20.5,
           "font-weight": 600,
         });

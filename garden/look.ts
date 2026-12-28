@@ -10,6 +10,7 @@
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { launch, photograph } from "../portraits/harness/browser.ts";
+import { type } from "../ductus/type.ts";
 import { serve } from "../tools/serve.ts";
 import { DIST, build } from "./build.ts";
 import { GARDENS } from "./src/garden/gardens.ts";
@@ -33,7 +34,7 @@ if (unknown.length) throw new Error(`No garden named ${unknown.join(", ")}. Gard
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 build();
-const server = await serve(DIST);
+const server = await serve(DIST, { mounts: { "/type": type() } });
 const browser = await launch();
 try {
   for (const key of keys) {
