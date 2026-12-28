@@ -74,6 +74,8 @@ void main() { ivec2 i = ivec2(gl_FragCoord.xy); vec4 r = at(i); vec2 p = vec2(${
   float gloss = (pow(nh, 16.) * 1.1 * oil + pow(nh, 70.) * 3.4 * oil * oil) * f * 9. * mix(1., 1.5 * smoothstep(.52, .80, noise(p * vec2(1.7, 4.) + 9.)) + .05, r.w) * max(nl, 0.);
   float tone = many(p * .8 + 9.), blood = smoothstep(.35, .8, many(p * vec2(1.1, 1.6) + 30.)); vec3 skin = mix(vec3(.50, .325, .245), vec3(.43, .255, .20), tone) * mix(vec3(1), vec3(.98, .80, .76), blood * .7) * mix(1., .72, clamp(-r.y * 7., 0., 1.)); skin = mix(skin, vec3(.34, .16, .14), r.w * .8);
   vec3 light = skin * (soft * free * falls * vec3(1.05, 1., .93) * 1.25 + open * vec3(.010, .011, .014)) + gloss * free * falls * vec3(1., .98, .95) * mix(.35, 1., open);
+  // The edge of the lower lid is wet in places, not all along: a light that ran the whole of it would be a rim of wire.
+  light *= mix(1., .30 + .95 * smoothstep(.05, .95, .5 + .30 * sin(p.x * .83 + 1.1) + .16 * sin(p.x * 1.9 + .4) + .07 * sin(p.x * 4.3)), smoothstep(1.7, .5, -r.z) * smoothstep(0., -3., p.y));
   c = vec4(light * mix(open, 1., .45), smoothstep(MM * .9, -MM * .9, r.z)); }`;
 
 /** The lit skin, and in alpha where there is skin and not the eye. */
@@ -100,7 +102,8 @@ void main() { vec2 p = (vUv * 2. - 1. - uShift) * (uCam.z - 11.5) / uLens + uCam
   if (y > .5 * (u + l)) y = y < fold ? mix(up, fold, max((y - u) / max(fold - u, .2), -.06)) : y; else y = y > low - 7. ? mix(low, low - 7., max((l - y) / (l - low + 7.), -.06)) : y;
   // How sharp it is seen is asked of the place before it is drawn out, for between the lids that jumps.
   const vec2 ALL = vec2(${FIELD[2]}., ${FIELD[3]}.); vec4 s = textureGrad(uSkin, (vec2(p.x, y) - vec2(${FIELD[0]}., ${FIELD[1]}.)) / ALL, dFdx(p) / ALL, dFdy(p) / ALL); s.rgb = s.rgb * s.rgb / (s.rgb + .10) * 1.5; float grey = dot(s.rgb, vec3(.35, .5, .15)); vec3 k = mix(grey * mix(vec3(.93, .98, 1.08), vec3(1.05, 1., .92), smoothstep(0., .3, grey)), s.rgb, uColor);
-  c = vec4(k * uLit * s.a, s.a) * uThere; }`;
+  // A flag stands before the lamp, so that the corner where the page has its name is dark.
+  k *= mix(.16, 1., smoothstep(.10, .52, length((vUv - vec2(0., 1.)) * vec2(1.25, 1.)))); c = vec4(k * uLit * s.a, s.a) * uThere; }`;
 /** The lashes, each a hair bent in the plane of the picture: out of the lid's edge toward us, and up. */
 const HAIR = `${HEAD}${LINES_OF}
 uniform sampler2D uHairs; uniform vec3 uCam; uniform vec2 uLens, uShift, uLid; uniform float uPoint; out float vX; flat out float vThin; out float vS; out float vAt;
