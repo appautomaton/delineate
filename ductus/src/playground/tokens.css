@@ -1,0 +1,46 @@
+/*
+ * Three inks: black, paper, and the red the pair is shown on. A ground is one of them, and every
+ * section stands on one; `ground-a` and `ground-b` are paper and ink, and change places with the
+ * scheme. Grade follows the ground, so light type on black is drawn a little lighter.
+ */
+@property --wght { syntax: '<number>'; inherits: true; initial-value: 400; }
+@property --grad { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+:root {
+  --ink: #0c0c0d;
+  --paper: #fff;
+  --red: #e8391d;
+  --red-deep: #b8230c;
+  --red-lit: #ff5c3c;
+
+  /* Fonts, set as they are compiled: the faces on show, and the last of them for the page's own words. */
+  --f0: 'none';
+  --f1: 'none';
+  --ui: 'none';
+  --system: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --fvs0: normal;
+  --fvs1: normal;
+  --features: 'kern' 1;
+  --grade-on-ink: -40;
+  --grade-on-paper: 0;
+
+  --gutter: max(20px, 2.4vw);
+  --note: clamp(15px, 1.12vw, 18px);
+  --dock: 76px;
+  --snap: 140ms cubic-bezier(.2, 0, 0, 1);
+}
+
+.ground-a, .ground-b, .case, .red { background: var(--bg); color: var(--fg); }
+.red { --bg: var(--red); --fg: var(--ink); --other: var(--paper); --soft: var(--ink); --grad: var(--grade-on-paper); --strokes: --on-red; }
+
+:root[data-scheme='light'] .ground-a,
+:root[data-scheme='dark'] .ground-b,
+:root[data-scheme='dark'] .case {
+  --bg: var(--paper); --fg: var(--ink); --other: var(--red); --soft: #5d5d61; --grad: var(--grade-on-paper); --strokes: --on-paper;
+}
+:root[data-scheme='dark'] .ground-a,
+:root[data-scheme='light'] .ground-b,
+:root[data-scheme='light'] .case,
+.dock, .shape, .drawer {
+  --bg: var(--ink); --fg: var(--paper); --other: var(--red-lit); --soft: #a3a3a8; --grad: var(--grade-on-ink); --strokes: --on-ink;
+}

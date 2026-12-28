@@ -36,6 +36,10 @@ region maps, which are media and stay local.
     the rule under Garden, unbroken at every width. `route.ts` says where it goes, measured from the works, and keeps to
     the margins where they are stacked; `hands.ts` is its eight media in one shader; `show.ts` follows the scroll.
   - `live/pace.ts`: how often anything may draw (see below).
+- **`headline.ts`**: the headline, written in the Footers' crayon along the strokes of the page's own serif (`ductus/setting.ts`),
+  letter by letter, stems first and serifs last. `.headline` sets the same words under it, unseen, at the same weight,
+  tracking and leading; change one and change the other.
+- **`type/`**: the two fonts and `type.css`, compiled from `ductus/`. Every page of the site takes its type from there.
 - **`icons.ts`**: the icons, drawn with the Footers' crayon (`footers/crayon/`), and the tab's mark, flat, since at
   sixteen pixels the grain is only noise.
 - **`portrait.ts`**, **`raster.ts`**: the first splits a layered portrait into one standalone SVG per plane, each keeping
@@ -59,6 +63,8 @@ is the browser's own and is never held back.
 - **Part a line only where nobody can see it.** The row slides under a page that scrolls, so the line is laid in three
   legs on canvases that move apart. They meet at the row's top and bottom edges, which lie at the window's own edges for
   as long as the row slides. When the line ran off one side of the page and came in lower down, it read as broken.
+- **Colour along the form, letters too.** The headline was once outlined and hatched at one angle, like type with a texture
+  laid on it, beside flowers whose crayon follows every petal. Written along its strokes it came from the same hand.
 - **A narrow page gets the idea too.** The line was once left out below 64rem for want of a margin, and a reader with a
   small window met a page without it. Half of the narrowest margin is enough for a line.
 - **Measure from the layout, not from what is seen.** A work is still scaled and shifted while it develops, so
@@ -123,4 +129,4 @@ is the browser's own and is never held back.
   planes part mid-scroll, the festival plane's left edge and the sky's top still show.
 - **Growth.** `page.html` carries a pared-down copy of the growth in `garden/src/main.ts`; a change to how the
   Garden grows must be made in both until they share a module.
-- **Weight.** `index.html` is 0.8 MB, 0.2 MB gzipped, most of it the crayon headline and icons.
+- **Weight.** `index.html` is 0.7 MB, most of it the crayon headline and icons.

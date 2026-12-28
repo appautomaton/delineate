@@ -1,0 +1,80 @@
+# Ductus
+
+delineate's own type, drawn in code as everything else on the site is: a serif and a sans made as one pair. *Ductus* is
+the order and direction of the strokes a letter is written in. Every page is set in the two fonts this folder compiles,
+and what draws by hand can write with the same strokes: the landing page's headline does (`site/headline.ts`).
+
+## What a page takes
+
+- **The fonts.** `<link rel="stylesheet" href="../type/type.css">` names `"AppAutomaton Serif"` and
+  `"AppAutomaton Sans"`, each one file for every weight from 300 to 700 and for every size. The one copy lies at `type/` on
+  the site; the path finds it from a work's folder there and from the root where a work is served alone. A build asks
+  for it with `writeType(out)`, a dev server may serve `type()` under `/type` (`type.ts`).
+- **The strokes.** `setLine(FACES.serif, "words", { size, at, tracking })` (`setting.ts`) sets a line as the browser does,
+  kerned, and gives each letter's outline and its strokes in the order they are made, each as its two sides.
+
+## Setting it
+
+- Serif for names and headlines, 400; 460 where crayon writes it. Sans for reading, labels and controls. There is no
+  third face: labels are sans capitals at 500, spaced `.1em`, and numbers that change ask for `tabular-nums`. Code is in the
+  system's own monospace.
+- There is no italic yet. Never ask for one: the browser would slant the upright.
+- Use `font-weight` and let `font-optical-sizing` choose the size's drawing. `font-variation-settings` replaces the grade
+  that `type.css` sets for the night.
+- Pages whose letters are the picture keep their own: Sideshow's posters, Rain's characters, the field in Characters.
+
+## How it is built
+
+- **`src/glyph/`**: a stroke is a run of ribs, each a pair of outline points across it with their own directions and
+  tensions. Each stroke says what it is (`stem`, `bowl`, `arch`…) and what each end meets.
+- **`src/kit/`**: shapes and anatomy the faces share, spacing, kerning. **`src/face.ts`**: what a face has to provide.
+- **`faces/serif/`, `faces/sans/`**: the drawings. `space.ts` has the axes and every measure a letter reads; `sides.ts`,
+  `kerning.ts` and `braces.ts` are measured from the drawings and written by the checks, never by hand.
+- **`src/compile/`, `src/sfnt/`, `src/variation/`, `src/outline/`**: the compiler, from strokes to a variable TrueType
+  font with kerning and OpenType features. **`woff2.ts`** packs it for the web. No package is used.
+- **`type.ts`**, **`type.css`**: the fonts as the site takes them, kept in `ductus/dist/type` and compiled again only when a
+  drawing has changed (about a second).
+- **`index.html`, `src/playground/`**: the bench, `npm run ductus`: every letter at every weight and size, its strokes
+  with a grip on each part, the pair side by side, and the fonts to take away. For whoever draws the letters; the site
+  does not publish it.
+
+In the faces, `400T`, `600T` and `600H` are the three places a letter is fixed at: weight 400 and 600 at text size, and 600
+at headline size. Everything else is drawn between them.
+
+## Rules
+
+1. **Point for point, whatever the weight.** A glyph never changes its number of ribs or strokes with an axis.
+2. **One blade.** Strokes swell toward their ends and are cut level or plumb; legs run straight and land flat.
+3. **One rhythm.** The white between stems is a share of the white inside `n` and `H`, the same way in both faces
+   (`check/space.ts`).
+4. **Strokes overlap, and never fold.** Each is a whole stroke, so a hand can write it.
+5. **`src/` never imports a face.**
+6. **Level and centred to the eye, not to the ruler.** Rounds pass the lines that flat letters stand on. The sans's x-height is
+   522 to the serif's 530, because a flat top looks taller than a serifed one. The bar of `H` sits above the middle, and
+   `x` crosses above it and is narrower at the top, or both would look as if they were sinking.
+
+## After a change to a drawing
+
+In this order, with `<face>` as `serif` or `sans`:
+
+    node ductus/check/space.ts <face>        measures the sides of the letters
+    node ductus/check/kern.ts <face>         measures the kerning on top of them
+    node ductus/check/braces.ts <face>       chooses where single letters need a drawing of their own
+    npm run ductus:check                     the font against the drawings, at every probe; must find no fault
+    node ductus/check/typography.ts <face>   spacing, heights and weights a reader would trip on
+
+`node ductus/check/build.ts <out.ttf> <face> web` writes a TrueType file and the sidecar that `check/validate.py` reads, which
+puts it through fontTools, the OpenType Sanitizer and HarfBuzz (`uv`).
+
+## Where it comes from
+
+The first drawings were fitted point by point to two existing typefaces, the serif to Klim's Tiempos and the sans to
+Commercial Type's Styrene B. The ends, legs, joints, spacing and kerning have been drawn or measured anew since; proportions,
+and in places coordinates, still go back to them.
+
+## Not yet done
+
+- The two faces are two fonts. All 230 glyphs match by name, and most letters stroke for stroke, so that one font with an
+  axis from sans to serif is the next thing to make.
+- The serif's `b` reaches 5 units past its left side at weight 700 and 96 px.
+- An italic. Safari and Firefox have not been looked at.

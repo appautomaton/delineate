@@ -8,10 +8,10 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { TSC } from "../tools/tsc.ts";
 
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 export const DIST = join(HERE, "dist");
-const TSC = fileURLToPath(new URL("../node_modules/.bin/tsc", import.meta.url));
 
 export function build(out = DIST): void {
   const assets = join(out, "sideshow");

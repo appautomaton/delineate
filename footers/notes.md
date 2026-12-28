@@ -20,8 +20,8 @@ job. Judge a world as a visitor meets it, at their width and their pace of scrol
   left, and the view, scene picker then day/night toggle, bottom right; on mobile brand, sitemap, view,
   sign-off), `footer.css`, `footer.js` (mounting worlds, the picker, the theme, the film clock, the rest
   timer, parallax) and `early.js`, which settles `data-world` and `data-theme` on the root before the first
-  paint. A host page sets `--footer-sans` and `--footer-serif` for the footer's type; the footer's measures
-  live on `.site-footer`, so the host keeps its root. A host can choose a world from anywhere by dispatching
+  paint. A host page sets `--footer-sans` and `--footer-serif` for the footer's type, which is otherwise delineate's
+  own (`ductus/`); the footer's measures live on `.site-footer`, so the host keeps its root. A host can choose a world from anywhere by dispatching
   `footer:choose` on `document` with the world's id as `detail`.
 - **`sites/<site>.html`**: each site's footer content, by slot (`BRAND`, `SITEMAP`, `SIGNOFF`). `SITES` in
   `component.ts` gives each site its worlds in picker order (the first opens), the key it keeps a visitor's

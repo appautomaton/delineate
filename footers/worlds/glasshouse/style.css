@@ -61,7 +61,7 @@
 /* The specimens by night: the darkest things in the picture, their veins just catching the light. */
 .gh-sil { --knock: 1; --paper-k: #070A10; }
 .gh-veins { --gh-ink: #C9CFDA; opacity: .2; }
-.gh-labels { font: italic 400 9.5px "Alegreya", Georgia, serif; fill: #231E1A; stroke: none; }
+.gh-labels { font: italic 400 9.5px Georgia, serif; fill: #231E1A; stroke: none; }
 .gh-labels path { fill: none; stroke: #231E1A; stroke-width: .45; }
 
 /* The plate mark: the print's pressed edge, framing the whole footer. */

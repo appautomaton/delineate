@@ -3,7 +3,7 @@
 //   node site/build.ts        (npm run site, which draws the garden first)
 //
 // page.html is the page, with {{NAME}} holes for what is drawn: the icons and the tab's mark
-// (icons.ts), the lettered headline (headline.ts), and the page's own footer — the real Footers component built for delineate, opening on the
+// (icons.ts), the headline, written in crayon with the strokes of the page's own serif (headline.ts), and the page's own footer — the real Footers component built for delineate, opening on the
 // Crayon world as its first pill and carrying the other six worlds in assets/footers/. Beside it go what it borrows:
 // Garden's stylesheets and the plants its bed grows, and Paprika Girl split into planes (portrait.ts) and painted as images
 // (raster.ts). What runs on it, the opening's bouquet and the line that joins the works, is site/live/, compiled into
@@ -36,6 +36,7 @@ import { paintStills } from "../sideshow/stills.ts";
 import { build as buildRain } from "../rain/build.ts";
 import { build as buildZoom } from "../zoom/build.ts";
 import { DIST as GARDEN, build as buildGarden } from "../garden/build.ts";
+import { writeType } from "../ductus/type.ts";
 import { componentApart } from "../footers/component.ts";
 import { TOOTH } from "../footers/crayon/hand.ts";
 import { fill } from "../footers/lib/template.ts";
@@ -84,13 +85,16 @@ const page = fill(
     TOOTH,
     ...Object.fromEntries(Object.entries(icons()).map(([k, v]) => [`ICON_${k.toUpperCase()}`, v])),
     ...marks(),
-    ...Object.fromEntries(headline().lines.map((svg, k) => [`HEADLINE_${k}`, svg])),
+    ...Object.fromEntries(headline().map((svg, k) => [`HEADLINE_${k}`, svg])),
   },
   "site/page.html",
 );
 write("index.html", page);
 for (const [name, html] of Object.entries(footer.files)) write(`assets/footers/${name}`, html);
 write("favicon.svg", favicon());
+
+// The type every page is set in, compiled from its drawings in ductus/.
+writeType(fileURLToPath(DIST));
 
 // From Garden: its tokens, their dark light keyed to this page's night so the plants change with the page; its
 // paint and anchors; and the plants the bed grows, as the page's PLANTS names them.

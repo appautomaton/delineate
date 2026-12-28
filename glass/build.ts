@@ -9,10 +9,11 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PICTURES } from "./pages.ts";
+import { writeType } from "../ductus/type.ts";
+import { TSC } from "../tools/tsc.ts";
 
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 export const DIST = join(HERE, "dist");
-const TSC = fileURLToPath(new URL("../node_modules/.bin/tsc", import.meta.url));
 const GARDEN = fileURLToPath(new URL("../garden/public/garden/", import.meta.url));
 
 /** Into `out`: out/glass/, and out/index.html, the stage's own page. */
@@ -34,5 +35,6 @@ if (import.meta.main) {
   const out = process.argv[2];
   if (!out) rmSync(DIST, { recursive: true, force: true });
   build(out);
+  writeType(out ?? DIST);
   if (!out) console.log("built glass/dist");
 }

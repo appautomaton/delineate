@@ -1,6 +1,6 @@
 /* Patch Stage-2 Editorial Specimen Sheet:
    Pentagram-caliber 3x2 exhibition grid on delineate's --paper / --ink tokens (#F8F7F2 Day,
-   #0B0D14 Night), unified in Cabinet Grotesk + IBM Plex Mono, zero SaaS chrome, fitting cleanly
+   #0B0D14 Night), set in delineate's sans (ductus/), zero SaaS chrome, fitting cleanly
    inside a single 1440x900 desktop viewport with frameless colophon below. */
 
 *,
@@ -14,8 +14,7 @@ html {
 }
 
 body {
-  --p-sans: "Cabinet Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --p-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --p-sans: "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif;
   --paper: #F8F7F2;
   --ink: #1B1B19;
   --ink-soft: rgba(27, 27, 25, 0.52);
@@ -37,8 +36,7 @@ body {
   min-height: 100svh;
   background: var(--paper);
   color: var(--ink);
-  font: 400 14px/1.45 var(--p-sans);
-  font-variation-settings: "wght" 450;
+  font: 450 14px/1.45 var(--p-sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
   transition: background-color 240ms ease, color 240ms ease;
@@ -186,7 +184,7 @@ a {
   position: absolute;
   top: 4px;
   right: 6px;
-  font-family: var(--p-mono);
+  font-family: var(--p-sans);
   font-size: 9px;
   line-height: 1;
   letter-spacing: 0.04em;
@@ -265,7 +263,7 @@ a {
 }
 
 .card-year {
-  font-family: var(--p-mono);
+  font-family: var(--p-sans);
   font-size: 10.5px;
   line-height: 1;
   font-weight: 500;
@@ -278,14 +276,13 @@ a {
   font-family: var(--p-sans);
   font-size: 13px;
   line-height: 1.1;
-  font-weight: 600;
-  font-variation-settings: "wght" 580;
+  font-weight: 580;
   letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .card-sep {
-  font-family: var(--p-mono);
+  font-family: var(--p-sans);
   font-size: 10px;
   color: var(--ink-faint);
 }
@@ -306,7 +303,7 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 10px 20px;
-  font-family: var(--p-mono);
+  font-family: var(--p-sans);
   font-size: 10.5px;
   line-height: 1.4;
   letter-spacing: 0.02em;
@@ -360,7 +357,7 @@ a {
   all: unset;
   cursor: pointer;
   padding: 2px 0;
-  font: 500 10.5px/1 var(--p-mono);
+  font: 500 10.5px/1 var(--p-sans);
   letter-spacing: 0.03em;
   color: var(--ink);
   opacity: 0.45;
@@ -461,7 +458,7 @@ a {
 }
 
 .modal-year {
-  font-family: var(--p-mono);
+  font-family: var(--p-sans);
   font-size: 12px;
   font-weight: 500;
   color: var(--hairline);
@@ -476,7 +473,7 @@ a {
 }
 
 .modal-meta {
-  font-family: var(--p-mono);
+  font-family: var(--p-sans);
   font-size: 11px;
   color: var(--ink-soft);
 }
@@ -496,7 +493,7 @@ a {
   place-items: center;
   border-radius: 8px;
   border: 1px solid var(--tile-border);
-  font-family: var(--p-mono);
+  font-family: var(--p-sans);
   font-size: 14px;
   color: var(--ink);
   opacity: 0.72;
@@ -537,7 +534,7 @@ a {
   gap: 8px;
   padding: 0 16px;
   border-bottom: 1px solid var(--tile-border);
-  font-family: var(--p-mono);
+  font-family: var(--p-sans);
   font-size: 10.5px;
 }
 
@@ -591,7 +588,7 @@ a {
   color: var(--hairline);
   display: grid;
   place-items: center;
-  font-family: var(--p-mono);
+  font-family: var(--p-sans);
   font-size: 10px;
   pointer-events: none;
   opacity: 0;
@@ -612,7 +609,7 @@ a {
   gap: 8px 12px;
   padding: 0 16px;
   border-top: 1px solid var(--tile-border);
-  font-family: var(--p-mono);
+  font-family: var(--p-sans);
   font-size: 10px;
 }
 
@@ -661,7 +658,7 @@ a {
   padding: 5px 10px;
   border-radius: 7px;
   border: 1px solid var(--tile-border-hover);
-  font: 500 10.5px/1 var(--p-mono);
+  font: 500 10.5px/1 var(--p-sans);
   color: var(--ink);
   opacity: 0.72;
   transition: opacity 140ms ease, background-color 140ms ease;

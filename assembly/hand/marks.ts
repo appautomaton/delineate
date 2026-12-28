@@ -197,8 +197,8 @@ export class Marks {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = "#2a2a2c";
       ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-      // In the page's own mono, read once.
-      this.#font ??= `9px ${getComputedStyle(document.documentElement).getPropertyValue("--mono") || "ui-monospace, monospace"}`;
+      // In the page's own sans, read once.
+      this.#font ??= `9px ${getComputedStyle(document.documentElement).getPropertyValue("--sans") || "system-ui, sans-serif"}`;
       ctx.font = this.#font;
       ctx.textBaseline = "top";
     }

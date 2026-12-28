@@ -59,7 +59,7 @@ export const tideProgress: TileSpec = {
       "text-anchor": "middle",
       "dominant-baseline": "central",
       fill: "var(--m-ink)",
-      "font-family": "var(--m-mono)",
+      "font-family": "var(--m-sans)",
       "font-size": 17.5,
       "font-weight": 600,
     });
@@ -69,7 +69,7 @@ export const tideProgress: TileSpec = {
       "text-anchor": "middle",
       "dominant-baseline": "central",
       fill: "var(--m-paper)",
-      "font-family": "var(--m-mono)",
+      "font-family": "var(--m-sans)",
       "font-size": 17.5,
       "font-weight": 600,
       "clip-path": `url(#${waveClipId})`,

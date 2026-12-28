@@ -10,15 +10,15 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: "AppAutomaton Sans", system-ui, sans-serif;
   line-height: 1.55;
 }
 
 h1,
 h2,
 h3 {
-  font-family: ui-serif, "New York", Georgia, "Times New Roman", serif;
-  font-weight: 700;
+  font-family: "AppAutomaton Serif", Georgia, serif;
+  font-weight: 500;
   letter-spacing: -0.01em;
 }
 

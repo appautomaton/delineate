@@ -5,6 +5,7 @@
 
 import { watch } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { type } from "../ductus/type.ts";
 import { serve } from "../tools/serve.ts";
 import { DIST, build } from "./build.ts";
 
@@ -14,7 +15,7 @@ const IGNORED = /^(dist|look)(\/|$)/;
 
 build();
 // The plants and their close studies are served as npm run draw leaves them, so a redrawn plant needs only a reload.
-const mounts = { "/garden": `${GARDEN}public/garden`, "/gallery/details": `${GARDEN}gallery/details` };
+const mounts = { "/type": type(), "/garden": `${GARDEN}public/garden`, "/gallery/details": `${GARDEN}gallery/details` };
 const { url, notify } = await serve(DIST, { port: Number(process.argv[2] ?? 5173), mounts, reload: true });
 console.log(`the garden at ${url}, the gallery at ${url}gallery/`);
 

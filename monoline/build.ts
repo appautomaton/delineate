@@ -9,10 +9,10 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { TSC } from "../tools/tsc.ts";
 
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 export const DIST = join(HERE, "dist");
-const TSC = fileURLToPath(new URL("../node_modules/.bin/tsc", import.meta.url));
 
 /** Into `out`: out/monoline/ always; out/index.html, the card's own page, unless `page` is false. */
 export function build(out = DIST, { page = true } = {}): void {
