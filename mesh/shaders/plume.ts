@@ -143,7 +143,7 @@ vec3 lightSheet(vec2 su, Air a, vec3 cA, vec3 cB, vec3 cC) {
   // Fine rays run up the silk, drawn out with height.
   float ray = snoise2(vec2((x + a.n2 * 0.10 - y * 0.2) * 7.0, y * 0.8 - t * 0.16)), ray2 = snoise2(vec2((x - a.n3 * 0.08) * 17.0 + 4.0, y * 1.1 - t * 0.22));
   vec3 high = vec3(0.160, 0.200, 0.180) * (0.62 + 0.55 * (1.0 - exp(-1.1 * silk))) * (1.0 + 0.10 * ray + 0.05 * ray2) + 0.03 * up;
-  vec3 rise = exp(-pow(vec3(y) / high, vec3(1.55))) * smoothstep(0.72, 0.36, y);
+  vec3 rise = exp(-pow(vec3(y) / high, vec3(1.55))) * smoothstep(0.52, 0.22, y);
   vec3 much = rise * (0.02 + silk) * (1.0 + 0.16 * ray + 0.08 * ray2);
 
   vec3 light = srgbToLinear(vec3(0.072, 0.072, 0.084)) + 1.02 * (cA * much.x * 0.95 + cB * much.y * 1.25 + cC * much.z * 1.20);

@@ -42,9 +42,9 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
   - Set tile titles (`13.5 px`, `font-weight: 540`), all 3 Plume poster headlines (`560` paper vs `450` obsidian
     halation compensation), and all 6 Lantern vessel labels (`560 → 300` optical DOF on `contain: layout
     style` spans, quantized to integer steps) by `font-weight`.
-  - Set `01`–`04` indices in tabular figures. Use real `1 px`
-    `.plume-rule` hairline bars instead of ASCII underscores and keep Plume's 2-column Swiss poster grid
-    uncollapsed above `145 px` sheet width.
+  - Set `01`–`04` indices in tabular figures. A poster is held up by its type: its headline is a tenth of the sheet's
+    width, the small texts are never under `8` and `9.5 px`, a sheet narrower than `170 px` carries its headline alone,
+    and dashes are drawn rules (`.plume-rule`). No light may reach the words.
 - **`01 Veil` lies on the ground; `02 Prism` stands on it.**
   - Both share `uGround` (`#FCFCFB` Day / `#070913` Night), and the tile meets the page's colour without a seam. NEVER
     paint a backdrop or a coloured box.
@@ -121,8 +121,8 @@ Read `mesh/notes.md` first for the module map and shared layout contracts.
     neither shows where its tile ends.
   - `02 Thin-Film Crystal` stands: shadow and caustic lie on the floor, no point of it flickers or stands alone, no
     corner pops when one solid is cut from another, and `?still` draws nothing after the first picture.
-  - `03 Atmospheric Plumes` preserves crisp 2-column Swiss poster grids with `1 px`
-    `.plume-rule` hairlines, and readable Night Sheet 01 ink contrast.
+  - `03 Atmospheric Plumes` can be read at arm's length, every word of it; its three texts begin at the same distance from
+    their sheets' edges; and Night Sheet 01 keeps its ink contrast.
   - `04 Backlit Vessels` spans full height on the right in `#070A10` obsidian with a clean empty top-right
     corner, auto-scrolls vertically every `2.6 s`, pauses on hover, and snaps
     labels sharp (`wght 560`, `filter: none`) at center lock.

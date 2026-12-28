@@ -54,7 +54,7 @@ own, gliding on by one when left alone), grounded by one frameless bare-ground c
   hover/drag/click and resuming `3.8 s` after leave, passive nonlinear scroll surge routing, staggered
   out-of-phase morphs (`Veil ~4.2 s`, `Prism 8 s` offset `2.3 s`), a spring of its own for each of Prism's solids and glasses, strict per-tile
   `IntersectionObserver` GPU culling (`0%` off-screen draws), vessel names that thin out of focus,
-  `1 px` `.plume-rule` hairlines, bare-ground colophon controls synced to `delineate-theme`, and deep-link query params (`?plate=`,
+  drawn `.plume-rule` rules, bare-ground colophon controls synced to `delineate-theme`, and deep-link query params (`?plate=`,
   `?light=`, `?palette=`, `?shape=`, `?still`).
 - `card.ts` & `card.css`: the four-window landing-page preview card (`.mesh-show`), sharing ONE WebGL2 canvas
   across a `4 × 1` desktop (`2 × 2` narrow) grid on delineate's `--paper`/`--ink` tokens (`01`–`04` tabular
@@ -77,8 +77,9 @@ own, gliding on by one when left alone), grounded by one frameless bare-ground c
    4-plate WebGL2 context using `gl.viewport` and `gl.scissor`.
 2. **One sans, delineate's own (`ductus/`).** Set tile titles (`540`), Plume poster headlines (`560` paper / `450` obsidian),
    and Lantern vessel labels (`560 → 300` optical DOF on `contain: layout style` spans) by `font-weight`, and indices `01`–`04` in
-   tabular figures. Keep Plume's
-   2-column Swiss poster grid uncollapsed above `145 px` sheet width with real `1 px` `.plume-rule` hairlines.
+   tabular figures. The posters are held up by their type: a headline is a tenth of its sheet's width high, the two small
+   texts are never under `8` and `9.5 px`, and a sheet narrower than `170 px` carries its headline alone. Dashes are drawn
+   (`.plume-rule`), as thick as the letters' thin strokes.
 3. **The crystal stands on the ground.** Without floor, shadow and caustic there is no glass. The shadow is tight at
    the foot and wide far off, and the light the glass throws lies in it. The floor is `uGround` wherever the glass does
    nothing to it (`#FCFCFB` Day / `#070913` Night), and falls off to exactly that before the tile's edge; never paint a

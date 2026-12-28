@@ -163,10 +163,8 @@ function buildPlumeOverlay(): {
   s1.className = "plume-sheet";
   s1.dataset.sheet = "1";
   s1.innerHTML =
-    `<div class="plume-top-split">` +
     `<p class="plume-spec">UPWARD CONVECTION —\nCURL FIELD · TWO OCTAVES\nPAPER CLEARING 62%</p>` +
     `<p class="plume-head">Ground bloom +++\n+ Thermal rise <span class="plume-rule"></span></p>` +
-    `</div>` +
     `<p class="plume-note">Warm pigment carried upward in long\ncombed ribbons, parting cleanly\nbefore the words begin. +++</p>`;
 
   const s2 = document.createElement("div");
@@ -174,10 +172,8 @@ function buildPlumeOverlay(): {
   s2.dataset.sheet = "2";
   s2.innerHTML =
     `<p class="plume-head">Night emission +++\nAdditive core <span class="plume-rule"></span></p>` +
-    `<div class="plume-dual">` +
     `<p class="plume-spec">RADIANCE SUM —\nOVERLAPPING BANDS\nINCANDESCENT PEAK</p>` +
-    `<p class="plume-note">+++ Light added to light\nclimbs past colour into\na white-hot core.</p>` +
-    `</div>`;
+    `<p class="plume-note">+++ Light added to light\nclimbs past colour into\na white-hot core.</p>`;
 
   layer.append(s0, s1, s2);
   return { el: layer, sheets: [s0, s1, s2] };
@@ -660,10 +656,12 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     };
 
     const measure = () => {
-      const r = stageEl.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      tile.w = r.width;
-      tile.h = r.height;
+      // The size it is laid out at, not the one it is seen at while its tile still grows into place, or the words over the
+      // picture stand a little off it.
+      const laid = getComputedStyle(stageEl), w = parseFloat(laid.width), h = parseFloat(laid.height);
+      if (!w || !h) return;
+      tile.w = w;
+      tile.h = h;
       tile.dpr = Math.min(TILE_DPR_CAP[id], window.devicePixelRatio || 1);
       tile.vertical = id === "lantern" && isVerticalLantern(tile.w, tile.h);
       if (id === "lantern") {
