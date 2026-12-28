@@ -35,7 +35,7 @@ a 3. On the project's page the 3s turn over as you scroll and show the e on thei
 | **Mesh Gradient** | Four optical mesh-gradient studies rendered in WebGL2 with OKLab colour science: an anisotropic frosted halo, a Swiss triptych of rising laminar plumes, thin-film dispersive crystal sculptures, and backlit superellipse glass vessels with anamorphic motion blur. | [`mesh/`](mesh) | [optical-mesh](.agents/skills/optical-mesh) |
 | **Patch** | Six annual embroidered patches (`2026`–`2031`) stitched in WebGL2 directly from homologous standalone `<svg>` blueprints across six Merrow silhouettes and four woven textiles (twill, wool felt, cotton duck, and ripstop). Sweep across any badge to peel the stitches back to the vector drawing, or click to inspect and export `.svg`. | [`patch/`](patch) | [embroidered-micrographic](.agents/skills/embroidered-micrographic) |
 | **Zoom** | Eighteen off-center worlds nested sixfold inside one another ($6^{18} \approx 10^{14}\times$)—from a Chicago river canyon and a 2 AM Tokyo desk to Chichen Itza, Li River karst, basalt caverns, and a printshop—drawn in copperplate burin and mineral wash as animated SVG with no raster frame. | [`zoom/`](zoom) | [infinite-zoom](.agents/skills/infinite-zoom) |
-| **Cabinet** | A Variant-inspired living wall of dissimilar interactive specimens—folding cyanotype blueprints, analog FM tuner with procedural static, bilingual washi folios, holographic vinyl stickers, Venetian daylight blinds, 1-bit error-diffusion optics, Solari split-flaps, and marching-squares contours—built on an extensible registry with full-bleed inspection. | [`cabinet/`](cabinet) | [living-cabinet](.agents/skills/living-cabinet) |
+| **Cabinet** | Six openings cut into one sheet of paper, each with something to take hold of: a jewel beetle that lets out its wings, beads that fall and knock, a map that opens in one pull, a match to strike, a screen of brass pins that keeps the shape of a hand, and a painted top whose colours mix as it spins. One sun lights them all, and nothing runs until it is touched. | [`cabinet/`](cabinet) | [living-cabinet](.agents/skills/living-cabinet) |
 
 And the studies, smaller pieces that delineate's page lists in its footer rather than shows:
 
@@ -78,9 +78,9 @@ here live in [`.agents/skills/`](.agents/skills), and `.claude/skills/` links to
 - **infinite-zoom** makes Zoom: an eighteen-stage off-center animated SVG infinite world with `6×`
   inter-scene depth, compound-batched architectural and botanical micro-craft, non-scaling copperplate
   burin lines, and zero-rebuild Day/Night lighting.
-- **living-cabinet** makes Cabinet: a Variant-inspired split-pane living wall of dissimilar interactive
-  specimens on an extensible registry, with world-space SVG dashed shimmer chrome, full-bleed inspection,
-  opt-in procedural Web Audio, and `0 / 24 / 60 fps` idle-sleep scheduling.
+- **living-cabinet** makes Cabinet: small things of unlike materials in openings cut into a sheet of paper, lit by
+  one area light with a depth map for each of its parts, simulated or exactly folded in the hand, and painted
+  only while something moves.
 
 Open the repository in your agent and ask for what you want, such as "a garden for the Patagonian
 steppe" or "this portrait as a line engraving". The matching skill takes it from there.
@@ -114,7 +114,7 @@ npm run dev    # the Garden at http://localhost:5173, rebuilt whenever you save
 | `npm run mesh` | Serves Mesh Gradient at http://localhost:5400/, with `?plate=veil\|plume\|prism\|lantern`, `?light=day\|night`, `?palette=0\|1\|2`, `?shape=0..5`, and `?still`, rebuilding on save. |
 | `npm run patch` | Serves Patch at http://localhost:5411/, with `?light=day\|night`, `?view=stitch\|split\|svg`, `?badge=2026..2031`, `?seed=`, and `?still=1`, rebuilding on save. |
 | `npm run zoom` | Serves Zoom at http://localhost:5420/, with `?t=0..18`, `?theme=day\|night`, `?speed=`, `?hud=0`, and `?still=1`, rebuilding on save. |
-| `npm run cabinet` | Serves Cabinet at http://localhost:5430/, with `?light=day\|night` and `?specimen=<slug>` to open any study full-bleed, rebuilding on save. |
+| `npm run cabinet` | Serves Cabinet at http://localhost:5430/, with `?light=day\|night` and `?look=<slug>` to come close to one opening, rebuilding on save. |
 | `npm run flotsam:measure` | Measures Flotsam in a Chrome of its own: the page's frames, the water's thread, and whether the water sleeps when still. |
 | `npm run site` | Builds delineate's site into `site/dist/`: its page (ending in the seven-world Footers component), and Cut, the Garden, the Footers demo, Patch, Zoom, Characters, Collage, Paprika Girl's separation page, Assembly, Moments and Mesh Gradient that its sections open, Rain and Glass which its footer lists, and Flotsam as its `404.html`. Collage needs `npm run collage:draw` first. It also renders, in Chrome, the card a shared link shows. |
 | `npm run deploy` | Builds the site and publishes it to GitHub Pages, at https://delineate.appautomaton.com/. Pushing `main` runs it first, and holds the push back if the site fails to build; `git push --no-verify` skips it. |
@@ -146,7 +146,7 @@ cut/         the eighteen-second 24 fps WebGL2 cinema film, shaders, LUT plates,
 mesh/        Mesh Gradient: four WebGL2 optical mesh studies, OKLab palettes, bento grid, and landing card
 patch/       Patch: six homologous SVG-to-WebGL2 embroidered patches, specimen sheet, modal, and landing card
 zoom/        Zoom: eighteen off-center 6x-depth animated archival SVG worlds, C2 compositor, and landing card
-cabinet/     Cabinet: Variant-inspired living specimen wall, extensible registry, eight studies, and landing card
+cabinet/     Cabinet: six openings and the things in them, the light, the flat prints, and landing card
 site/        delineate's own page
 tools/       the small static server the dev tools share
 .agents/     the agent skills

@@ -1,24 +1,11 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": [],
     "rootDir": ".",
     "rewriteRelativeImportExtensions": true
   },
-  "include": [
-    "types.ts",
-    "sound.ts",
-    "scheduler.ts",
-    "main.ts",
-    "card.ts",
-    "specimens/index.ts",
-    "specimens/blueprint.ts",
-    "specimens/tuner.ts",
-    "specimens/washi-folio.ts",
-    "specimens/holo-peel.ts",
-    "specimens/daylight-blinds.ts",
-    "specimens/dither-console.ts",
-    "specimens/split-flap.ts",
-    "specimens/contour-stave.ts"
-  ]
+  "include": ["*.ts", "things/*.ts"],
+  "exclude": ["build.ts", "dev.ts", "dist"]
 }

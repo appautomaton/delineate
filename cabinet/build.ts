@@ -32,7 +32,7 @@ export function build(out = DIST): void {
   cpSync(join(HERE, "style.css"), join(assets, "style.css"));
   cpSync(join(HERE, "card.css"), join(assets, "card.css"));
   const html = readFileSync(join(HERE, "index.html"), "utf8").replace(
-    /(<script\b[^>]*\bsrc="[^"]+)\.ts"/g,
+    /(<(?:script|link)\b[^>]*\b(?:src|href)="[^"]+)\.ts"/g,
     '$1.js"',
   );
   writeFileSync(join(out, "index.html"), html);

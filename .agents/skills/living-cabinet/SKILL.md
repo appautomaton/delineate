@@ -1,75 +1,59 @@
 ---
 name: living-cabinet
 description: >
-  Make or change Cabinet (cabinet/): a Variant-inspired living showcase wall of dissimilar interactive
-  specimens in a split-pane editorial shell with world-space synchronized SVG-masked dashed shimmer frames,
-  medium filters, layout shuffling, optional slow drift, a full-bleed inspection lightbox, opt-in procedural
-  Web Audio, Day/Night delineate-theme sync, and an extensible Specimen registry so new visual styles and
-  materials can be added cleanly over time. Use for adding a new specimen tile, tuning the asymmetric grid
-  or world-space shimmer chrome, adjusting full-bleed lightbox behavior, tuning 0/24/60 fps idle-sleep
-  scheduling, or refining any specimen (Blueprint Fold, Analog Tuner, Washi Folio, Holo Peel, Daylight
-  Blinds, Avian 1-Bit Dither, Solari Split-Flap, Contour & Stave), even if the user never says "skill".
+  Make or change Cabinet (cabinet/): openings cut into one sheet of paper, each lined with block-printed paper and
+  holding one small thing to take hold of (a jewel beetle, a strand of beads, a folded map, a match, a screen of pins,
+  a painted top), lit by one sun or one lamp in WebGL2 and painted only while something moves. Use for adding or
+  replacing a thing, a lining or a material, changing the light, the shadows, the layout of the openings, the close
+  view or the card on delineate's page, or for giving any small object real light, thickness and weight in the hand,
+  even if the user never says "skill".
 ---
 
 # Living Cabinet
 
-A living architectural gallery wall of dissimilar visual worlds and tactile micro-artifacts, built in code
-with zero runtime dependencies. Read `cabinet/notes.md` first for the module layout and the invariants
-every specimen and shell container must preserve.
+Six things in six openings, each made of something different, each wanting a different hand. Read `cabinet/notes.md`
+first: it says where everything is and the rules a change must keep.
 
 ## The bar
 
-- **Every specimen is its own world.** Unlike a uniform component kit, adjacent tiles in Cabinet must
-  contrast in material, palette, typography, and interaction verb: drafting vellum folding open to
-  cobalt cyanotype beside Braun matte aluminum radio hardware, warm archival washi with vertical CJK
-  typography beside 1-bit Floyd-Steinberg error-diffusion optics, sunlit Venetian plaster beside a matte
-  charcoal Solari split-flap departure board.
-- **Real interaction inside every tile, zero dead recordings.** No fake MP4 loops, no external stock image
-  URLs that ORB-block, and no unloaded paid foundry font names that silently fall back to Times New Roman.
-  Every specimen executes live inside its bento tile AND scales gracefully when expanded into the
-  full-bleed lightbox (`?specimen=<slug>`).
-- **Split-pane editorial shell with physical gallery chrome.**
-  - Fixed left rail (`308px` desktop, collapsing to a compact header strip below `960px`) holding the
-    Cabinet identity, medium filter pills (`All`, `Paper`, `Hardware`, `Optics`, `Typography`, `Atmosphere`),
-    gallery verbs (`Shuffle`, `Drift`, `Surprise me`, `Sound`, `Day / Night`), and active specimen telemetry.
-  - Asymmetric 12-column dense bento grid (`CabinetGrid`) whose frames and trailing open-slot tiles wear a
-    **world-space synchronized SVG-masked dashed shimmer** (one viewport-locked diagonal sheen offset per
-    card by `--card-x` and `--card-y` so the whole wall catches light as a single perforated plate) and a
-    precomputed CSS `linear()` spring curve on layout shuffle.
-  - Clicking inside a specimen's interactive surface manipulates the specimen directly without hijacking
-    navigation. Expanding to the full-bleed stage uses the tile's `Expand` button (or double-clicking the
-    card header bar, or pressing `Surprise me`), giving users clean separation between play and inspection.
-- **Strict frame pacing and zero context exhaustion.**
-  - One shared scheduler runs active visible tiles at `60 fps` during interaction, `24 fps` during calm
-    ambient motion, and `0 fps` when settled, hidden off-screen (`IntersectionObserver`), covered by the
-    lightbox, or under `prefers-reduced-motion`.
-  - Never mount dozens of nested iframes or unbounded WebGL contexts. Pure Canvas2D, inline SVG, and
-    layered CSS 3D keep memory tiny and eliminate blank-canvas context starvation when expanding tiles.
-  - Every card declares `contain: layout style paint` and never reads layout geometry inside `step()`.
-- **Both lights earn their frame.** Night uses carbon obsidian (`#070706`) with warm bone ink (`#F0EDE5`);
-  Day uses delineate's warm paper (`#F8F7F2`) with charcoal ink (`#1B1B19`). Each specimen either adapts
-  its physical palette cleanly to Day and Night or keeps an intentional physical object ground (such as
-  archival washi or a dark charcoal departure board) framed crisply inside the shell's hairline bezel.
-- **Opt-in procedural Web Audio.** No `AudioContext` is created until the reader enables Sound. Once on,
-  specimens share one `SoundBus` (`cabinet/sound.ts`) providing mechanical ticks, paper snaps, split-flap
-  clacks, and continuous analog radio static crossfaded against synthesized ambient stations.
+- **The thing outweighs everything round it.** The page is the sheet the openings are cut from. No cards, frames, pills,
+  counters or badges; under each opening its name, which is the link to come closer, and two or three words for the hand.
+- **A material, not a picture of one.** It has thickness, an edge, a side in shade, a shadow that is sharp where it
+  touches, and something to find close up: pits in the shell, cracks in the ink along a fold, a worn corner on the box.
+- **The hand comes first.** Decide what the hand does before what it looks like, and let the thing answer as the real one
+  would. Simulate what has weight (beads, a top); work out exactly what is built (a fold); animate only what is alive.
+- **One light.** All of it stands in the same sun by day and under the same lamp by night. Make the thing look right in
+  that light. Do not give it a light of its own unless it is on fire.
+- **It comes to rest.** Whatever it does ends, and at rest it costs nothing.
+- **Unlike its neighbours.** A new thing brings a new material, a new motion and a lining no other opening has, and the
+  wall still reads as one palette.
 
-## Adding a new specimen (extensible Registry workflow)
+## Adding a thing
 
-1. Create `cabinet/specimens/<slug>.ts` exporting a `SpecimenSpec`:
-   - Metadata: `slug`, `index`, `title`, `subtitle`, `medium`, `span` (`wide` | `tall` | `square` | `feature`),
-     `hint`, `minHeight`, and optional `fps` (`24` or `60`).
-   - `mount(host, ctx)` returning `{ step?, resize?, setLight?, destroy }`.
-2. Respect the `SpecimenContext` contract:
-   - Return `false` from `step(dt, elapsed)` as soon as motion settles so the scheduler drops to `0 fps`.
-   - Call `ctx.wake()` on pointer, keyboard, or state events to resume stepping.
-   - Read `ctx.focused` to unlock richer detail or extra controls (such as custom text entry or wider
-     readouts) inside the full-bleed lightbox while staying uncluttered at wall-tile scale.
-   - Guard all audio calls with `ctx.soundEnabled()` and cleanly stop any sustained audio nodes inside
-     `destroy()` or when `setLight`/pause occurs.
-   - Clean up every listener, timer, and ResizeObserver inside `destroy()`.
-3. Register the new specimen in `cabinet/specimens/index.ts`, ordered so adjacent tiles contrast strongly
-   in color value, medium, and geometry.
-4. Add the new source file to `cabinet/tsconfig.json`, run `npm run check` and `npm run cabinet:build`, and
-   inspect both the wall tile and full-bleed `?specimen=<slug>` view in Chrome by Day and by Night at
-   `1440x900` and `390x844`.
+1. **Say it in one line**: what it is, what it is made of, what the hand does, how it comes to rest. If a neighbour
+   already does one of these, choose again.
+2. **Make the solid** in `cabinet/things/<slug>.ts` from sheets (`Solid.sheet`, `lathe`, `tube`, `box`), in units where
+   the thing is about two high, standing on y 0 with the back wall at z 0. Give each part a number in `part`.
+3. **Write the `Matter`.** `place` puts a point and its normal in the room; it runs for the lights too, so whatever
+   moves there casts its true shadow. `skin` fills a `Skin`: colour, normal, metal, roughness, lacquer (`coat`), light
+   coming through (`thin`), creases the maps cannot see (`deep`).
+   - Metals and lacquers live on what they mirror. If one looks like plastic, give it more contrast (`deep` at its
+     edges, less roughness), not more brightness.
+   - Fade fine detail out with `fwidth` before it is finer than a pixel, or it glitters as the thing turns.
+   - Anything see-through or burning is drawn last and only for the reader (`GAUZE`, `RAW`).
+4. **Draw what is printed on it** flat, as a function in `prints.ts`; it runs in a worker. Its first row is at v 0.
+5. **Write the `Thing`**: `step(dt)` moves by time and says whether anything moved; `press`, `drag`, `release` and `act`
+   are the hand and the keys; `greet` is what it does for a pointer on delineate's page. Take small steps inside `step`
+   so a slow frame throws nothing. For `calm` readers go straight to the end of a motion, or let only the hand move it.
+6. **Choose the lining**: a colour that sets the thing off, with a small print one step from it. Look at the whole wall,
+   not the one opening.
+7. **Add it** to `things/index.ts` and give it an area in `style.css`, at every width.
+
+## Done means
+
+- `npm run check` passes and `npm run cabinet:build` builds.
+- Seen by day and by night, on the wall and close up (`?look=<slug>`), at `1440x900`, `390x844` and one wide size, and
+  photographed half way through what the hand does.
+- Worked by mouse, by finger and by keys, and with less motion asked for.
+- `__cabinet.keeper.frames` holds still once the thing has come to rest, and while it is off the screen.
+- `cabinet/notes.md` and this skill say what is now true.

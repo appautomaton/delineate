@@ -1,167 +1,19 @@
-/* Cabinet landing preview card: compact 2x2 asymmetric live specimen tray wearing delineate's --paper and --ink. */
+/* Four openings of the Cabinet, cut into the paper of the page they are on: no tray, no frame. */
 
-.cabinet-host {
-  display: block;
-  min-width: 0;
-  color: inherit;
-  text-decoration: none;
-  border-radius: 20px;
+.cabinet-wall {
+  position: relative; container-type: inline-size; display: grid; width: 100%; aspect-ratio: 16 / 9.4;
+  grid-template: "beetle strand map" minmax(0, 1.12fr) "beetle strand match" minmax(0, 1fr) / .94fr .52fr 1.5fr;
+  gap: clamp(.6rem, 1.5vw, 1.5rem);
 }
-
-.cabinet-host:focus-visible {
-  outline: 2px solid var(--ink, #1B1B19);
-  outline-offset: 4px;
+.cabinet-opening {
+  grid-area: var(--at); position: relative; min-width: 0; min-height: 0; overflow: hidden;
+  background: linear-gradient(160deg, rgb(0 0 0 / .38), rgb(0 0 0 / .06) 70%) var(--lining);
 }
+.cabinet-opening canvas, .cabinet-opening img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cabinet-opening canvas { opacity: 0; transition: opacity .6s ease; }
+.cabinet-opening.is-open canvas { opacity: 1; }
 
-.cc-tray {
-  --cc-paper: var(--paper, #F8F7F2);
-  --cc-ink: var(--ink, #1B1B19);
-  --cc-soft: var(--soft, #62625C);
-  --cc-mono: var(--mono, "IBM Plex Mono", ui-monospace, monospace);
-
-  display: grid;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-  padding: clamp(10px, 1.35vw, 14px);
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--cc-ink) 3.4%, var(--cc-paper));
-  border: 1px solid color-mix(in srgb, var(--cc-ink) 12%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #ffffff 50%, transparent),
-    0 22px 52px -34px color-mix(in srgb, var(--cc-ink) 30%, transparent);
-  transition: border-color 220ms ease, transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 280ms ease;
+@media (max-width: 40rem) {
+  .cabinet-wall { aspect-ratio: 1 / 1.62; grid-template: "strand beetle" minmax(0, 1.35fr) "strand map" minmax(0, 1fr) "match match" minmax(0, 1.05fr) / .52fr 1fr; }
 }
-
-.cabinet-host:hover .cc-tray {
-  border-color: color-mix(in srgb, var(--cc-ink) 26%, transparent);
-  transform: translateY(-2px);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #ffffff 60%, transparent),
-    0 28px 60px -30px color-mix(in srgb, var(--cc-ink) 36%, transparent);
-}
-
-.cc-tray[data-light="night"] {
-  background: color-mix(in srgb, var(--cc-ink) 4.5%, var(--cc-paper));
-  border-color: color-mix(in srgb, var(--cc-ink) 14%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--cc-ink) 9%, transparent),
-    0 24px 56px -30px rgba(5, 7, 16, 0.72);
-}
-
-.cc-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: repeat(2, clamp(146px, 16.5vw, 206px));
-  gap: clamp(7px, 0.9vw, 10px);
-}
-
-.cc-cell {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--cc-ink) 12%, transparent);
-  background: color-mix(in srgb, var(--cc-ink) 4%, var(--cc-paper));
-  contain: layout style paint;
-  pointer-events: none;
-}
-
-.cc-a { grid-column: span 7; }
-.cc-b { grid-column: span 5; }
-.cc-c { grid-column: span 5; }
-.cc-d { grid-column: span 7; }
-
-.cc-bar {
-  flex: 0 0 22px;
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: color-mix(in srgb, var(--cc-ink) 4.5%, var(--cc-paper));
-  border-bottom: 1px solid color-mix(in srgb, var(--cc-ink) 11%, transparent);
-  font: 500 9px/1 var(--cc-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--cc-ink);
-}
-
-.cc-bar-num {
-  opacity: 0.48;
-}
-
-.cc-bar-title {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cc-stage {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  overflow: hidden;
-}
-
-.cc-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 3px;
-  font: 500 10.5px/1 var(--cc-mono);
-  letter-spacing: 0.04em;
-  color: var(--cc-soft);
-}
-
-.cc-meta {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  opacity: 0.74;
-}
-
-.cc-cta {
-  color: var(--cc-ink);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  opacity: 0.76;
-  transition: opacity 160ms ease;
-}
-
-.cabinet-host:hover .cc-cta {
-  opacity: 1;
-}
-
-.cc-arrow {
-  display: inline-block;
-  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.cabinet-host:hover .cc-arrow {
-  transform: translateX(3px);
-}
-
-@media (max-width: 560px) {
-  .cc-grid {
-    grid-template-rows: repeat(2, 126px);
-  }
-  .cc-a, .cc-b, .cc-c, .cc-d {
-    grid-column: span 6;
-  }
-  .cc-meta {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cc-tray, .cc-arrow {
-    transition: none;
-  }
-}
+@media (prefers-reduced-motion: reduce) { .cabinet-opening canvas { transition: none; } }
