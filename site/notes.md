@@ -9,7 +9,7 @@ region maps, which are media and stay local.
 ## How it is built
 
 - **`page.html`**: the page, with `{{NAME}}` holes for what is drawn. In order: the opening, a headline beside a
-  crayon bouquet that parts as the page scrolls; Cut, an eighteen-second 24 fps WebGL2 film resting as a keyframe
+  crayon bouquet that draws itself, comes off the paper under the pointer, and parts as the page scrolls; Cut, an eighteen-second 24 fps WebGL2 film resting as a keyframe
   poster until played; Moments, Mesh Gradient, and Assembly, alternating left and right across the sheet; the
   horizontal row of works (Patch, Zoom, Characters, Collage, Portraits, Monoline); Garden, plants from six gardens round its
   words, growing as the bed crosses the screen directly above the horizon; and at the foot of the page, the real
@@ -28,13 +28,42 @@ region maps, which are media and stay local.
   page at `portraits/paprika-girl/`, Assembly at `assembly/`, Moments at `moments/`, Mesh Gradient at `mesh/`, and
   the studies the footer lists under Studies: Rain at `rain/` and Glass at `glass/`. Each wears the site's tab mark,
   since a page with no icon of its own has the browser ask for a `/favicon.ico` the site does not have.
-- **`hero.ts`**, **`icons.ts`**: the bouquet and the icons, drawn with the Footers' crayon (`footers/crayon/`).
-  `icons.ts` also draws the tab's mark, flat, since at sixteen pixels the grain is only noise.
-- **`portrait.ts`**: splits a layered portrait into one standalone SVG per plane, each keeping the frame and
-  only the definitions it uses.
+- **`live/`**: what runs on the page itself, in WebGL2, compiled into `assets/live/`.
+  - `live/bouquet/`: the opening's flowers. `flowers.ts` says how each kind is made and `grow.ts` where each stands;
+    both run in a worker, since the drawing is half a million numbers. `crayon.ts` lays the Footers' crayon down as
+    triangles, `plane.ts` draws one of the three planes, and `show.ts` times the drawing and answers the pointer.
+  - `live/line/`: the one line that leaves the opening's call and passes every work in that work's own medium.
+    `route.ts` says where it goes, measured from the works; `hands.ts` is its seven media in one shader; `show.ts`
+    follows the scroll. It needs a page 64rem wide.
+  - `live/pace.ts`: how often anything may draw (see below).
+- **`icons.ts`**: the icons, drawn with the Footers' crayon (`footers/crayon/`), and the tab's mark, flat, since at
+  sixteen pixels the grain is only noise.
+- **`portrait.ts`**, **`raster.ts`**: the first splits a layered portrait into one standalone SVG per plane, each keeping
+  the frame and only the definitions it uses; the second paints them as WebP in Chrome, with a still of the bouquet for
+  a browser that cannot draw it.
+
+## Pace
+
+What answers the reader is drawn at 60 frames a second, whatever the screen can do, and film cadences at 24 or 12. The
+bolt in the bar is high performance: off by default and remembered, it sets `data-pace="full"` on the root, which every
+loop on the page reads (the bouquet, the line, the tilt, and the cards of Moments, Mesh Gradient, Patch and Zoom), and
+each then draws on every refresh. A loop moves by elapsed time, never by frames, or it would run fast there. Scrolling
+is the browser's own and is never held back.
 
 ## What the work taught
 
+- **One surface, two drawings.** A petal is one function, `at(u, w)`. The strokes follow it the way it grows and the
+  solid is made from it, so when a flower stands up it is the flower that was drawn, in the same place.
+- **A line has one medium at a time, and it comes from the work it passes.** The bouquet draws itself without a pen:
+  the page has one pen, and it belongs to the line.
+- **Measure from the layout, not from what is seen.** A work is still scaled and shifted while it develops, so
+  `getBoundingClientRect()` puts the line too low; `offsetTop` does not move.
+- **A canvas that follows the reader can lengthen the page.** The line's is taller than the window; left free, it pushed
+  the foot of the page away for as long as the reader scrolled. It lies in a sheet the size of the page, and clipped.
+- **Make the sections below while the reader looks at the opening.** Each is made in an idle moment, or on approach if
+  that comes first, one heavy thing to a frame. Made all at once on approach, the row held the page for 0.8 s.
+- **What never moves should not be paths.** The portrait's planes, still as they are here, cost up to 0.7 s to paint as
+  SVG; as images they cost nothing.
 - **Grain is a mask on the drawing itself.** A crayon drawing draws on when it comes into view; then its grain,
   `TOOTH`, comes up as a CSS mask. Never clone a drawing for its grain: the clones duplicate clip ids, and
   Chrome then drops whatever those clips hold, whole petals and centres.
@@ -81,9 +110,8 @@ region maps, which are media and stay local.
 
 - **Checks.** The opening is checked from `375x667` to `1920x1080`, the Garden bed at `390x844`, `768x1024`,
   `1024x768`, `1440x900` and `1920x1080`, and the foot at `390x844` and `1440x900`, by day and by night; the
-  rest of the page at desktop width only. Performance needs tracing again. When the
+  rest of the page at desktop width only. Safari and Firefox have not been looked at. When the
   planes part mid-scroll, the festival plane's left edge and the sky's top still show.
 - **Growth.** `page.html` carries a pared-down copy of the growth in `garden/src/main.ts`; a change to how the
   Garden grows must be made in both until they share a module.
-- **Weight.** `index.html` is 7.0 MB, 1.7 MB gzipped; 3.7 MB of it is the kit's seven worlds, inlined as
-  templates. Fetching a world when it is chosen would take that off the first load.
+- **Weight.** `index.html` is 0.8 MB, 0.2 MB gzipped, most of it the crayon headline and icons.

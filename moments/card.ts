@@ -8,7 +8,8 @@ import { TILES } from "./tiles/index.ts";
 const SLOTS = 3;
 const SWAP_INTERVAL_MS = 2700;
 const EXIT_MS = 230;
-const STEP_60_MS = 1000 / 60;
+// What answers the reader is drawn at 60 a second, or on every refresh where the page asks for it (site/live/pace.ts).
+const interactiveMs = (): number => (document.documentElement.dataset.pace === "full" ? 0 : 1000 / 60);
 const STEP_24_MS = 1000 / 24;
 const VSYNC_SLACK_MS = 3.5;
 
@@ -172,7 +173,7 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
     rafId = 0;
     if (!isRunning()) return;
 
-    const stepMs = anyAwake && !isHostScrolling(now) ? STEP_60_MS : STEP_24_MS;
+    const stepMs = anyAwake && !isHostScrolling(now) ? interactiveMs() : STEP_24_MS;
     if (nextDue > 0 && now + VSYNC_SLACK_MS < nextDue) {
       rafId = requestAnimationFrame(frame);
       return;

@@ -33,14 +33,14 @@ export const CARDS: Card[] = [
     render: "",
     title: "delineate · Drawings that move when you do",
     description: "Gardens that grow as you scroll, small worlds at the foot of a page, portraits that come apart, a picture made of letters, sculptures laid among scraps of paper, and a page made in front of you. Each with its source.",
-    alt: "Drawings that move when you do, lettered in crayon beside a bouquet of crayon poppies and anemones.",
+    alt: "Drawings that move when you do, lettered in crayon beside a crayon bouquet: a great red poppy, a foxglove, an iris, a protea and a tulip.",
     async prepare(page) {
-      // A share is seen small: the headline is set larger than the page sets it, and the works named on one line.
+      // A share is seen small: the headline is set larger than the page sets it, and the works named under it, clear of the flowers.
       await page.addStyleTag({
         content: `.bar nav, .fab, .lede { display: none !important; }
           .opening-text { max-width: none; }
           .headline { font-size: 80px; }
-          .opening .works { max-width: none; margin: 2rem 0 0; font: 500 .75rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; color: var(--soft); }`,
+          .opening .works { max-width: 30rem; margin: 1.75rem 0 0; font: 500 .75rem/1.9 var(--mono); letter-spacing: .12em; text-transform: uppercase; text-wrap: balance; color: var(--soft); }`,
       });
       await page.evaluate(`document.querySelector(".headline").insertAdjacentHTML("afterend", '<p class="works">Cut · Moments · Mesh · Assembly · Patch · Zoom · Characters · Collage · Portraits · Garden · Footers</p>')`);
       await page.waitForFunction("document.querySelector('.headline.is-drawn') && document.querySelector('.bouquet.is-drawn')");

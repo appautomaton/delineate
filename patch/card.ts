@@ -1,7 +1,7 @@
 // Lightweight single-badge specimen card for delineate's .lineup section.
 //
 // Bakes ONE dealt badge into a 1x1 720x520 tile (4.28 MiB VRAM total), rests directly on the
-// host page's --paper (#F8F7F2 Day / #1B2036 Night) at a slight stochastic tilt, sweeps a vertical
+// host page's --paper (#F8F7F2 Day / #111A24 Night) at a slight stochastic tilt, sweeps a vertical
 // Cinnabar Pointer-X split hairline across to reveal the 0.00 px registered monochrome <svg>
 // blueprint on hover, and sleeps at 0.0 fps whenever settled or off-screen.
 
@@ -15,13 +15,14 @@ import {
   type Vec3,
 } from "./renderer.ts";
 
-const STEP_60_MS = 1000 / 60;
+// What answers the reader is drawn at 60 a second, or on every refresh where the page asks for it (site/live/pace.ts).
+const interactiveMs = (): number => (document.documentElement.dataset.pace === "full" ? 0 : 1000 / 60);
 const VSYNC_SLACK_MS = 3.5;
 const DEG_TO_RAD = Math.PI / 180;
 
-// Matches site/page.html's Day (#F8F7F2) and Night (#1B2036) --paper tokens
+// Matches site/page.html's Day (#F8F7F2) and Night (#111A24) --paper tokens
 const DAY_SITE_LIN = hexToLinearRgb("#F8F7F2");
-const NIGHT_SITE_LIN = hexToLinearRgb("#1B2036");
+const NIGHT_SITE_LIN = hexToLinearRgb("#111A24");
 
 export interface PatchCardOptions {
   year?: string;
@@ -182,7 +183,8 @@ export function mountCard(host: HTMLElement, opts: PatchCardOptions = {}): () =>
       rafId = requestAnimationFrame(tick);
       return;
     }
-    nextDue = nextDue > now - STEP_60_MS ? nextDue + STEP_60_MS : now + STEP_60_MS;
+    const stepMs = interactiveMs();
+    nextDue = nextDue > now - stepMs ? nextDue + stepMs : now + stepMs;
 
     const dt = lastNow > 0 ? clamp((now - lastNow) * 0.001, 0.001, 0.05) : 1 / 60;
     lastNow = now;

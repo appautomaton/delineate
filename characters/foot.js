@@ -42,7 +42,7 @@ const NONE = 0xffff; // a cell whose drawing is not known, so it is drawn whatev
 const bayer = (x, y, n) => (n === 1 ? 0 : 4 * bayer(x % (n / 2), y % (n / 2), n / 2) + [[0, 2], [3, 1]][(y / (n / 2)) | 0][(x / (n / 2)) | 0]);
 const BAYER4 = Float32Array.from({ length: 16 }, (_, k) => (bayer(k & 3, k >> 2, 4) + 0.5) / 16);
 const BAYER8 = Float32Array.from({ length: 64 }, (_, k) => (bayer(k & 7, k >> 3, 8) + 0.5) / 64);
-const PAPER = { day: "#F8F7F2", night: "#1B2036" };
+const PAPER = { day: "#F8F7F2", night: "#111A24" };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const ease = (t) => t * t * (3 - 2 * t);

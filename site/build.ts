@@ -2,10 +2,12 @@
 //
 //   node site/build.ts        (npm run site, which draws the garden first)
 //
-// page.html is the page, with {{NAME}} holes for what is drawn: the opening bouquet (hero.ts), the icons and the
-// tab's mark (icons.ts), and the page's own footer — the real Footers component built for delineate, opening on the
+// page.html is the page, with {{NAME}} holes for what is drawn: the icons and the tab's mark
+// (icons.ts), the lettered headline (headline.ts), and the page's own footer — the real Footers component built for delineate, opening on the
 // Crayon world as its first pill and carrying the other six worlds in assets/footers/. Beside it go what it borrows:
-// Garden's stylesheets and the plants its bed grows, and Paprika Girl split into planes (portrait.ts). Beside that
+// Garden's stylesheets and the plants its bed grows, and Paprika Girl split into planes (portrait.ts) and painted as images
+// (raster.ts). What runs on it, the opening's bouquet and the line that joins the works, is site/live/, compiled into
+// assets/live/; a still of the bouquet goes in assets/bouquet/ for where it cannot be drawn. Beside that
 // goes the work each section opens: Cut at cut/, the Garden at garden/, the Footers' demo at footers/, Characters at
 // characters/, Collage at collage/ (its card, which this page also shows, and the drawings npm run collage:draw makes),
 // Paprika Girl's separation page at portraits/paprika-girl/, Assembly at assembly/ (its sheet, show.js, is what this
@@ -32,13 +34,12 @@ import { build as buildZoom } from "../zoom/build.ts";
 import { DIST as GARDEN, build as buildGarden } from "../garden/build.ts";
 import { componentApart } from "../footers/component.ts";
 import { TOOTH } from "../footers/crayon/hand.ts";
-import { fixed } from "../footers/lib/number.ts";
 import { fill } from "../footers/lib/template.ts";
-import { markup } from "./hero.ts";
 import { CARDS, SIZE, cardFile, renderCards, type Card } from "./card.ts";
 import { headline } from "./headline.ts";
 import { favicon, icons, marks } from "./icons.ts";
 import { planes } from "./portrait.ts";
+import { paintBouquet, paintPlanes } from "./raster.ts";
 
 const ROOT = new URL("../", import.meta.url);
 // Where the site is served: links shared elsewhere, and the card they show, name it in full.
@@ -63,23 +64,15 @@ function write(path: string, text: string): void {
   writeFileSync(url, text);
 }
 
-// Seconds until a crayon drawing is done: when its last strand ends.
-const drawingTime = (...parts: string[]) =>
-  Math.max(...parts.flatMap((p) => [...p.matchAll(/--d:([\d.]+)s;--t:([\d.]+)s/g)].map(([, d, t]) => Number(d) + Number(t))));
-
 const template = read("site/page.html");
 rmSync(DIST, { recursive: true, force: true });
 
 // All seven footer worlds wait in assets/footers/ until the reader approaches the foot of the page, keeping the
 // first-screen HTML and DOM light while Crayon still opens first on arrival.
 const footer = componentApart("delineate", "assets/footers/", { all: true });
-const bouquet = markup();
-const heroTime = fixed(drawingTime(bouquet), 2);
 const page = fill(
   template,
   {
-    HERO: bouquet,
-    HERO_TIME: heroTime,
     FOOTER_EARLY: footer.parts.EARLY,
     FOOTER_CSS: footer.parts.FOOTER_CSS,
     WORLD_CSS: footer.parts.WORLD_CSS,
@@ -104,9 +97,13 @@ for (const [, name] of template.matchAll(/\{ name: "([\w-]+)"/g)) {
   copyFileSync(made(`garden/public/garden/${name}.svg`, "npm run draw"), new URL(`assets/garden/${name}.svg`, DIST));
 }
 
+// What runs on the page itself, compiled from TypeScript with what it takes from Footers.
+execFileSync(process.execPath, [fileURLToPath(new URL("bin/tsc", import.meta.resolve("typescript/package.json"))), "-p", fileURLToPath(new URL("site/live", ROOT)), "--noEmit", "false", "--outDir", fileURLToPath(new URL("assets/live/", DIST))], { stdio: "inherit" });
+
 // From Portraits: Paprika Girl, one plane per layer, for the page to stack and part.
 const layers = planes(readFileSync(made("portraits/pieces/paprika-girl/paprika-girl.svg", "npm run paprika-girl"), "utf8"));
-for (const { name, svg } of layers) write(`assets/portrait/${name}.svg`, svg);
+mkdirSync(new URL("assets/portrait/", DIST), { recursive: true });
+await paintPlanes(layers, DIST);
 write("assets/portrait/layers.json", JSON.stringify(layers.map(({ name, title }) => ({ name, title })), null, 1));
 
 // The work each section opens, each as it stands on its own, but wearing this site's tab mark: a page with no
@@ -167,6 +164,7 @@ function share(card: Card): void {
   write(path, html.replace("</head>", `${tags.join("\n")}\n</head>`));
 }
 CARDS.forEach(share);
+await paintBouquet(DIST);
 await renderCards(DIST);
 
-console.log(`wrote site/dist: index.html ${Math.floor(Buffer.byteLength(page) / 1024)} KB, the bouquet draws in ${heroTime}s, ${layers.length} portrait planes, and ${CARDS.length} cards`);
+console.log(`wrote site/dist: index.html ${Math.floor(Buffer.byteLength(page) / 1024)} KB, ${layers.length} portrait planes, and ${CARDS.length} cards`);

@@ -20,7 +20,8 @@ const TRAY_MIX: Record<Light, number> = {
   night: 0.045,
 };
 
-const STEP_60_MS = 1000 / 60;
+// What answers the reader is drawn at 60 a second, or on every refresh where the page asks for it (site/live/pace.ts).
+const interactiveMs = (): number => (document.documentElement.dataset.pace === "full" ? 0 : 1000 / 60);
 const STEP_24_MS = 1000 / 24;
 const VSYNC_SLACK_MS = 3.5;
 
@@ -35,7 +36,7 @@ const mixSrgb = (paper: V3, ink: V3, t: number): V3 => [
 
 const DEFAULT_TRAY_BG: Record<Light, V3> = {
   day: mixSrgb(hexToSrgb("#f8f7f2"), hexToSrgb("#1b1b19"), TRAY_MIX.day),
-  night: mixSrgb(hexToSrgb("#1b2036"), hexToSrgb("#f1ede2"), TRAY_MIX.night),
+  night: mixSrgb(hexToSrgb("#111a24"), hexToSrgb("#f1ede2"), TRAY_MIX.night),
 };
 
 /** Parses CSS hex, rgb()/rgba(), or color(srgb ...) into normalized sRGB [0..1]. */
@@ -166,7 +167,7 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
     const paperRaw = rootStyle.getPropertyValue("--paper");
     const inkRaw = rootStyle.getPropertyValue("--ink");
     if (!paperRaw.trim() || !inkRaw.trim()) return;
-    const fallbackPaper = mode === "night" ? hexToSrgb("#1b2036") : hexToSrgb("#f8f7f2");
+    const fallbackPaper = mode === "night" ? hexToSrgb("#111a24") : hexToSrgb("#f8f7f2");
     const fallbackInk = mode === "night" ? hexToSrgb("#f1ede2") : hexToSrgb("#1b1b19");
     const paper = parseCssColor(paperRaw, fallbackPaper);
     const ink = parseCssColor(inkRaw, fallbackInk);
@@ -255,7 +256,7 @@ export function mountCard(host: HTMLElement): { destroy(): void } {
     if (!isRunning()) return;
 
     const interactive = hoveredIndex >= 0 || (springsMoving && !isHostScrolling(now));
-    const stepMs = interactive ? STEP_60_MS : STEP_24_MS;
+    const stepMs = interactive ? interactiveMs() : STEP_24_MS;
     if (nextDue > 0 && now + VSYNC_SLACK_MS < nextDue) {
       rafId = requestAnimationFrame(tick);
       return;

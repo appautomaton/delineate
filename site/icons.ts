@@ -47,6 +47,19 @@ function moon(): Icon {
 }
 
 // The tab's mark: the same flower, flat, since at sixteen pixels the grain is only noise.
+// High performance: a bolt, whose wax the page shows only while it is on.
+function bolt(): Icon {
+  const sheet = new Sheet("ic-bolt-");
+  const h = new Hand(11, 0);
+  const edge: Pt[] = [[96, 12], [36, 90], [74, 92], [60, 148], [126, 64], [86, 62]];
+  sheet.clips.push(`<clipPath id="${sheet.prefix}0"><path d="${closedD(edge)}"/></clipPath>`);
+  h.fill(edge, "ochre", { angle: -38, spacing: 9, width: 11, n: 6, secs: 0.4, weight: [1.9, 3.2] });
+  const wax = h.take();
+  h.clock = 0;
+  edge.forEach((p, i) => h.stroke([p, edge[(i + 1) % edge.length]], "ochre", { width: 5, n: 3, secs: 0.1, weight: [2.2, 3.4], alpha: [0.7, 1] }));
+  return { sheet, body: `<g class="bolt-wax" clip-path="url(#${sheet.prefix}0)">${wax}</g>${h.take()}` };
+}
+
 export function favicon(): string {
   const rng = new Random(3);
   const petals = Array.from({ length: 5 }, (_, k) => `<path d="${closedD(petal(rng, 160, 160, -Math.PI / 2 + (k * 2 * Math.PI) / 5, 150, 96))}"/>`).join("");
@@ -82,7 +95,7 @@ export function marks(): Record<string, string> {
 
 // Each icon's <svg>, by name.
 export function icons(): Record<string, string> {
-  const drawn = { work: work(), source: source(), sun: sun(), moon: moon() };
+  const drawn = { work: work(), source: source(), sun: sun(), moon: moon(), bolt: bolt() };
   return Object.fromEntries(
     Object.entries(drawn).map(([name, { sheet, body }]) => [
       name,
