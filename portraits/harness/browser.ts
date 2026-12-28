@@ -15,7 +15,7 @@ export async function photograph(page: Page, path: string): Promise<void> {
     const { cssVisualViewport: view } = await session.send("Page.getLayoutMetrics");
     const { pageX: x, pageY: y, clientWidth: width, clientHeight: height } = view;
     // Left to itself, Chrome saves one pixel to a CSS px, half the detail of a screen that has two.
-    const scale = await page.evaluate(() => devicePixelRatio);
+    const scale = await page.evaluate<number>("devicePixelRatio");
     const { data } = await session.send("Page.captureScreenshot", { format: "webp", quality: 95, clip: { x, y, width, height, scale } });
     writeFileSync(path, Buffer.from(data, "base64"));
   } finally {
