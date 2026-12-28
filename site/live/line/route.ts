@@ -24,6 +24,7 @@ export type Places = {
   moments: Box;
   mesh: Box;
   assembly: Box;
+  cabinet: Box;
   garden: Box; // the words of its title
 };
 
@@ -43,16 +44,19 @@ export function route(places: Places): Route {
   const sheet = grown(places.assembly, stacked ? inset : 18);
   const lane = { left: stacked ? margin - inset : sheet.x, right: Math.min(32, inset) };
   const rule = garden.b + 3;
-  const meet = { top: Math.max(row.y, sheet.y + 60), bottom: Math.min(row.b, rule - 90) };
+  // Along the row it runs midway between the bar and the works where there is not room to clear both.
+  const y = strip ? Math.max(Math.min(BAR, strip.top - 20), strip.top - 46) : 0;
+  const meet = {
+    top: Math.max(row.y, Math.min(places.cabinet.b - 24, strip ? row.y + y - 44 : row.y)),
+    bottom: Math.min(row.b, rule - 90),
+  };
   const start = down(places, sheet, meet.top);
 
   if (!strip) {
-    return { down: start, along: null, home: home(new Path(lane.left, meet.top).line(lane.left, meet.bottom), garden, v) };
+    return { down: start, along: null, home: home(new Path(lane.left, meet.top).line(lane.left, meet.bottom), garden, v, 160) };
   }
-  const { top, works } = strip;
+  const { works } = strip;
   const last = works.at(-1)!.r;
-  // Midway between the bar and the works where there is not room for both to be cleared.
-  const y = Math.max(Math.min(BAR, top - 20), top - 46);
   return {
     down: start,
     along: along(works, { x: lane.left, y: meet.top - row.y }, { x: last + lane.right, y: strip.h - (row.b - meet.bottom) }, y),
@@ -61,8 +65,8 @@ export function route(places: Places): Route {
   };
 }
 
-// Down the page: crayon, a graver round the film, a thread the tiles hang from, blown glass, and crayon again, down the
-// left of the last sheet to the row.
+// Down the page: crayon, a graver round the film, a thread the tiles hang from, blown glass, crayon again round the sheet,
+// and beads along the openings of the cabinet, let down at the left to the row.
 function down({ width, stacked, margin, ...works }: Places, sheet: Box, end: number): Leg {
   const { call, moments } = works;
   const v = width / 100;
@@ -115,11 +119,25 @@ function down({ width, stacked, margin, ...works }: Places, sheet: Box, end: num
   }
 
   path.mark("crayon");
-  if (stacked) path.corners([[sheet.r, sheet.y], [sheet.x, sheet.y], [sheet.x, end]], 22);
-  else path.curve(mesh.r - 16 * v, path.at[1], sheet.r + 7 * v, sheet.y, sheet.r - 20, sheet.y).corners([[sheet.x, sheet.y], [sheet.x, end]], 26);
+  const cabinet = grown(works.cabinet, stacked ? inset : 17);
+  if (stacked) {
+    path
+      .corners([[sheet.r, sheet.y], [sheet.x, sheet.y], [sheet.x, sheet.b], [sheet.r, sheet.b], [sheet.r, sheet.b + 90]], 22)
+      .mark("beads")
+      .corners([[cabinet.r, cabinet.y], [cabinet.x, cabinet.y], [cabinet.x, end]], 26);
+  } else {
+    path
+      .curve(mesh.r - 16 * v, path.at[1], sheet.r + 7 * v, sheet.y, sheet.r - 20, sheet.y)
+      .corners([[sheet.x, sheet.y], [sheet.x, sheet.b], [sheet.r, sheet.b]], 26)
+      .curve(sheet.r + 9 * v, sheet.b, cabinet.r - 20 * v, sheet.b + 6, cabinet.r - 7 * v, sheet.b + 6)
+      .mark("beads")
+      .curve(cabinet.r + 2.6 * v, sheet.b + 6, cabinet.r + 2.6 * v, cabinet.y, cabinet.r - 7 * v, cabinet.y)
+      .corners([[cabinet.x, cabinet.y], [cabinet.x, cabinet.y + cabinet.h * 0.7]], 34)
+      .curve(cabinet.x, cabinet.y + cabinet.h * 0.98, sheet.x, cabinet.y + cabinet.h * 0.72, sheet.x, end);
+  }
 
   const walk = path.walk();
-  const { burin, thread, glass, crayon } = walk.marks;
+  const { burin, thread, glass, crayon, beads } = walk.marks;
   return {
     walk,
     stretches: [
@@ -127,13 +145,14 @@ function down({ width, stacked, margin, ...works }: Places, sheet: Box, end: num
       { hand: "burin", from: burin, to: thread },
       { hand: "thread", from: thread, to: glass },
       { hand: "glass", from: glass, to: crayon },
-      { hand: "crayon", from: crayon, to: walk.length + ON },
+      { hand: "crayon", from: crayon, to: beads },
+      { hand: "beads", from: beads, to: walk.length + ON },
     ],
   };
 }
 
-// From wherever `path` has come to, to end as a rule under the last title.
-function home(path: Path, garden: Box, v: number): Leg {
+// From wherever `path` has come to, to end as a rule under the last title. The beads may run on into it, by `strung` px.
+function home(path: Path, garden: Box, v: number, strung = 0): Leg {
   const [middle, half, y] = [garden.x + garden.w / 2, garden.w / 2 + 20, garden.b + 3];
   const [x, from] = path.at;
   const side = x > middle ? half : -half;
@@ -142,7 +161,8 @@ function home(path: Path, garden: Box, v: number): Leg {
     .curve(x, from + (y - from) * 0.8, near + (x - near) * 0.5, y - 0.6 * v, near, y)
     .curve(middle + side * 0.3, y - 3, middle - side * 0.4, y + 3, middle - side, y)
     .walk();
-  return { walk, stretches: [{ hand: "crayon", from: -ON, to: walk.length }] };
+  const drawn: Stretch = { hand: "crayon", from: strung || -ON, to: walk.length };
+  return { walk, stretches: strung ? [{ hand: "beads", from: -ON, to: strung }, drawn] : [drawn] };
 }
 
 // Each work in the row has its stretch of the line in its own medium: Patch is sewn, Zoom engraved, Characters set in
@@ -175,7 +195,7 @@ function along(works: readonly { x: number; r: number }[], from: { x: number; y:
   return {
     walk,
     stretches: [
-      { hand: "crayon", from: -ON, to: marks["0"] },
+      { hand: "beads", from: -ON, to: marks["0"] },
       ...hands.map((hand, i) => ({ hand, from: marks[i], to: marks[i + 1] ?? marks.out, stitched: hand === "thread", ...(hand === "paper" && { folds }) })),
       { hand: "crayon", from: marks.out, to: length + ON },
     ],

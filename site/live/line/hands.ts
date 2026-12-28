@@ -1,12 +1,14 @@
-// The seven hands the line is drawn in, each the medium of the work it passes: one ribbon, one fragment shader.
+// The eight hands the line is drawn in, each the medium of the work it passes: one ribbon, one fragment shader.
 
 import { NOISE } from "../gl.ts";
 
-export const HANDS = { crayon: 0, stem: 1, thread: 2, burin: 3, letters: 4, glass: 5, paper: 6 } as const;
+export const HANDS = { crayon: 0, stem: 1, thread: 2, burin: 3, letters: 4, glass: 5, paper: 6, beads: 7 } as const;
 export type HandName = keyof typeof HANDS;
 
 /** How far the ribbon reaches to each side of the line, in px: room for shadows, leaves and hatching. */
 export const HALF = 24;
+/** The room a bead takes on its cord, in px, with its spacers. */
+const BEAD = 23;
 /** The width a letter takes, in px. */
 const ADVANCE = 11.6;
 
@@ -113,6 +115,35 @@ vec4 paper(float s, float v, float k, float tone) {                             
   return over(lay(c, edge(max(abs(v) - hw, -bite))), lay(vec3(.20, .15, .10), smoothstep(5., -4., abs(shadow(vec2(1.6, 4.))) - hw) * .24));
 }
 
+// Beads on a cord: stones of five kinds, each between two brass spacers, lit from the upper left. Each is strung whole, as
+// the hand reaches it.
+vec4 beads(float s, float v, float at, float room) {
+  float cell = floor(s / ${BEAD}.), x = (fract(s / ${BEAD}.) - .5) * ${BEAD}., pick = hash1(cell * 1.7 + 5.), here = at - x;
+  float whole = step(${BEAD}., here) * step(${BEAD}., room - here), strung = whole * smoothstep(0., 14., uHead - s + x);
+  vec4 c = lay(mix(vec3(.16, .20, .36), vec3(.62, .68, .82), uNight), edge(abs(v) - .9) * smoothstep(0., 20., at) * smoothstep(0., 20., room - at));
+  if (strung <= 0.) return c;
+  vec2 q = vec2(x, v), along = vec2(-vNormal.y, vNormal.x);                          // the way the cord runs on the page
+  vec2 size = (pick < .5 ? vec2(7.6, 7.4) : vec2(8.2, 6.4)) * (.86 + .2 * hash1(cell + .3)) * strung;
+  bool brass = abs(x) > size.x + .3; vec2 o = brass ? vec2(sign(x) * (size.x + 1.9), 0.) : vec2(0.), r = brass ? vec2(1.9, 4.1) * strung : size;
+  vec2 u = (q - o) / r; float d = (length(u) - 1.) * min(r.x, r.y);
+  vec3 n = vec3((along * u.x + vNormal * u.y), sqrt(max(0., 1. - dot(u, u)))), light = normalize(vec3(-.5, -.72, .62));
+  vec3 body = vec3(.71, .54, .22);
+  if (!brass) {
+    float vein = noise(q * .55 + cell * 19.), band = sin((x + vein * 2.2) * 1.9);
+    if (pick < .24) body = vec3(.88, .29, .20) * (.92 + .16 * vein);                                              // coral
+    else if (pick < .46) body = mix(vec3(.22, .66, .62), vec3(.16, .20, .19), smoothstep(.055, .0, abs(vein - .5)));  // turquoise
+    else if (pick < .64) body = mix(vec3(.13, .21, .60), vec3(.80, .66, .30), step(.86, noise(q * 1.9 + cell * 7.)));  // lapis
+    else if (pick < .80) body = mix(vec3(.93, .90, .82), vec3(.14, .15, .22), smoothstep(.75, .35, abs(abs(x) - 2.6)));   // bone, two rings
+    else body = mix(vec3(.10, .40, .27), vec3(.36, .68, .48), smoothstep(-.2, .6, band));                          // malachite
+  }
+  float lit = max(dot(n, light), 0.), shine = pow(max(dot(n, normalize(light + vec3(0., 0., 1.))), 0.), brass ? 18. : 60.);
+  vec3 seen = body * (mix(vec3(.34, .36, .46), vec3(.30, .32, .44), uNight) + lit * mix(.86, .72, uNight)) + shine * (brass ? vec3(.8, .66, .36) : vec3(.72));
+  seen *= .72 + .28 * smoothstep(1., .72, length(u));
+  float under = (length((vec2(x - dot(vec2(1.6, 3.4), along), v - dot(vec2(1.6, 3.4), vNormal))) / (size + 1.4)) - 1.) * size.y;
+  c = over(lay(seen, edge(d)), c);
+  return over(c, lay(vec3(.16, .13, .10), smoothstep(2.6, -2.2, under) * .34));
+}
+
 void main() {
   float s = vRun.x, along = vRun.y, length_ = vRun.z, v = vSide; if (s > uHead) discard;
   float k = smoothstep(0., 58., along) * smoothstep(0., 58., length_ - along) * (.35 + .65 * smoothstep(0., 16., uHead - s));
@@ -123,6 +154,7 @@ void main() {
     case ${HANDS.burin}: colour = burin(s, v, k); break;
     case ${HANDS.letters}: colour = letters(along, v, k); break;
     case ${HANDS.glass}: colour = glass(s, v, k); break;
+    case ${HANDS.beads}: colour = beads(s, v, along, length_); break;
     default: colour = paper(s, v, k, vRun.w);
   }
 }`;

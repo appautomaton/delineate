@@ -34,7 +34,7 @@ region maps, which are media and stay local.
     triangles, `plane.ts` draws one of the three planes, and `show.ts` times the drawing and answers the pointer.
   - `live/line/`: the one line that leaves the opening's call, passes every work in that work's own medium, and ends as
     the rule under Garden, unbroken at every width. `route.ts` says where it goes, measured from the works, and keeps to
-    the margins where they are stacked; `hands.ts` is its seven media in one shader; `show.ts` follows the scroll.
+    the margins where they are stacked; `hands.ts` is its eight media in one shader; `show.ts` follows the scroll.
   - `live/pace.ts`: how often anything may draw (see below).
 - **`icons.ts`**: the icons, drawn with the Footers' crayon (`footers/crayon/`), and the tab's mark, flat, since at
   sixteen pixels the grain is only noise.
