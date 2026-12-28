@@ -3,7 +3,7 @@
 // something in it moves. Nothing here runs by itself.
 
 import { begin, finish, load, type Mesh, type Program } from "./gl.ts";
-import { BROAD, FLAMES, FRAGMENT, FRAGMENT_MAIN, KEYS, LIGHTS, SHARP, SKIES, VERTEX, VERTEX_MAIN, lights, type Eye, type Room } from "./light.ts";
+import { BROAD, FLAMES, FRAGMENT, FRAGMENT_MAIN, KEYS, LIGHTS, SHARP, SKIES, VERTEX, VERTEX_MAIN, lights, type Eye, type Lamp, type Room } from "./light.ts";
 import { Solid } from "./shape.ts";
 
 /** What a material is: `place` for its points, `skin` for its surface, in GLSL. */
@@ -35,6 +35,8 @@ export type View = {
   eye: Eye;
   lining: Lining;
   night: boolean;
+  /** The lamp, by night. */
+  lamp: Lamp;
   /** A flame in the room: where, and how bright from 0 to 1. */
   flame: [number, number, number, number] | null;
   draw(pass: Pass): void;
@@ -158,8 +160,8 @@ export class Studio {
     const { gl, canvas } = this, width = Math.round(to.canvas.width * fine), height = Math.round(to.canvas.height * fine);
     if (this.lost || gl.isContextLost() || !this.#wallKit || width < 2 || height < 2) return;
     this.hold(width, height);
-    const { room, eye, night, lining, flame } = view;
-    const { light, map } = lights(room, night, flame && [flame[0], flame[1], flame[2]]);
+    const { room, eye, night, lamp, lining, flame } = view;
+    const { light, map } = lights(room, night ? lamp : null, flame && [flame[0], flame[1], flame[2]]);
     let layer = 0;
     const tell = (made: Program) => {
       gl.useProgram(made.program);
@@ -179,6 +181,7 @@ export class Studio {
       gl.uniform3f(at.uSecond, ...rgb(lining.ink));
       gl.uniform4f(at.uFlame, ...(flame ?? [0, 0, 0, 0]));
       gl.uniform1f(at.uNight, night ? 1 : 0);
+      gl.uniform1f(at.uLamp, lamp[3]);
       gl.uniform1i(at.uSharp, 0);
       gl.uniform1i(at.uBroad, 1);
       gl.uniform1i(at.uDepth, 2);

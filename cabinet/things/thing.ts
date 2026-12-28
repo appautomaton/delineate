@@ -1,6 +1,6 @@
 // What every thing in the cabinet can do. A thing is still until it is touched, and says so.
 
-import type { Room } from "../light.ts";
+import type { Lamp, Room } from "../light.ts";
 import type { Matter, Pass, Studio, Kit } from "../studio.ts";
 import type { V3 } from "../shape.ts";
 
@@ -40,6 +40,8 @@ export type Spec = {
   /** The least room it needs, in units: width, height; and how deep its opening is. */
   room: [number, number, number];
   lining: { paper: string; ink: string; print: string | null; across: number };
+  /** Its lamp by night, if it needs another than the rest have. */
+  lamp?: (room: Room) => Lamp;
   /** Drawings it wears, by their names in prints.ts. */
   needs?: string[];
   matters: Matter[];

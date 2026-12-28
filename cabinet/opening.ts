@@ -1,6 +1,6 @@
 // One opening: a canvas on the page, the room behind it, the thing in the room, and the hand that reaches in.
 
-import type { Eye, Room } from "./light.ts";
+import { lamp, type Eye, type Room } from "./light.ts";
 import type { Kit, Lining, Studio } from "./studio.ts";
 import type { Aim, Prints, Spec, Thing } from "./things/thing.ts";
 import { texture } from "./gl.ts";
@@ -112,6 +112,7 @@ export class Opening {
       eye: { x: x + this.#lean.x, y: y + this.#lean.y, far },
       lining: this.#lining,
       night: root.dataset.theme === "night",
+      lamp: (this.spec.lamp ?? lamp)(this.#room),
       flame: this.#thing.flame?.() ?? null,
       draw: (pass) => this.#thing.draw(pass),
     }, this.#pen, fine);
