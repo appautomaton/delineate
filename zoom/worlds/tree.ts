@@ -39,12 +39,12 @@ export const TREE: World = {
 };
 
 const DAY = run([0, ink("#6E7D88")], [0.45, ink("#93A1A8")], [0.8, ink("#BFC9C8")], [1, ink("#D6DCD3")]);
-const NIGHT = run([0, ink("#070F13")], [0.5, ink("#101D22")], [0.85, ink("#1F3136")], [1, ink("#2C4245")]);
+const NIGHT = run([0, ink("#08131A")], [0.45, ink("#14252D")], [0.8, ink("#294146")], [1, ink("#3E5A5B")]);
 const near = (x: number, y: number, [cx, cy]: Pt, r: number, flat = 1) => 1 / (1 + ((x - cx) ** 2 + ((y - cy) * flat) ** 2) / (r * r));
 function sky(x: number, y: number): Tone {
   const t = clamp((y + 480) / (LEVEL + 480));
   const g = near(x, y, BREAK, 330, 2.1);
-  return [add(DAY(t), ink("#FFF3CE"), g * 0.42), add(NIGHT(t), ink("#A9C2B4"), g * 0.2)];
+  return [add(DAY(t), ink("#FFF3CE"), g * 0.42), add(NIGHT(t), ink("#BFD6C4"), g * 0.44)];
 }
 const haze = (x: number): Tone => sky(x, LEVEL - 70);
 
@@ -63,7 +63,7 @@ function paintSky(p: Painter): void {
     const tone = mixed(sky(x, y), [stir(ink("#66747F"), ink("#C6CFD0"), k), stir(ink("#0A1418"), ink("#33484C"), k)], heavy * 0.7);
     p.dab(x, y, l * rand.between(0.6, 1.3), w * rand.between(0.6, 1.2), rand.normal() * 0.08 - 0.05, hand(p, tone, 0.014, 0.01), { from: 0.3, to: 0.2, dry: 0.5, streak: 0.18 }, rand.normal() * 0.06);
   }
-  p.dab(BREAK[0], BREAK[1], 1100, 700, 0, [times(ink("#FFF1C4"), 0.32), times(ink("#B9D2C4"), 0.1)], { brush: "glow", from: 1, to: 1 });
+  p.dab(BREAK[0], BREAK[1], 1100, 700, 0, [times(ink("#FFF1C4"), 0.32), times(ink("#C6DDCB"), 0.13)], { brush: "glow", from: 1, to: 1 });
   // Where it is falling, far off, it hangs in veils.
   for (let i = 0; i < 70; i++) {
     const x = rand.between(300, 2200);
@@ -306,7 +306,7 @@ function leaf(p: Painter, { at: [bx, by], angle, size, left, right, bend = 0, de
     const own = stir(stir(ink("#7E8A3A"), ink("#E39A34"), smooth(0, 0.45, turn)), ink("#B5302A"), smooth(0.42, 1, turn));
     const shone = stir(stir(ink("#D3D46A"), ink("#FFC65C"), smooth(0, 0.45, turn)), ink("#F0663C"), smooth(0.42, 1, turn));
     const shade = stir(ink("#3E3A22"), ink("#4E1D22"), turn);
-    return [times(stir(stir(shade, own, smooth(0, 0.5, l)), shone, smooth(0.42, 0.95, l)), 1.05 * clear + (1 - clear) * 0.9), stir(stir(ink("#080D0E"), ink("#2C211F"), smooth(0, 0.6, l)), ink("#7E6A58"), smooth(0.5, 1.05, l))];
+    return [times(stir(stir(shade, own, smooth(0, 0.5, l)), shone, smooth(0.42, 0.95, l)), 1.05 * clear + (1 - clear) * 0.9), stir(stir(ink("#0B0C10"), ink("#45211F"), smooth(0, 0.6, l)), ink("#A8664A"), smooth(0.5, 1.05, l))];
   };
   const total = HALF.length - 1;
   const rim = (t: number): Pt => { const f = clamp(t) * total; const i = Math.min(total - 1, Math.floor(f)); return [lerp(HALF[i][0], HALF[i + 1][0], f - i), lerp(HALF[i][1], HALF[i + 1][1], f - i)]; };
@@ -353,7 +353,11 @@ function leaf(p: Painter, { at: [bx, by], angle, size, left, right, bend = 0, de
       const a = Math.atan2(tip[1], tip[0] * side) + m * 0.72;
       const [x, y] = [tip[0] * k * side, tip[1] * k];
       const end: Pt = [x + Math.cos(a) * long, y + Math.sin(a) * long];
-      const reach = within(end) ? 1 : 0.6;
+      // Each stops short of the edge.
+      let reach = 0;
+      while (reach < 1 && within([lerp(x, end[0], reach + 0.14), lerp(y, end[1], reach + 0.14)])) reach += 0.1;
+      if (reach < 0.2) continue;
+      reach = Math.min(1, reach);
       p.stroke(q(x, y), q(lerp(x, end[0], reach), lerp(y, end[1], reach)), size * 0.0062, sap(0.66), { ...touch, brush: "line", from: 1, to: 0.2, alpha: 0.85 }, m * 0.08);
     }
   }

@@ -9,7 +9,7 @@ A picture book with no last page. Six painted worlds, each hidden in the one bef
 | `sea` | In the cup there is a sea. | the whale's eye | 64 | a gold evening; violet, with light in the water |
 | `snow` | In the whale's eye it is snowing. | the lantern | 42 | white, nearly without colour; the lantern alone |
 | `meadow` | In the lantern it is summer. | a maple seed | 48 | noon; a new moon and fireflies |
-| `tree` | In the seed a tree stands in the rain. | the last drop on the leaf | 46 | grey rain, and leaves still red; dark, and an owl awake |
+| `tree` | In the seed a tree stands in the rain. | the last drop on the leaf | 46 | grey rain, the last leaves; the moon behind the rain, an owl awake |
 
 Once round is 32.6 octaves, about six and a half billion times, and takes three minutes when left to itself. `npm run zoom`
 serves it at http://localhost:5420/.
