@@ -39,8 +39,10 @@ an opening has no card and no frame; its name is printed under it, and pressing 
 - **Pins.** 3,103 brass pins. Dragging pushes them in, a tap brings a hand through from behind. They stay as they are
   left. The hand is modelled as one is: pads that press, joints that fold, a hollow palm. The brass is worn dull, because
   bright metal shows the room and hides the shape.
-- **Top.** A rigid body on a point. Spin holds it up; it precesses, slows, falls on its rim and rolls until its face is
-  to the reader. Its petals blur by as much as they pass in a frame, so its colours mix as light does.
+- **Top.** A rigid body on a point. Spin holds it up; it precesses, slows, falls on its rim and rolls round by the
+  front until its petals are to the reader. It must never lodge against a wall or tip over onto its knob: after a
+  change, simulate many spins, of every strength, both ways and in rooms of several widths. Its petals blur by as much
+  as they pass in a frame, so its colours mix as light does.
 
 ## What is laid over the drawing
 
@@ -56,7 +58,9 @@ Very little, and nothing to cover for a weak form. There is no bloom, blur, vign
 1. **Nothing runs when nothing changes.** `step` says whether anything moved; when it says no, the opening is left
    alone. No idle motion, no polling. Off the screen a moving thing stops where it is and goes on when seen again.
 2. **Everything rests.** A thing that can move for ever may not be in the cabinet.
-3. **One sun.** Every opening shares the light and the eye. A thing that is lit by its own rules looks pasted in.
+3. **One sun.** Every opening shares the light and the eye. By night each has a lamp of its own under its top; a thing
+   that needs it elsewhere says so (`lamp`), as the pins do, whose hand is lost in light from straight above. A thing
+   that is lit by its own rules looks pasted in.
 4. **A canvas is given its size as it is painted.** Giving it a size wipes it, and an opening off the screen would
    show black.
 5. **The studio's canvas is given its size before anything compiles** (`hold`). Growing it later waits for the GPU, which
