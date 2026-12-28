@@ -11,7 +11,7 @@ export type PlateId = (typeof PLATES)[number];
 
 export const VEIL_SHAPES = ["squircle", "circle", "reuleaux", "pentagon"] as const;
 export const PLUME_SHEETS = ["wash", "bloom", "emission"] as const;
-export const PRISM_SHAPES = ["spool", "dome", "diamond", "tetra", "slit"] as const;
+export const PRISM_SHAPES = ["spool", "dome", "diamond", "tetra"] as const;
 
 /** Optional selective-compilation options for MeshRenderer (per-tile multi-canvas efficiency). */
 export type RendererOptions = {
@@ -77,6 +77,10 @@ export type PlateFrame = {
   cornerRadius?: number;
   /** Optional active palette index (0 | 1 | 2). */
   paletteIndex?: number;
+  /** Prism: how near each solid is to being the one that stands there, 0..1. Without it, from fromIndex to toIndex. */
+  standing?: readonly number[];
+  /** Prism: how much of each palette's glass it is made of, summing to 1. Without it, the one of paletteIndex. */
+  glass?: readonly number[];
 };
 
 export type OpticalPalette = {

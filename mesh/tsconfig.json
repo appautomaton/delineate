@@ -12,6 +12,7 @@
     "physics.ts",
     "types.ts",
     "palette.ts",
+    "crystal.ts",
     "renderer.ts",
     "shaders/*.ts"
   ]

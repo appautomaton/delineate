@@ -5,14 +5,14 @@ with OKLab colour science, delineate's own sans throughout (`ductus/`),
 autonomous vertical backlit-vessel scrolling, and nonlinear spring scroll & morph choreography — with **zero
 banner, zero hero, and zero dedicated header**, fitting all four live optical media cleanly inside one
 `1440 × 900` desktop viewport: **01 Frosted Halo** (anisotropic frosted morphing halo on pure porcelain /
-obsidian), **02 Thin-Film Crystal** (precision-cut raymarched dispersive crystal floating directly on pure
-porcelain / obsidian with zero painted sky-box), **03 Atmospheric Plumes** (wide 8-col Swiss editorial
-triptych of analytical asymmetric silk-curtain plumes), and **04 Backlit Vessels** (full-height right-hand
-`#070A10` Turrell obsidian vertical totem of six autonomous auto-scrolling backlit superellipse vessels with
+obsidian), **02 Thin-Film Crystal** (one piece of real glass standing on the studio floor, with its shadow and
+the light it throws, on ground that meets the tile's own colour without a seam), **03 Atmospheric Plumes**
+(wide 8-col Swiss editorial triptych of analytical asymmetric silk-curtain plumes), and **04 Backlit Vessels**
+(full-height right-hand `#070A10` Turrell obsidian vertical totem of six autonomous auto-scrolling backlit superellipse vessels with
 17-tap vertical anamorphic blur), grounded by one frameless bare-ground colophon bar below.
 
 - `types.ts`: shared geometry and frame contracts (`PLATES`, `VEIL_SHAPES`, `PLUME_SHEETS`, `PRISM_SHAPES` =
-  `["spool", "dome", "diamond", "tetra", "slit"]`, `LANTERN_SPECS`, `RendererOptions`, `PlateFrame`,
+  `["spool", "dome", "diamond", "tetra"]`, `LANTERN_SPECS`, `RendererOptions`, `PlateFrame`,
   `Viewport`, `OpticalPalette`), `isVerticalLantern(w, h)` (`h > w * 1.05`), and the pure layout functions
   `getPlumeSheetRects(w, h)` and dual-axis `getLanternSlotRects(scroll, w, h)` shared identically by GLSL
   uniforms and HTML overlays.
@@ -24,11 +24,15 @@ triptych of analytical asymmetric silk-curtain plumes), and **04 Backlit Vessels
   rounded 2D SDFs (`squircle`, `circle`, `reuleaux`, `pentagon`), lower-right inner contrast pool behind the
   1.2 px specular crescent, sandblasted acrylic frost tooth in the crisp penumbra, and decoupled radial
   zero-cutoff fade into the tile ground.
-- `shaders/prism.ts`: bounding-sphere early-out raymarching (`r = 0.94`, 48 steps with sub-pixel cone-coverage
-  silhouette AA) + single 14-step exit trace with 2-step `d = 0` snap and analytical R/G/B Cauchy dispersion
-  for ripple-free precision-cut `spool`, `dome` (dished equator planes for zero aliasing), `diamond`, and
-  `tetra` crystals floating directly on pure `uGround` (`#FCFCFB` porcelain / `#070913` obsidian) with Airy
-  thin-film Fresnel caustics (zero painted sky-box, zero circular Phong dots).
+- `crystal.ts`: what stands in tile 02, as numbers: the four solids as cuts (flats, a ball for the dome, four hollow
+  flutes for the spool), the three glasses, the lamp and the camera by Day and by Night, and `sceneOf(frame)`, which
+  turns a `PlateFrame` into every uniform the shaders need. Start here to change a form or a glass.
+- `shaders/prism.ts`: the glass, met in closed form, nothing marched. `PRISM_LIGHT` sends 112 × 112 rays from the
+  lamp through the solid into a 192-point half-float map: each is taken from where it would have fallen (the shadow)
+  and put down where the glass sends it (the caustic), as a spot as wide as the lamp makes it from there. `PRISM_NEAR`
+  adds the shade at the foot, `PRISM_GROUND` lays the floor from the map, and `PRISM_GLASS` follows rays from wall to
+  wall inside, letting some out at each to see the studio or the floor. The studio is a few large lamps written as a
+  function of a ray's way and its width.
 - `shaders/plume.ts`: 4-tap curl-warped analytical asymmetric silk-curtain folds with autonomous 3-chord
   multi-hue evolution, Night top-left `typeCalm` contrast guard across three gallery sheets (`wash`, `bloom`,
   `emission`), or one full-bleed sheet when `compact > 0.5`.
@@ -46,9 +50,10 @@ triptych of analytical asymmetric silk-curtain plumes), and **04 Backlit Vessels
   interaction, morphs, or glides), per-tile optimal DPR caps (`plume: 1.0`, `lantern: 1.35`, `veil: 1.5`,
   `prism: 1.65`), autonomous `2.6 s` vertical spring auto-scrolling on Lantern yielding instantly on
   hover/drag/click and resuming `3.8 s` after leave, passive nonlinear scroll surge routing, staggered
-  out-of-phase morphs (`Veil ~4.2 s`, `Prism ~5.1 s` offset `2.3 s`), strict per-tile `IntersectionObserver`
-  GPU culling (`0%` off-screen draws), vessel names that thin out of focus, `1 px` `.plume-rule`
-  hairlines, bare-ground colophon controls synced to `delineate-theme`, and deep-link query params (`?plate=`,
+  out-of-phase morphs (`Veil ~4.2 s`, `Prism 8 s` offset `2.3 s`), Prism at 60 fps for as long as Drift turns it in
+  view (the others keep their 24), a spring of its own for each of Prism's solids and glasses, strict per-tile
+  `IntersectionObserver` GPU culling (`0%` off-screen draws), vessel names that thin out of focus,
+  `1 px` `.plume-rule` hairlines, bare-ground colophon controls synced to `delineate-theme`, and deep-link query params (`?plate=`,
   `?light=`, `?palette=`, `?shape=`, `?still`).
 - `card.ts` & `card.css`: the four-window landing-page preview card (`.mesh-show`), sharing ONE WebGL2 canvas
   across a `4 × 1` desktop (`2 × 2` narrow) grid on delineate's `--paper`/`--ink` tokens (`01`–`04` tabular
@@ -68,13 +73,25 @@ triptych of analytical asymmetric silk-curtain plumes), and **04 Backlit Vessels
    and Lantern vessel labels (`560 → 300` optical DOF on `contain: layout style` spans) by `font-weight`, and indices `01`–`04` in
    tabular figures. Keep Plume's
    2-column Swiss poster grid uncollapsed above `145 px` sheet width with real `1 px` `.plume-rule` hairlines.
-3. **Unified porcelain/obsidian ground for Veil and Prism.** Never paint a separate bright blue/teal box behind
-   3D crystals; float Prism solids directly on `uGround` (`#FCFCFB` Day / `#070913` Night) with crisp grazing
-   thin-film Fresnel edges and zero circular Phong dots.
-4. **Autonomous vertical Lantern motion with instant human priority.** In `Drift` mode, Lantern pauses `2.6 s`
+3. **The crystal stands on the ground.** Without floor, shadow and caustic there is no glass. The shadow is tight at
+   the foot and wide far off, and the light the glass throws lies in it. The floor is `uGround` wherever the glass does
+   nothing to it (`#FCFCFB` Day / `#070913` Night), and falls off to exactly that before the tile's edge; never paint a
+   backdrop. Veil has no floor and lies directly on `uGround`.
+4. **Each palette is a glass of its own kind, and colour comes from inside.** Dichroic is clear crystal, each facet
+   under a wedge of film that passes one colour and runs on into the next; Opal is sandblasted sea glass with a drop of
+   coral in it; Helios is deep cast glass, gold above and rose at the foot. A new palette needs a new kind in
+   `GLASSES`, not a new tint. Night is lit from behind and below, and is judged as a picture of its own.
+5. **One solid is cut out of the last.** The next one's cuts close in through the solid that stands there, whose own
+   then draw back. `clear` in `SOLIDS` says how far they must draw back to let every other solid through whole: work it
+   out again when a form changes, or a corner pops.
+6. **The crystal costs under a millisecond.** On an M5 Max a picture of the tile at 1.65 × takes 0.4 to 0.75 ms with the
+   light map, and nothing is drawn when it is still or out of view. Antialiasing is four turns of one loop: written out
+   as separate calls the same work cost ten times as much. Wide soft spots in the map are drawn by one ray in four or
+   sixteen. The map is redrawn on every other picture while the glass only drifts.
+7. **Autonomous vertical Lantern motion with instant human priority.** In `Drift` mode, Lantern pauses `2.6 s`
    at razor center lock, launches an elastic `Spring` step vertically with anamorphic light trails, pauses
    immediately on pointer hover/drag/click, and resumes `3.8 s` after leave — keeping `touch-action: pan-y`
    unblocked on touch screens.
-5. **Shader and overlay geometry share one source of truth.** `getPlumeSheetRects`, `isVerticalLantern`, and
+8. **Shader and overlay geometry share one source of truth.** `getPlumeSheetRects`, `isVerticalLantern`, and
    `getLanternSlotRects` in `types.ts` govern both shader uniforms and DOM placement so editorial typography
    locks to 0.0 px in both vertical and horizontal orientations.

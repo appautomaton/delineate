@@ -26,7 +26,7 @@ import {
 export const TILES = ["veil", "prism", "plume", "lantern"] as const;
 export type TileId = (typeof TILES)[number];
 
-/** Four 3D floating crystal solids displayed in Tile 02 (Prism). */
+/** The four solids of tile 02 (Prism). */
 export const PRISM_SOLIDS = PRISM_SHAPES.slice(0, 4);
 
 const STILL_TIME: Record<TileId, number> = {
@@ -46,6 +46,9 @@ const TILE_DPR_CAP: Record<TileId, number> = {
 
 const ACTIVE_FRAME_MS = 1000 / 60; // exact 60 fps during drag, hover, scroll surge, morphs, or glides
 const AMBIENT_FRAME_MS = 1000 / 24; // exact 24 fps calm film cadence when all springs are settled
+/** How long one crystal stands before the next is cut from it, and how calmly that goes. */
+const CRYSTAL_HOLD_S = 8;
+const CRYSTAL_CUT = { omega: 2.8, zeta: 1 };
 const VSYNC_SLACK_MS = 3.5; // locks cleanly onto every 2nd (60 fps) or 5th (24 fps) 120 Hz VSync without jitter
 
 const springActive = (s: Spring, epsPos = 5e-4, epsVel = 5e-3): boolean =>
@@ -118,6 +121,8 @@ type TileRuntime = {
   inView: boolean;
   dirty: boolean;
   elapsed: number;
+  /** When its springs were last moved on. */
+  steppedAt: number;
   idleSeconds: number;
   locked: boolean;
   px: Spring;
@@ -136,6 +141,10 @@ type TileRuntime = {
   isDragging: boolean;
   plumeSheets?: [HTMLDivElement, HTMLDivElement, HTMLDivElement];
   lanternLabels?: LabelCache[];
+  /** Prism: how near each solid is to being the one that stands there, and how much there is of each palette's glass.
+      Each has a spring of its own, so a new choice half way takes over from wherever things are. */
+  standing?: Spring[];
+  glass?: Spring[];
   cleanups: Array<() => void>;
 };
 
@@ -218,6 +227,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
   let rafId = 0;
   let lastDrawNow = 0;
   let nextDueMs = 0;
+  let nextCalmMs = 0;
   let lastInteractionMs = -1e9;
   let destroyed = false;
 
@@ -371,7 +381,19 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     const palT = clamp(tile.paletteBlend.x, 0, 1);
     const fromStops = lerpPalette(tile.fromPalette.day, tile.fromPalette.night, effectiveNight);
     const toStops = lerpPalette(tile.toPalette.day, tile.toPalette.night, effectiveNight);
-    const colors = palT >= 0.999 ? toStops : lerpPalette(fromStops, toStops, palT);
+    let colors = palT >= 0.999 ? toStops : lerpPalette(fromStops, toStops, palT);
+    let glass: number[] | undefined;
+    if (tile.glass) {
+      const whole = tile.glass.reduce((sum, g) => sum + clamp(g.x, 0, 1), 0) || 1;
+      glass = tile.glass.map((g) => clamp(g.x, 0, 1) / whole);
+      let sum = 0;
+      glass.forEach((g, i) => {
+        if (g <= 0) return;
+        const stops = lerpPalette(PALETTES.prism[i].day, PALETTES.prism[i].night, effectiveNight);
+        colors = sum > 0 ? lerpPalette(colors, stops, g / (sum + g)) : stops;
+        sum += g;
+      });
+    }
     const ground = lerpOklab(groundFor(tile.plate, "day"), groundFor(tile.plate, "night"), effectiveNight);
 
     let effPx = clamp(tile.px.x, 0, 1);
@@ -412,6 +434,8 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       compact: 0,
       cornerRadius: 0,
       paletteIndex: tile.paletteIndex,
+      standing: tile.standing?.map((s) => s.x),
+      glass,
     };
 
     if (tile.renderer && tile.w > 0 && tile.h > 0) {
@@ -468,12 +492,22 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     tile.specimenIndex = target;
     tile.morphFrom = prev;
     tile.morphTo = target;
+    if (tile.standing) {
+      tile.standing.forEach((s, i) => {
+        if (still) s.snap(i === target ? 1 : 0);
+        else s.target = i === target ? 1 : 0;
+      });
+      tile.morph.snap(1);
+      emitState();
+      wakeTile(tile);
+      return;
+    }
     if (still || prev === target) {
       tile.morph.snap(1);
     } else {
       tile.morph.snap(0);
       tile.morph.target = 1;
-      tile.morph.impulse(tile.id === "veil" ? 1.45 : 0.75);
+      tile.morph.impulse(1.45);
     }
     tile.impulse.impulse(1.8);
     emitState();
@@ -487,6 +521,10 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     tile.fromPalette = tile.toPalette;
     tile.toPalette = list[idx];
     tile.paletteIndex = idx;
+    tile.glass?.forEach((g, i) => {
+      if (still) g.snap(i === idx ? 1 : 0);
+      else g.target = i === idx ? 1 : 0;
+    });
     if (still) {
       tile.paletteBlend.snap(1);
     } else {
@@ -601,6 +639,7 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       inView: false,
       dirty: true,
       elapsed: STILL_TIME[id],
+      steppedAt: 0,
       idleSeconds: id === "prism" ? 2.3 : 0,
       locked,
       px: new Spring(0.5, SPRINGS.pointer),
@@ -619,6 +658,8 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       isDragging: false,
       plumeSheets,
       lanternLabels,
+      standing: id === "prism" ? PRISM_SOLIDS.map((_, i) => new Spring(i === initialSpec ? 1 : 0, CRYSTAL_CUT)) : undefined,
+      glass: id === "prism" ? palList.map((_, i) => new Spring(i === pIdx ? 1 : 0, CRYSTAL_CUT)) : undefined,
       cleanups: [],
     };
 
@@ -972,8 +1013,9 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     rafId = 0;
     if (!isDocActive()) return;
 
+    // The crystal turns, so in Drift it is drawn at 60 a second for as long as it is in view; the others keep their calm.
     const active = isActiveCadence(now);
-    const stepMs = active ? ACTIVE_FRAME_MS : AMBIENT_FRAME_MS;
+    const stepMs = active || (!still && prismTile.inView) ? ACTIVE_FRAME_MS : AMBIENT_FRAME_MS;
     const dirtyVisible = hasDirtyVisible();
 
     // Adaptive 24 fps calm ambient cadence / 60 fps active interaction cadence (never saturates 120 Hz).
@@ -983,26 +1025,34 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
     }
     nextDueMs = !dirtyVisible && nextDueMs > now - stepMs ? nextDueMs + stepMs : now + stepMs;
 
-    const elapsedSinceDraw = lastDrawNow > 0 ? now - lastDrawNow : stepMs;
-    const dt = clamp(elapsedSinceDraw / 1000, 0.001, 0.05);
+    const since = (then: number) => clamp((then > 0 ? now - then : stepMs) / 1000, 0.001, 0.05);
+    const calmTurn = active || now + VSYNC_SLACK_MS >= nextCalmMs;
+    if (calmTurn) nextCalmMs = !active && nextCalmMs > now - AMBIENT_FRAME_MS ? nextCalmMs + AMBIENT_FRAME_MS : now + AMBIENT_FRAME_MS;
+    const sharedDt = since(lastDrawNow);
     lastDrawNow = now;
 
-    const nightMoving = nightSpring.step(dt);
-    const surgeMoving = !still && scrollSurge.step(dt, 5e-4, 5e-3);
+    const nightMoving = nightSpring.step(sharedDt);
+    const surgeMoving = !still && scrollSurge.step(sharedDt, 5e-4, 5e-3);
     let keepRunning = nightMoving || surgeMoving;
 
     for (const tile of tileList) {
       if (!tile.inView) continue;
+      if (tile.id !== "prism" && !calmTurn && !tile.dirty) {
+        keepRunning = true;
+        continue;
+      }
+      const dt = since(tile.steppedAt);
+      tile.steppedAt = now;
 
       if (!still) {
         tile.elapsed += dt;
         tile.idleSeconds += dt;
 
-        // Staggered out-of-phase autonomous spring morphs: Veil ~4.2s, Prism ~5.1s (2.3s offset).
+        // Staggered out-of-phase autonomous spring morphs: Veil ~4.2s, Prism 8s (2.3s offset).
         if (tile.id === "veil" && !tile.locked && tile.idleSeconds >= 4.2) {
           tile.idleSeconds = 0;
           setTileSpecimen(tile, (tile.specimenIndex + 1) % VEIL_SHAPES.length, false);
-        } else if (tile.id === "prism" && !tile.locked && tile.idleSeconds >= 5.1) {
+        } else if (tile.id === "prism" && !tile.locked && tile.idleSeconds >= CRYSTAL_HOLD_S) {
           tile.idleSeconds = 0;
           setTileSpecimen(tile, (tile.specimenIndex + 1) % PRISM_SOLIDS.length, false);
         } else if (
@@ -1038,6 +1088,8 @@ export function mountBento(root: HTMLElement, options: BentoOptions = {}): Bento
       if (!tile.isDragging && tile.scroll.step(dt, 5e-4, 5e-3)) moving = true;
       if (tile.impulse.step(dt, 1e-3, 1e-3)) moving = true;
       if (tile.paletteBlend.step(dt)) moving = true;
+      for (const s of tile.standing ?? []) if (s.step(dt)) moving = true;
+      for (const g of tile.glass ?? []) if (g.step(dt)) moving = true;
 
       if (tile.dirty || moving || !still || tile.isDragging) {
         renderTile(tile);

@@ -1,520 +1,305 @@
-// Plate III — Prism: Precision-Cut Leica Crystal & 0-Step Analytical Horizon Slit.
-// Shapes (`PRISM_SHAPES`):
-//   0: Spool    (tight-chamfered optical hourglass block minus crisp concave cylinders)
-//   1: Dome     (equatorially bisected plano-convex optical hemispheres)
-//   2: Diamond  (rotated precision-cut chamfered cube/rhombic crystal lens, vid3 00:12/00:23)
-//   3: Tetra    (sharp-beveled rotating optical tetrahedron)
-//   4: Slit     (0-step closed-form analytical Horizon Slit — <0.2ms at 100vw x 100svh @ 2x!)
-// Performance: Analytical bounding-sphere early-out (r = 0.88) skips 65%+ sky pixels in 4 ALU ops;
-// clamped [tNear, tFar] 56-step march at 0.0005 precision. Double-walled clear glass bevel frames
-// blazing electric-cyan, deep royal-ultramarine, and hot-magenta Cauchy + Airy thin-film caustics.
+// Tile 02: one piece of glass standing on the studio floor. Four programs draw it.
+//
+//   PRISM_LIGHT   what the glass does to the lamp's light on the floor, into a small map. Every ray that meets the
+//                 glass is taken from where it would have fallen (the shadow) and put down where the glass sends it
+//                 (the caustic). Each end of it is a soft spot, as wide as the lamp makes it from that far away, so
+//                 the shadow is tight at the foot and wide far off, and light and dark are one account.
+//   PRISM_NEAR    under that in the same map, the shade close to the foot, where the glass keeps the sky away.
+//   PRISM_GROUND  the floor, from that map.
+//   PRISM_GLASS   the glass itself: a ray goes in, runs from wall to wall inside, and at each wall some of it leaves
+//                 and sees the studio or the floor. The studio is a few large lamps written as a function of the way a
+//                 ray goes and how wide it has become, so a rough skin needs six rays and not six hundred.
+//
+// The solids and where they stand come from crystal.ts. Everything is met in closed form.
 
 import { COMMON_GLSL } from "./common.ts";
+import { MOST_CUTS } from "../crystal.ts";
 
-export const PRISM_FRAGMENT = /* glsl */ `#version 300 es
+/** How many rays the lamp sends, along each side of its beam. */
+export const RAYS = 112;
+
+const HEAD = /* glsl */ `#version 300 es
 precision highp float;
+`;
 
-in vec2 vUv;
-out vec4 outColor;
+// The solid: flats, one ball, four hollow flutes. x is how far a place lies beyond a cut, less than 0 on the glass side.
+const SOLID = /* glsl */ `
+uniform vec4 uCuts[${MOST_CUTS}];  // the way a flat faces, and how far out it lies
+uniform int uCutCount;
+uniform vec3 uBall;                // 1 if there is one, its height, its radius
+uniform vec4 uFlutes[4];           // the way a flute faces in plan, how far out its axis is, how high
+uniform float uFluteR[4];
+uniform int uFluteCount;
+uniform vec2 uCoats[${MOST_CUTS}], uFluteCoats[4], uBallCoat;  // the film on each: how strong, and which
 
-uniform vec2 uResCss;
-uniform float uDpr;
-uniform float uTime;
+/** Of the last place skin() was asked for: how near it is to where two cuts meet, the film there, and whether it is round. */
+float seam_, round_; vec3 coat_;
+void meet(inout vec4 s, inout vec2 two, vec3 way, float x, vec2 coat, float r) {
+  two = x > two.x ? vec2(x, two.x) : vec2(two.x, max(two.y, x)); x = max(x + r, 0.); s += vec4(way * x, x * x); coat_ += vec3(coat, 1) * x; }
+/** Beyond the skin by how much (w), and the way out (xyz, not of unit length). Where cuts meet, the skin runs round
+    from one to the other over the width r: the ground edge every worked glass has. */
+vec4 skin(vec3 p, float r) {
+  vec4 s = vec4(0); vec2 two = vec2(-9.); coat_ = vec3(0);
+  for (int i = 0; i < uCutCount; i++) meet(s, two, uCuts[i].xyz, dot(uCuts[i].xyz, p) - uCuts[i].w, uCoats[i], r);
+  float flats = coat_.z;
+  if (uBall.x > .5) { vec3 q = p - vec3(0, uBall.y, 0); float l = length(q); meet(s, two, q / l, l - uBall.z, uBallCoat, r); }
+  for (int i = 0; i < uFluteCount; i++) { vec4 k = uFlutes[i]; vec2 q = vec2(dot(p.xz, k.xy) - k.z, p.y - k.w); float l = length(q); meet(s, two, -vec3(k.x * q.x, q.y, k.y * q.x) / l, uFluteR[i] - l, uFluteCoats[i], r); }
+  float l = sqrt(s.w); seam_ = -two.y; round_ = 1. - flats / max(coat_.z, 1e-6); coat_ /= max(coat_.z, 1e-6); return vec4(s.xyz / max(l, 1e-6), l - r);
+}
+
+/** Where a ray from outside goes in and out again, before the edges are rounded. False if it goes by; then in and out
+    are still the nearest it comes. */
+bool enters(vec3 o, vec3 d, out float a, out float b) {
+  a = 0.; b = 1e3;
+  for (int i = 0; i < uCutCount; i++) { float v = dot(uCuts[i].xyz, d); if (abs(v) < 1e-6) v = -1e-6; float x = (uCuts[i].w - dot(uCuts[i].xyz, o)) / v; if (v < 0.) a = max(a, x); else b = min(b, x); }
+  if (uBall.x > .5) { vec3 q = o - vec3(0, uBall.y, 0); float m = dot(q, d), k = m * m - dot(q, q) + uBall.z * uBall.z, s = sqrt(max(k, 0.)); a = max(a, -m - s); b = min(b, -m + s); if (k < 0.) return false; }
+  // Twice for where it comes out of the last hollow in its way, then once for where it goes into the next.
+  for (int n = 0; n < 3; n++) for (int i = 0; i < uFluteCount; i++) { vec4 k = uFlutes[i]; vec2 q = vec2(dot(o.xz, k.xy) - k.z, o.y - k.w), e = vec2(dot(d.xz, k.xy), d.y); float g = dot(e, e), m = dot(q, e) / g, h = m * m - (dot(q, q) - uFluteR[i] * uFluteR[i]) / g;
+    if (h > 0.) { h = sqrt(h); if (n == 2) { if (-m - h >= a) b = min(b, -m - h); } else if (a > -m - h && a < -m + h) a = -m + h; } }
+  return a < b;
+}
+
+/** From a place in the glass to its wall. */
+float across(vec3 p, vec3 d) {
+  float t = 1e3;
+  for (int i = 0; i < uCutCount; i++) { float v = dot(uCuts[i].xyz, d); if (v > 1e-5) t = min(t, (uCuts[i].w - dot(uCuts[i].xyz, p)) / v); }
+  if (uBall.x > .5) { vec3 q = p - vec3(0, uBall.y, 0); float m = dot(q, d); t = min(t, sqrt(max(m * m - dot(q, q) + uBall.z * uBall.z, 0.)) - m); }
+  for (int i = 0; i < uFluteCount; i++) { vec4 k = uFlutes[i]; vec2 q = vec2(dot(p.xz, k.xy) - k.z, p.y - k.w), e = vec2(dot(d.xz, k.xy), d.y); float g = dot(e, e), m = dot(q, e) / g, h = m * m - (dot(q, q) - uFluteR[i] * uFluteR[i]) / g; if (h > 0. && m < 0.) t = min(t, -m - sqrt(h)); }
+  return max(t, 0.);
+}
+`;
+
+// What the glass is made of, and what becomes of light in it.
+const GLASS = /* glsl */ `
+uniform vec3 uFoot, uHead;  // what one unit of the body takes away, at the foot and at the top
+uniform float uHigh;        // and how high the top one begins
+uniform vec4 uBody;         // how it parts the colours, its film, its milk, the drop in it
+uniform vec4 uSkin;         // the width of its edges; its roughness; the width of its inner seams, seen and in the light
+uniform vec3 uFilm[3];
+uniform vec2 uTurn;         // which way the glass is turned
+uniform vec3 uEmber; uniform vec4 uEmberAt;
+
+const float INDEX = 1.52;
+
+/** What is thrown back at a wall: c is how squarely the ray meets it, n the index ahead over the index behind. */
+float thrown(float c, float n) { float g = n * n - 1. + c * c; if (g <= 0.) return 1.; g = sqrt(g); float a = (g - c) / (g + c), b = (c * (g + c) - 1.) / (c * (g - c) + 1.); return .5 * a * a * (1. + b * b); }
+
+/** What the film on the last place asked for lets through, there at p. Every facet has its own thickness of it, so its own
+    colour of the palette's three; the film is a wedge, thicker at one end, so that colour runs on into the next across the
+    face, and it does so too when the face is met from further aside. */
+vec3 film(float c, vec3 p) { float u = mod(coat_.y + .8 * (1. - c) + 1.05 * (p.y - .55) + .55 * dot(p.xz, uTurn), 3.);
+  vec3 k = mix(uFilm[0], uFilm[1], smoothstep(0., 1., u)); k = mix(k, uFilm[2], smoothstep(1., 2., u)); k = mix(k, uFilm[0], smoothstep(2., 3., u)); return mix(vec3(1), k, coat_.x * uBody.y); }
+
+/** What is left of light after a way through the body, from p to q. */
+vec3 kept(vec3 p, vec3 q, float l) { return exp(-l * mix(uFoot, uHead, smoothstep(0., uHigh, .5 * (p.y + q.y)))); }
+/** How much of the drop inside lies on that way: 0 beside it, 1 where nothing is seen past it. */
+float drop(vec3 p, vec3 q, float l) { if (uBody.w < .001) return 0.; vec3 d = (q - p) / max(l, 1e-4), m = p - uEmberAt.xyz; float s = -dot(m, d), r2 = max(dot(m, m) - s * s, 0.), w = uEmberAt.w, a = (l - s) / w, b = -s / w;
+  float deep = exp(-pow(r2 / (w * w), 1.6)) * .5 * (a / sqrt(1. + a * a) - b / sqrt(1. + b * b)); return 1. - exp(-uBody.w * deep * 3.); }
+`;
+
+// The floor and the studio round it.
+const STUDIO = /* glsl */ `
+uniform vec3 uGround;            // the floor as the page has it, linear
 uniform float uNight;
-uniform vec3 uColors[5]; // [skyLight, skyDeep, filmCyan, filmCobalt, filmMagenta]
-uniform vec3 uGround;
-uniform vec2 uPointer;   // top-left normalized [0..1]
-uniform float uHover;
-uniform int uFrom;
-uniform int uTo;
-uniform float uMorph;
-uniform vec2 uMotion;
-uniform float uCompact;
-uniform float uCornerRadius;
+uniform vec3 uLamp, uLampU, uLampV;
+uniform vec3 uPatch;             // what part of the floor the map covers
+uniform sampler2D uMap;
+uniform vec3 uRoom[2];           // the studio's own two colours: the light on the sweep, and the dark of the room
 
-${COMMON_GLSL}
-
-float sMin(float a, float b, float k) {
-  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
-  return mix(b, a, h) - k * h * (1.0 - h);
+/** The floor at a place, as wide as lod. Where the glass does nothing it is the page's own colour. */
+vec3 floorAt(vec2 g, float lod) {
+  vec2 u = (g - uPatch.xy) / uPatch.z; float rim = max(abs(u.x), abs(u.y)); vec4 m = rim < 1. ? textureLod(uMap, u * .5 + .5, lod) * smoothstep(1., .5, rim) : vec4(0);
+  vec3 day = uGround * min(max(1. - m.a, 0.) + .72 * m.rgb / (1. + .5 * m.rgb), 1.);
+  vec2 q = (g - vec2(.05, .05)) / vec2(.80, 1.35); float pool = exp(-dot(q, q) * 1.5);
+  vec3 night = uGround * (1. - .7 * min(m.a, 1.)) + vec3(.034, .043, .070) * pool * max(1. - 1.4 * m.a, 0.) + .30 * m.rgb / (1. + .38 * m.rgb);
+  return mix(day, night, uNight);
 }
 
-float sMax(float a, float b, float k) {
-  return -sMin(-a, -b, k);
+float soft(float x) { return x / sqrt(1. + x * x); }
+/** A lamp: how much of it a ray sees that goes at q (from its middle), is s wide, and the lamp h. */
+float lit(vec2 q, vec2 h, float s) { return .25 * (soft((q.x + h.x) / s) - soft((q.x - h.x) / s)) * (soft((q.y + h.y) / s) - soft((q.y - h.y) / s)); }
+/** The same for a lamp set by the way it stands (c), its breadth along u and its height along v. */
+float lampAt(vec3 e, vec3 c, vec3 u, vec3 v, vec2 h, float s) { float f = dot(e, c); return f < .05 ? 0. : lit(vec2(dot(e, u), dot(e, v)) / f, h, s) * smoothstep(.05, .3, f); }
+
+vec3 byDay(vec3 e, float s) {
+  // The sweep behind it, lit from below so that it is brightest low down behind the glass and deepens upwards and to the
+  // sides; behind the camera the room is dark, in its own colour.
+  float h = max(e.y, 0.); vec2 q = vec2(e.x + .22, h) * vec2(1., 1.25); float glow = exp(-dot(q, q) * 1.9);
+  vec3 c = mix(uRoom[0] * mix(vec3(.50), uRoom[1] + .12, .35), vec3(1.04, 1.03, 1.02), glow);
+  vec3 dark = uRoom[1] * mix(.08, .30, smoothstep(0., .9, h)); c = mix(c, dark, smoothstep(-.40 - s, .55 + s, e.z));
+  // Black cards on both sides draw the edges.
+  c *= 1. - .55 * lit(vec2(abs(e.x) - .9, 0), vec2(.14, 2.), .06 + s) * 2.;
+  // The key, large and soft, behind on the left.
+  return c + vec3(1., .985, .955) * 3.6 * lampAt(e, uLamp, uLampU, uLampV, vec2(.34, .26), .05 + s);
 }
-
-float sdRoundBox3(vec3 p, vec3 b, float r) {
-  vec3 q = abs(p) - b;
-  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+/** Three tall lamps in front that only the outside of the glass is let to show: the sheen that passes over its faces
+    as they turn. */
+vec3 sheen(vec3 e, float s) { float turn = atan(e.x, e.z), band = lit(vec2(turn - 1.12, e.y - .42), vec2(.07, .5), .05 + s) + .8 * lit(vec2(turn + .85, e.y - .5), vec2(.10, .5), .07 + s) + .5 * lit(vec2(turn - .1, e.y - .6), vec2(.06, .3), .06 + s);
+  return vec3(.97, .985, 1.) * mix(3.4, .35, uNight) * band; }
+vec3 byNight(vec3 e, float s) {
+  // One wide lamp low behind the glass, which the camera sees only through it, and two tall narrow ones behind on either
+  // side for the edges. All else is dark.
+  vec3 c = uRoom[1] * .5 + uRoom[0] * mix(.30, .75, smoothstep(-.2, .9, e.z));
+  c += vec3(.86, .93, 1.) * 1.5 * lampAt(e, normalize(vec3(-.16, .20, -.96)), vec3(1., 0., 0.), vec3(0., 1., 0.), vec2(.42, .22), .16 + s);
+  c += vec3(.90, .95, 1.) * 5. * lampAt(e, uLamp, uLampU, uLampV, vec2(.18, .14), .05 + s);
+  c += vec3(.92, .96, 1.) * 5. * lampAt(e, normalize(vec3(.10, .78, -.62)), vec3(1., 0., 0.), normalize(vec3(0., .62, .78)), vec2(.8, .07), .03 + s);
+  c += vec3(.80, .90, 1.) * 6. * lampAt(e, normalize(vec3(.90, .20, -.38)), normalize(vec3(.38, 0., .90)), normalize(vec3(-.18, .98, .08)), vec2(.06, .8), .025 + s);
+  c += vec3(1., .95, .90) * 4.5 * lampAt(e, normalize(vec3(-.95, .20, -.20)), normalize(vec3(-.20, 0., .95)), normalize(vec3(.19, .98, .04)), vec2(.05, .7), .025 + s);
+  return c;
 }
-
-// 0: Spool — precision-cut architectural hourglass crystal (vid3_01.png)
-float sdSpool(vec3 p) {
-  float body = sdRoundBox3(p, vec3(0.49, 0.49, 0.175), 0.058);
-  float cutL = length(p.xy - vec2(-0.62, 0.0)) - 0.352;
-  float cutR = length(p.xy - vec2( 0.62, 0.0)) - 0.352;
-  float d = sMax(body, -min(cutL, cutR), 0.022);
-  // Subtle optical plano-convex waist lens dome
-  d -= 0.014 * cos(clamp(p.y * 2.2, -PI, PI)) * cos(clamp(p.x * 2.1, -PI, PI));
-  return d * 0.92;
+/** What a ray sees that leaves p along e and has opened to a cone s wide. */
+vec3 around(vec3 p, vec3 e, float s) {
+  vec3 up = uNight <= 0. ? byDay(e, s) : uNight >= 1. ? byNight(e, s) : mix(byDay(e, s), byNight(e, s), uNight);
+  if (e.y > .02 + s) return up;
+  float t = p.y / max(-e.y, .02); vec2 g = p.xz + e.xz * t, b = (g - vec2(-.15, -1.15)) / vec2(1.3, .95); float far = length(g);
+  vec3 low = floorAt(g, log2(1. + s * t * 60.)) * mix(1., .55, (1. - uNight) * smoothstep(.9, 3.5, g.y));
+  // By night a lit panel lies behind the glass, which the camera sees only through it.
+  low += uNight * vec3(.80, .88, 1.) * .95 * exp(-dot(b, b) * 1.6);
+  return mix(low, up, max(smoothstep(-.16 - s, .02 + s, e.y), smoothstep(3., 9., far)));
 }
+`;
 
-// 1: Split Dome — equatorially bisected precision plano-convex hemispheres (vid3_03.png)
-// Gently dished equator cut planes prevent grazing parallel rays from producing dotted lip specks
-float sdSplitDome(vec3 p) {
-  float R = 0.64;
-  float halfGap = 0.036;
-  float bevel = 0.022;
-  float dish = 0.028 * dot(p.xz, p.xz);
+// ---------------------------------------------------------------------------------------------------------------- light
 
-  vec3 sp = vec3(p.x, p.y, p.z * 1.18);
-  float topSphere = (length(sp - vec3(0.0, 0.012, 0.0)) - R) / 1.18;
-  float botSphere = (length(sp + vec3(0.0, 0.012, 0.0)) - R) / 1.18;
+export const PRISM_LIGHT_VERTEX = /* glsl */ `${HEAD}
+${SOLID}${GLASS}
+uniform vec3 uLamp, uLampU, uLampV, uPatch;
+uniform float uMapSize;   // how many points the map has along a side
+uniform vec3 uBeam;       // half the beam's side; how large the lamp is from here; the height it is aimed at
+flat out vec4 vGives; flat out float vWide;
+const int N = ${RAYS};
 
-  float dTop = sMax(topSphere, (halfGap + dish) - p.y, bevel);
-  float dBot = sMax(botSphere, p.y + (halfGap + dish), bevel);
-  return min(dTop, dBot);
+/** A spot on the floor: light (or its lack) of this much, spread this wide. Of the rays that make wide spots, one in four
+    or one in sixteen does the work of all. */
+void lay(vec2 g, float wide, vec4 much) {
+  float step_ = 2. * uBeam.x / float(N), texel = 2. * uPatch.z / uMapSize; int every = wide > .11 ? 4 : wide > .055 ? 2 : 1;
+  if (every > 1) { ivec2 k = ivec2(gl_VertexID % N, gl_VertexID / N) % every; if (k.x != every / 2 || k.y != every / 2) return; much *= float(every * every); }
+  wide = clamp(wide, max(step_ / uLamp.y * .75, texel * .8), .34);
+  float size = ceil(5.6 * wide / texel) + 1.; vWide = wide / (size * texel);
+  vGives = much * step_ * step_ / (uLamp.y * 6.2832 * wide * wide); gl_PointSize = size; gl_Position = vec4((g - uPatch.xy) / uPatch.z, 0., 1.);
 }
-
-// 2: Diamond — precision-cut rotated 4-corner optical diamond crystal (sheet3 bottom-middle)
-float sdDiamond(vec3 p) {
-  vec3 q = p;
-  q.xy = rot2(0.78539816) * q.xy;
-  // Crisp rotated square prism with razor-tight chamfered edges & gentle lens dome
-  float slab = sdRoundBox3(q, vec3(0.41, 0.41, 0.15), 0.036);
-  slab -= 0.014 * cos(clamp(q.x * 2.8, -PI, PI)) * cos(clamp(q.y * 2.8, -PI, PI));
-  return slab * 0.90;
-}
-
-// 3: Beveled Tetrahedron — upright rotating precision-cut crystal (fits strictly inside r = 0.94 sphere)
-float sdBeveledTetra(vec3 p) {
-  vec3 q = p - vec3(0.0, -0.07, 0.0);
-  const vec3 n1 = vec3( 0.0,     -1.0,       0.0);
-  const vec3 n2 = vec3( 0.0,      0.333333,  0.942809);
-  const vec3 n3 = vec3( 0.816497, 0.333333, -0.471405);
-  const vec3 n4 = vec3(-0.816497, 0.333333, -0.471405);
-
-  float h = 0.275; // circumradius = 3*h = 0.825, strictly inside bounding sphere r = 0.94!
-  float b = 0.028;
-  float d12 = sMax(dot(q, n1) - h * 0.94, dot(q, n2) - h, b);
-  float d34 = sMax(dot(q, n3) - h, dot(q, n4) - h, b);
-  return sMax(d12, d34, b) * 0.76;
-}
-
-float evalSolid(int id, vec3 p, vec2 orbit, float t) {
-  vec3 q = p;
-  float yaw = orbit.x * 0.92 + sin(t * 0.36) * 0.22;
-  float pitch = orbit.y * 0.62 + cos(t * 0.28) * 0.10;
-
-  if (id == 3) {
-    yaw += t * 0.28;
-    pitch += 0.10;
-  } else if (id == 2) {
-    yaw += 0.22 + sin(t * 0.30) * 0.18;
-    pitch -= 0.12;
-  } else if (id == 1) {
-    yaw *= 0.55;
-    pitch *= 0.42;
+void main() {
+  gl_Position = vec4(9., 9., 9., 1.); gl_PointSize = 1.; vGives = vec4(0); vWide = 1.;
+  vec2 q = (vec2(gl_VertexID % N, gl_VertexID / N) + .5) / float(N) * 2. - 1.;
+  vec3 o = vec3(0, uBeam.z, 0) + (uLampU * q.x + uLampV * q.y) * uBeam.x + uLamp * 4., d = -uLamp; float a, b;
+  if (!enters(o, d, a, b)) return;
+  float part = smoothstep(0., .07, b - a); vec3 p = o + d * a;
+  if (gl_InstanceID == 0) { float down = p.y / uLamp.y; lay((p + d * down).xz, .012 + down * uBeam.y, vec4(0, 0, 0, .58 * part)); return; }
+  float index = INDEX + uBody.x * float(gl_InstanceID - 2); vec3 band = uBody.x > .001 ? vec3(gl_InstanceID == 1, gl_InstanceID == 2, gl_InstanceID == 3) : vec3(1);
+  vec3 n = normalize(skin(p, uSkin.w).xyz), left = band * part; float c = dot(-d, n); left *= 1. - thrown(max(c, .02), index); d = refract(d, n, 1. / index);
+  for (int i = 0; i < 5; i++) {
+    float t = across(p, d); vec3 q1 = p + d * t; left *= kept(p, q1, t) * mix(vec3(1), uEmber, drop(p, q1, t)); n = normalize(skin(q1, uSkin.w).xyz); c = max(dot(d, n), .001); float f = thrown(c, 1. / index);
+    if (f < .7) { vec3 e = refract(d, -n, index); left *= (1. - f) * film(c, q1); if (e.y > -.06) return; float down = q1.y / -e.y; if (down > 4.) return;
+      // What goes out through the foot lights the floor under it, and the floor hands it on all round.
+      lay((q1 + e * down).xz, .008 + .012 * float(i) + down * uBeam.y * .62 + uSkin.y * (.25 + down) * .8 + .13 * smoothstep(.02, .0, q1.y), vec4(left, 0)); return; }
+    d = reflect(d, n); p = q1 - n * 1e-4;
   }
-
-  q.xz = rot2(yaw) * q.xz;
-  q.yz = rot2(pitch) * q.yz;
-
-  if (id == 0) return sdSpool(q);
-  if (id == 1) return sdSplitDome(q);
-  if (id == 2) return sdDiamond(q);
-  return sdBeveledTetra(q);
 }
+`;
+export const PRISM_LIGHT_FRAGMENT = /* glsl */ `${HEAD}
+flat in vec4 vGives; flat in float vWide; out vec4 outColor;
+void main() { vec2 q = (gl_PointCoord - .5) / vWide; float g = exp(-.5 * dot(q, q)) - .02; if (g <= 0.) discard; outColor = vGives * g; }
+`;
 
-float mapScene(vec3 p, vec2 orbit, float t) {
-  float m = clamp(uMorph, 0.0, 1.0);
-  int fId = (uFrom == 4) ? 0 : uFrom;
-  int tId = (uTo == 4) ? 0 : uTo;
-  if (fId == tId || m <= 0.001) return evalSolid(fId, p, orbit, t);
-  if (m >= 0.999) return evalSolid(tId, p, orbit, t);
-  return mix(evalSolid(fId, p, orbit, t), evalSolid(tId, p, orbit, t), smoothstep(0.0, 1.0, m));
+/** Under all that light: how much of the sky the glass keeps from the floor, close by it. */
+export const PRISM_NEAR_FRAGMENT = /* glsl */ `${HEAD}
+${SOLID}
+in vec2 vUv; out vec4 outColor; uniform vec3 uPatch, uGlow;
+void main() { vec2 g = uPatch.xy + (vUv * 2. - 1.) * uPatch.z; float at = max(skin(vec3(g.x, .012, g.y), .03).w, 0.), over = max(skin(vec3(g.x, .30, g.y), .25).w, 0.);
+  outColor = vec4(uGlow * exp(-at / .14), .25 * exp(-at / .022) + .12 * exp(-at / .10) + .13 * exp(-over / .30)); }
+`;
+
+// --------------------------------------------------------------------------------------------------------------- picture
+
+const VIEW = /* glsl */ `
+uniform vec2 uResCss; uniform float uDpr, uCornerRadius;
+uniform vec3 uEye; uniform vec4 uView;  // how far the camera looks down, how long its lens is, and what stands in the middle
+vec3 looking(vec2 uv) { vec2 s = (uv - .5) * uResCss / min(uResCss.x, uResCss.y) - uView.zw; float c = cos(uView.x), r = sin(uView.x);
+  return normalize(vec3(0, -r, -c) * uView.y + vec3(1, 0, 0) * s.x + vec3(0, c, -r) * s.y); }
+/** Light above what paper can show runs softly into white. */
+vec3 shown(vec3 c) { vec3 x = max(c - .72, 0.) / .28; return min(c, .72) + .28 * x / sqrt(1. + x * x); }
+`;
+
+export const PRISM_GROUND_FRAGMENT = /* glsl */ `${HEAD}
+in vec2 vUv; out vec4 outColor;
+${COMMON_GLSL}${STUDIO}${VIEW}
+uniform vec3 uGroundSrgb;
+void main() {
+  vec3 d = looking(vUv); vec2 g = uEye.xz + d.xz * (uEye.y / -d.y), e = vUv * 2. - 1.;
+  // Whatever lies on the floor, the picture falls off round its corners and ends in the page's own colour.
+  e *= e; float far = sqrt(sqrt(dot(e * e, vec2(1)))); vec3 c = mix(uGround, min(floorAt(g, 0.), 1.), smoothstep(1., mix(.74, .52, uNight), far));
+  vec3 col = applyCornerMask(linearToSrgb(c), uGroundSrgb, vUv, uResCss, uCornerRadius, uDpr);
+  outColor = vec4(ditherTri(col, gl_FragCoord.xy), 1.);
 }
+`;
 
-vec3 calcNormal(vec3 p, vec2 orbit, float t) {
-  const vec2 e = vec2(0.00075, -0.00075);
-  return normalize(
-    e.xyy * mapScene(p + e.xyy, orbit, t) +
-    e.yyx * mapScene(p + e.yyx, orbit, t) +
-    e.yxy * mapScene(p + e.yxy, orbit, t) +
-    e.xxx * mapScene(p + e.xxx, orbit, t)
-  );
-}
+export const PRISM_GLASS_FRAGMENT = /* glsl */ `${HEAD}
+in vec2 vUv; out vec4 outColor;
+${COMMON_GLSL}${SOLID}${GLASS}${STUDIO}${VIEW}
+uniform vec3 uGroundSrgb;
+uniform int uLooks, uDeep;     // how many kinds of ray go in, and how many walls each is followed to
 
-// Rich 360-degree internal studio environment sampled strictly inside the crystal's Cauchy
-// refraction & Fresnel reflections (zero circular glossy white Phong dots, zero grey TIR!).
-vec3 evalStudioEnv(vec3 dir, vec2 orbit) {
-  vec3 skyLight = srgbToLinear(uColors[0]);
-  vec3 skyDeep  = srgbToLinear(uColors[1]);
-  vec3 cCyan    = srgbToLinear(uColors[2]);
-  vec3 cCobalt  = srgbToLinear(uColors[3]);
-  vec3 cMagenta = srgbToLinear(uColors[4]);
-
-  float diag = clamp(dir.x * 0.45 - dir.y * 0.48 + 0.52 + orbit.x * 0.12, 0.0, 1.0);
-  vec3 env = mixOklabLin(skyLight, skyDeep, diag);
-
-  // Deep royal-ultramarine, electric-cyan, and hot-magenta studio light cards
-  float bandCob = pow(max(dot(dir, normalize(vec3( 0.42, -0.58, 0.69))), 0.0), 2.1);
-  float bandCyn = pow(max(dot(dir, normalize(vec3( 0.14,  0.54, 0.83))), 0.0), 2.4);
-  float bandMag = pow(max(dot(dir, normalize(vec3(-0.54, -0.44, 0.72))), 0.0), 3.0);
-
-  env = mixOklabLin(env, cCobalt, clamp(bandCob * 0.88, 0.0, 0.92));
-  env += cCyan    * bandCyn * mix(0.88, 1.15, uNight);
-  env += cMagenta * bandMag * mix(0.80, 1.10, uNight);
-  return env;
-}
-
-// Physical Airy thin-film interference evaluated at 630 / 532 / 460 nm.
-// Full 3-hue sculptural depth (vid3_01.png): deep royal-ultramarine (#1638FF) concave waist & lower bevels,
-// blazing orchid-magenta (#F21EFF) upper & opposing bevel crowns, electric cyan (#22F6FF) focal waist gleam.
-vec3 evalThinFilm(float cosTheta, vec3 p, vec3 N, float phaseOffset) {
-  const float nFilm = 1.38;
-  float sinT2 = (1.0 - cosTheta * cosTheta) / (nFilm * nFilm);
-  float cosT = sqrt(max(1.0 - sinT2, 0.06));
-
-  // Wide spatial + angular film thickness sweep across all 3 dichroic hues without flat cyan flood
-  float spatial = p.y * 165.0 - p.x * 155.0 + N.y * 135.0 + N.x * 115.0;
-  float dNm = 395.0 + spatial + sin(phaseOffset) * 58.0;
-  float opd = 2.0 * nFilm * dNm * cosT;
-
-  vec3 airy = 0.5 + 0.5 * cos(TAU * opd / vec3(630.0, 532.0, 460.0) + vec3(0.18, 0.52, 0.94));
-
-  vec3 cCyan    = srgbToLinear(uColors[2]);
-  vec3 cCobalt  = srgbToLinear(uColors[3]);
-  vec3 cMagenta = srgbToLinear(uColors[4]);
-
-  // Rich 3-hue interplay: deep royal-ultramarine anchors, selective cyan focal waist, bold magenta crowns
-  float centerCyan = exp(-dot(p.xy, p.xy) * 2.8);
-  float cyanMix = clamp(smoothstep(0.24, 0.86, airy.g * 0.62 + airy.b * 0.38) + centerCyan * 0.08, 0.0, 1.0);
-  vec3 synth = mixOklabLin(cCobalt, cCyan, cyanMix);
-
-  // Anchor left concave waist & lower-right underside in deep royal-ultramarine (vid3_01.png)
-  float cobAnchor = smoothstep(0.15, -0.75, N.x * 0.72 + p.x * 0.55) * 0.42
-                  + smoothstep(0.05, -0.65, p.y) * smoothstep(-0.3, 0.5, p.x) * 0.38;
-  synth = mixOklabLin(synth, cCobalt, clamp(cobAnchor, 0.0, 0.68));
-
-  // Vivid orchid-magenta crowns across upper & opposing bevels
-  float magCrest = smoothstep(0.36, 0.88, airy.r * 0.82 + (1.0 - airy.g) * 0.24);
-  synth = mixOklabLin(synth, cMagenta, clamp(magCrest * 0.90, 0.0, 0.92));
-
-  return mix(synth, synth * (0.76 + 0.54 * airy), 0.34);
-}
-
-// Single internal raymarch returning the exact d == 0 exit surface normal (78% fewer SDF evals!).
-// Analytical R/G/B Cauchy dispersion rays all refract through this shared exit normal.
-vec3 traceExitNormal(vec3 entryP, vec3 refrDir, vec2 orbit, float t) {
-  vec3 q = entryP + refrDir * 0.018;
-  float traveled = 0.018;
-
-  for (int i = 0; i < 14; i++) {
-    float d = mapScene(q, orbit, t);
-    if (d > 0.0008) break;
-    float stepLen = max(-d * 0.82, 0.016);
-    q += refrDir * stepLen;
-    traveled += stepLen;
-    if (traveled > 1.35) break;
+/** Everything seen along one ray that has gone into the glass at p. A wall lets some of it out, to see what is there,
+    and throws the rest back. The first two walls are seen sharp; what comes by more of them comes from an ever wider
+    cone, and what is still inside at the end is counted as the middle of all it might have seen. */
+vec3 inside(vec3 p, vec3 d, float index, float cone) {
+  vec3 seen = vec3(0), left = vec3(1);
+  for (int i = 0; i < uDeep; i++) {
+    float t = across(p, d); vec3 q = p + d * t, k = kept(p, q, t);
+    left *= sqrt(k);
+    if (uBody.z + uBody.w > .001) {
+      // Milk and the drop are seen by the light that fills them, more on the lamp's side; the light in the milk has
+      // taken on the colour of the body round it, or it would be grey.
+      vec3 mid = .5 * (p + q); float near = dot(mid - vec3(0, .45, 0), uLamp) * 2.2, day = mix(1.06 + .2 * near, .46 * exp(1.6 * near), uNight), m = 1. - exp(-uBody.z * t), h = drop(p, q, t) * (i == 0 ? 1. : .45);
+      seen += left * day * mix(m * exp(-.55 * mix(uFoot, uHead, smoothstep(0., uHigh, mid.y))), uEmber * mix(1.5, 2.3, uNight), h); left *= (1. - m) * (1. - h);
+    }
+    left *= sqrt(k);
+    float r = uSkin.z * (i < 2 ? 1. : 2.); vec3 n = normalize(skin(q, r).xyz); float bow = round_, c = clamp(dot(d, n), .001, 1.), f = thrown(c, 1. / index); vec3 pass = film(c, q);
+    if (f < .999) { vec3 e = refract(d, -n, index); seen += left * (1. - f) * pass * around(q, e, cone * (1. + .6 * t)); }
+    left *= f + (1. - f) * (1. - pass) * .35; cone = cone * 2. + .03 + .22 * bow; if (max(left.r, max(left.g, left.b)) < .04) break;
+    d = reflect(d, n); p = q - n * 1e-4;
   }
-
-  // 2-step exact surface snap back onto d == 0 before evaluating exit normal (zero bevel ripples)
-  for (int r = 0; r < 2; r++) {
-    float dOut = mapScene(q, orbit, t);
-    q -= refrDir * (dOut * 0.85);
-  }
-
-  return -calcNormal(q, orbit, t);
+  return seen + left * mix(uRoom[0] * .22 + uRoom[1] * .5, uRoom[0] * .6, uNight);
 }
 
-// === CLOSED-FORM ANALYTICAL HORIZON SLIT (id == 4, ZERO RAYMARCH STEPS, <0.2ms @ 2x) ===
-// Two sweeping asymmetric S-curved optical glass horizons parting a glowing air gap with
-// razor 1.2px pearl-cyan specular lips, deep ultramarine #1034FF refractive compression bands,
-// and blazing full-chroma orchid-magenta #FA1EFF + electric-cyan #20F6FF caustic fans (vid3_02.png).
-// Adapts cleanly to ultra-wide compact banners (~5:1) via normalized xNorm and lower baseline offset.
-vec3 renderAnalyticalSlit(vec2 pScreen, vec2 uv, vec2 ptrNorm, float pxUv) {
-  float t = uTime;
-  float minDim = min(uResCss.x, uResCss.y);
-  float aspect = uResCss.x / max(uResCss.y, 1.0);
-  // Normalize horizontal coordinate so wide 5:1 banners never over-flare halfGap or sCurve at sides
-  float xNorm = pScreen.x / max(uResCss.x / max(minDim, 1.0) * 0.5, 1.0);
-  float bannerAmt = smoothstep(2.0, 3.0, aspect);
-  // Shift meniscus slightly lower on wide compact banners so Mesh Gradient sits cleanly in upper sky
-  float yOffset = -0.11 * bannerAmt;
-  float x = xNorm;
-  float y = pScreen.y - yOffset;
-
-  // Breathing film envelope (peak vivid at still t=1.4, gently pulsing live)
-  float filmBreath = 0.72 + 0.28 * cos((t - 1.35) * 0.65 + uMotion.y * 1.4);
-
-  // Sweeping asymmetric S-curved horizon geometry responding smoothly to pointer & time
-  float drift = sin(t * 0.26) * 0.14 + ptrNorm.x * 0.35 * uHover;
-  float sCurve = 0.042 * sin(x * 1.45 + t * 0.24 + ptrNorm.x * 0.75 * uHover)
-               + 0.018 * (x - drift) * (x - drift)
-               - 0.048 * ptrNorm.y * uHover;
-
-  // Dramatic narrow central air slit opening gracefully toward both viewport edges
-  float xPinch = x - 0.12 * sin(t * 0.20) - ptrNorm.x * 0.24 * uHover;
-  float halfGap = 0.028 + 0.026 * pow(max(abs(xPinch), 1e-4), 1.55) + 0.006 * sin(t * 0.42);
-  float yUp = sCurve + halfGap;
-  float yLo = sCurve - halfGap * 0.90;
-
-  // Analytic curve slope in pScreen coordinates for exact 1.2px perpendicular meniscus thickness
-  float dxNormDx = 1.0 / max(uResCss.x / max(minDim, 1.0) * 0.5, 1.0);
-  float slopeUp = (0.042 * 1.45 * cos(x * 1.45 + t * 0.24 + ptrNorm.x * 0.75 * uHover) + 0.036 * (x - drift)) * dxNormDx;
-  float invGradUp = inversesqrt(1.0 + slopeUp * slopeUp);
-  float dUp = (y - yUp) * invGradUp; // > 0 inside upper glass lens
-  float dLo = (yLo - y) * invGradUp; // > 0 inside lower glass lens
-
-  vec3 skyLight = srgbToLinear(uColors[0]);
-  vec3 skyDeep  = srgbToLinear(uColors[1]);
-  vec3 cCyan    = srgbToLinear(uColors[2]); // electric cyan #22F6FF
-  vec3 cUltra   = srgbToLinear(uColors[3]); // deep royal ultramarine #1638FF
-  vec3 cMagenta = srgbToLinear(uColors[4]); // blazing orchid-magenta #F21EFF
-
-  // Studio sky inside the narrow luminous air gap (contrast-rich gradient across x)
-  vec3 gapSky = mixOklabLin(skyLight, skyDeep, smoothstep(-0.75, 0.85, x + 0.12));
-  gapSky = mixOklabLin(gapSky, cUltra, 0.18 * smoothstep(-0.2, 0.9, x));
-  float gapScatter = exp(-pow(max(abs(y - sCurve) / max(halfGap, 0.01), 0.0), 2.0) * 1.6);
-  vec3 slitCol = gapSky + cCyan * gapScatter * mix(0.14, 0.34, uNight);
-
-  // === UPPER GLASS LENS (dUp >= 0) ===
-  float uDepth = max(dUp, 0.0);
-  // Base refracted sky sweeping smoothly from luminous lavender-periwinkle upper-left to crisp sky-blue right
-  vec3 upCol = mixOklabLin(skyLight, skyDeep, smoothstep(-0.65, 0.95, x * 0.75 + uDepth * 0.55));
-  // Subtle pearlescent sky clearing in upper-right quadrant (vid3_02.png!)
-  float upRightClear = exp(-dot(vec2(x - 0.62, uDepth - 0.22), vec2(x - 0.62, uDepth - 0.22)) * 2.8);
-  upCol = mixOklabLin(upCol, mix(vec3(0.95, 0.97, 1.0), cCyan, 0.25), upRightClear * mix(0.55, 0.22, uNight));
-
-  // Blazing full-chroma orchid-magenta caustic fan sweeping upward across upper-left/center lens!
-  float magSweep = smoothstep(0.72, -0.58, x - 0.24 * sin(t * 0.22) - ptrNorm.x * 0.35 * uHover);
-  float magFan = exp(-uDepth * 3.1) * (0.28 + 0.72 * magSweep);
-  // Secondary hot-magenta flare curling right on far-right edge (sheet3 middle-right)
-  float magRight = exp(-uDepth * 10.5) * smoothstep(0.28, 0.95, x);
-  upCol = mixOklabLin(upCol, cMagenta, clamp((magFan * 0.96 + magRight * 0.75) * filmBreath, 0.0, 0.96));
-
-  // Tight deep royal-ultramarine (#1034FF) refractive compression band hugging right behind the upper lip!
-  float ultraBandUp = exp(-uDepth * 14.5) * smoothstep(-0.65, 0.55, x + 0.15);
-  upCol = mixOklabLin(upCol, cUltra, clamp(ultraBandUp * 0.94, 0.0, 0.95));
-
-  // Blazing electric-cyan inner dispersion band hugging right above the lip left-of-center (vid3_02!)
-  float cyanRimUp = exp(-uDepth * 26.0) * smoothstep(0.62, -0.68, x);
-  upCol = mixOklabLin(upCol, cCyan, clamp(cyanRimUp * 0.95 * filmBreath, 0.0, 0.96));
-
-  // Razor 1.2px pearl-cyan specular meniscus lip at dUp == 0
-  float lipUp = exp(-pow(uDepth / (pxUv * 1.45), 2.0));
-  float lipUpHalo = exp(-pow(uDepth / (pxUv * 7.5), 2.0)) * 0.36;
-  upCol += mix(cCyan, vec3(1.0, 0.99, 1.0), 0.65) * (lipUp * 1.45 + lipUpHalo);
-
-  // === LOWER GLASS LENS (dLo >= 0) ===
-  float lDepth = max(dLo, 0.0);
-  // Base lower sky: luminous periwinkle-lavender lower-left deepening to vivid cerulean-cobalt lower-right
-  vec3 loCol = mixOklabLin(skyLight, skyDeep, smoothstep(-0.80, 0.72, x * 0.85 + lDepth * 0.35));
-
-  // Broad deep royal-ultramarine compression lobe sweeping across lower-right lens (vid3_02.png!)
-  float cobLobe = smoothstep(-0.45, 0.78, x + lDepth * 0.25) * smoothstep(0.02, 0.22, lDepth) * exp(-max(lDepth - 0.18, 0.0) * 1.6);
-  float cobEdge = exp(-lDepth * 14.0) * smoothstep(0.45, -0.75, x) * 0.55;
-  loCol = mixOklabLin(loCol, cUltra, clamp(cobLobe * 0.90 + cobEdge, 0.0, 0.92));
-
-  // Blazing electric-cyan caustic fan pouring downward across the full width of the lower meniscus!
-  float cynFanLo = exp(-lDepth * 6.2) * (0.70 + 0.30 * smoothstep(0.85, -0.55, x));
-  loCol = mixOklabLin(loCol, cCyan, clamp(cynFanLo * 0.94 * filmBreath, 0.0, 0.96));
-
-  // Soft warm orchid-lavender refracted under-glow bottom-left (balances the upper magenta fan!)
-  float loLeftGlow = exp(-dot(vec2(x + 0.55, lDepth - 0.36), vec2(x + 0.55, lDepth - 0.36)) * 2.2);
-  loCol = mixOklabLin(loCol, mixOklabLin(cMagenta, skyLight, 0.45), loLeftGlow * 0.44 * filmBreath);
-
-  // Razor 1.2px pearl-cyan specular meniscus lip at dLo == 0
-  float lipLo = exp(-pow(lDepth / (pxUv * 1.45), 2.0));
-  float lipLoHalo = exp(-pow(lDepth / (pxUv * 7.5), 2.0)) * 0.36;
-  loCol += mix(cCyan, vec3(1.0, 0.99, 1.0), 0.68) * (lipLo * 1.50 + lipLoHalo);
-
-  // Crisp antialiased compositing across both horizon curves
-  float aa = max(pxUv * 1.2, 0.0012);
-  float covUp = smoothstep(-aa, aa, dUp);
-  float covLo = smoothstep(-aa, aa, dLo);
-
-  vec3 colLin = slitCol;
-  colLin = mix(colLin, upCol, covUp);
-  colLin = mix(colLin, loCol, covLo);
-
-  // Delicate ambient glow in Night so darkroom typography stays effortlessly luminous
-  colLin = colLin / (1.0 + colLin * mix(0.05, 0.16, uNight));
-  return colLin;
+/** One look at the glass: the light that comes from it, and how much of this point it covers. Through clear glass each look
+    sends in one ray, and the looks take turns with the two ends of the colours; through rough glass one look sends in all. */
+vec4 look(vec2 uv, int turn_) {
+  vec3 o = uEye, d = looking(uv); float a, b; bool hit = enters(o, d, a, b); float px = a / (uView.y * min(uResCss.x, uResCss.y) * uDpr);
+  if (!hit && a - b > .3) return vec4(0);
+  // Onto the rounded skin: from outside, each step lands where the skin's tangent is met, and never goes past it.
+  float t = min(a, .5 * (a + b)), near = 1e3, was = t, fell = -1.; vec4 s; hit = false;
+  for (int i = 0; i < 6; i++) { s = skin(o + d * t, uSkin.x); near = min(near, s.w); if (s.w < 2e-4) { hit = true; break; } float v = dot(s.xyz, d); if (v > -.02) { t = mix(was, t, clamp(fell / (fell - v), 0., 1.)); s = skin(o + d * t, uSkin.x); near = min(near, s.w); break; } was = t; fell = v; t -= s.w / v; }
+  vec3 pass; vec3 p = o + d * t, n = normalize(s.xyz); float c = clamp(dot(-d, n), .02, 1.), f = thrown(c, INDEX), cone = uSkin.y + uBody.x * mix(.9, 1.8, uNight) + .5 * px / uSkin.x * step(seam_, uSkin.x);
+  pass = film(c, p); if (hit) near = b - t > .2 ? -1. : skin(o + d * .5 * (t + b), uSkin.x).w;
+  float cover = clamp(.5 - near / px, 0., 1.); if (cover <= 0.) return vec4(0);
+  // A ground edge catches more of the lamps than a face does.
+  float edge = smoothstep(uSkin.x, .0, seam_);
+  vec3 r = reflect(d, n), col = (around(p, r, cone * 1.5) + sheen(r, cone)) * (vec3(f * (1. + 1.8 * edge)) + (1. - f) * (1. - pass) * .05), in_;
+  // Inside: at the red end and at the blue if the glass parts them, and over the cone its skin opens if that is rough.
+  in_ = vec3(0); vec3 u = normalize(cross(n, vec3(.3, 1., .2))), v = cross(n, u); float parts = min(uBody.x * 200., 1.);
+  bool one = uLooks < 3; int rays = one ? 1 : uLooks;
+  for (int j = 0; j < rays; j++) {
+    int k = one ? turn_ & 1 : j; float at = float(k & 1), turn = 2.4 * float(k), wide = uSkin.y * .62 * sqrt((float(k) + .5) / float(uLooks)) * step(2.5, float(uLooks)), index = INDEX + uBody.x * (2. * at - 1.);
+    vec3 band = mix(vec3(1), vec3(2. - 2. * at, 1., 2. * at), parts), e = refract(d, normalize(n + (u * cos(turn) + v * sin(turn)) * wide * 2.4), 1. / index);
+    in_ += band * inside(p, e, index, cone) / float(rays);
+  }
+  // No single look may outshine the other three so far that it stands alone as a speck.
+  return vec4(min(col + (1. - f) * pass * in_, mix(3., 1.3, uNight)), 1.) * cover;
 }
 
 void main() {
-  vec2 resPx = uResCss * uDpr;
-  float minDim = min(uResCss.x, uResCss.y);
-  vec2 pScreen = (vUv - 0.5) * (uResCss / minDim);
-  float pxUv = 1.0 / max(min(resPx.x, resPx.y), 1.0);
-
-  vec2 ptrNorm = vec2(uPointer.x - 0.5, 0.5 - uPointer.y);
-  vec2 orbit = ptrNorm * (1.25 * uHover) + vec2(sin(uTime * 0.24) * 0.08, cos(uTime * 0.19) * 0.05);
-
-  float slitA = (uFrom == 4) ? 1.0 : 0.0;
-  float slitB = (uTo == 4) ? 1.0 : 0.0;
-  float slitMode = mix(slitA, slitB, clamp(uMorph, 0.0, 1.0));
-
-  // === 0-STEP ANALYTICAL FAST-PATH FOR HERO HORIZON SLIT (id == 4) ===
-  if (slitMode > 0.995) {
-    vec3 colLin = renderAnalyticalSlit(pScreen, vUv, ptrNorm, pxUv);
-    vec3 col = linearToSrgb(colLin);
-    col = applyCornerMask(col, uGround, vUv, uResCss, uCornerRadius, uDpr);
-    outColor = vec4(ditherTri(col, gl_FragCoord.xy), 1.0);
-    return;
+  // Four looks inside each point, two and two across its middle, so that the ends of the colours fall together. They are
+  // turns of one loop: written out one after the other they cost ten times as much. Rough glass hides its own seams, and
+  // is looked at again only where it ends.
+  vec4 s = vec4(0); vec2 e = .36 / (uResCss * uDpr); int turns = uLooks < 3 ? 4 : 1;
+  for (int k = 0; k < turns; k++) {
+    vec4 one = look(vUv + (turns == 1 ? vec2(0) : k == 0 ? vec2(1., .35) : k == 1 ? vec2(-.35, 1.) : k == 2 ? vec2(-1., -.35) : vec2(.35, -1.)) * e, k);
+    s += one; if (turns == 1 && one.a > 0. && one.a < 1.) turns = 4;
   }
-
-  // === 3D PRECISION-CUT LEICA CRYSTALS FLOATING ON PURE uGround (ZERO PAINTED SKY-BOX!) ===
-  float camZ = mix(2.62, 2.74, uCompact);
-  vec3 ro = vec3(0.0, 0.0, camZ);
-  vec3 rd = normalize(vec3(pScreen * mix(1.06, 1.12, uCompact), -1.45));
-
-  // Analytical bounding-sphere early-out (r = 0.94): 62%+ pixels skip the raymarch loop completely!
-  float bSphere = dot(ro, rd);
-  float cSphere = dot(ro, ro) - 0.94 * 0.94;
-  float disc = bSphere * bSphere - cSphere;
-
-  // Ultra-fast early-out for pure exterior ground pixels outside both bounding sphere & caustic aura
-  float auraR = length(pScreen);
-  if (disc < 0.0 && auraR >= 0.44 && slitMode <= 0.005) {
-    vec3 col = applyCornerMask(uGround, uGround, vUv, uResCss, uCornerRadius, uDpr);
-    outColor = vec4(ditherTri(col, gl_FragCoord.xy), 1.0);
-    return;
-  }
-
-  vec3 cCyan    = srgbToLinear(uColors[2]);
-  vec3 cCobalt  = srgbToLinear(uColors[3]);
-  vec3 cMagenta = srgbToLinear(uColors[4]);
-
-  // Unified pure gallery ground (#FCFCFB porcelain Day / #070913 obsidian Night) + whisper-subtle
-  // caustic floor aura strictly behind the crystal (< 0.045, vanishing to exact 0.000 by r = 0.44!)
-  vec3 groundLin = srgbToLinear(uGround);
-  float aura = exp(-auraR * auraR * 15.0) * smoothstep(0.44, 0.0, auraR);
-  vec3 dayBg = mixOklabLin(groundLin, mixOklabLin(cCobalt, cMagenta, 0.35), aura * 0.036);
-  vec3 nightBg = groundLin + mixOklabLin(cCobalt, cCyan, 0.48) * (aura * 0.034);
-  vec3 bgLin = mix(dayBg, nightBg, uNight);
-
-  vec3 colLin = bgLin;
-  bool hit = false;
-  float tHit = 0.0;
-  // Exact world-space pixel cone width per device pixel for 0-extra-step silhouette AA
-  float pxWorld = (mix(1.06, 1.12, uCompact) / 1.45) / max(minDim * uDpr, 1.0);
-  float minCone = 1e5;
-  float tBest = 0.0;
-
-  if (disc >= 0.0) {
-    float sqrtDisc = sqrt(disc);
-    float tNear = max(0.0, -bSphere - sqrtDisc);
-    float tFar  = -bSphere + sqrtDisc;
-    tHit = tNear;
-    tBest = tNear;
-
-    // Precision clamped sphere-trace (48 steps max inside r=0.94 sphere) tracking closest cone approach
-    for (int i = 0; i < 48; i++) {
-      vec3 pos = ro + rd * tHit;
-      float d = mapScene(pos, orbit, uTime);
-      float cone = d / max(tHit * pxWorld, 1e-5);
-      if (cone < minCone) {
-        minCone = cone;
-        tBest = tHit;
-      }
-      if (d < 0.0004) {
-        hit = true;
-        tBest = tHit;
-        break;
-      }
-      tHit += d * 0.82;
-      if (tHit > tFar) break;
-    }
-  }
-
-  // Smooth 1.25-device-pixel cone-coverage AA across outer silhouette (eliminates 100% of jaggies!)
-  if (hit || minCone < 1.25) {
-    vec3 pos = ro + rd * tBest;
-    vec3 N = calcNormal(pos, orbit, uTime);
-    // For near-miss AA fringe pixels, snap entry onto exact d == 0 surface before internal trace
-    vec3 entryPos = hit ? pos : (pos - N * max(minCone * tBest * pxWorld, 0.0));
-    vec3 V = -rd;
-    float cosTheta = clamp(dot(N, V), 0.0, 1.0);
-
-    // Breathing thin-film envelope (~7.6s period): vivid jewel peak at t=1.35, whisper-clear ghost phase at ~0.14
-    float filmBreath = 0.56 + 0.44 * cos((uTime - 1.35) * 0.82 + uMotion.y * 1.4);
-    float filmEnv = mix(0.14, 1.0, pow(max(filmBreath, 1e-5), 1.15));
-
-    // True 3-wavelength Cauchy refractive dispersion (IOR_R = 1.48, IOR_G = 1.52, IOR_B = 1.57)
-    // via ONE internal trace (refrG) + analytical R/B exit refraction through shared exitN!
-    vec3 refrR = refract(-V, N, 1.0 / 1.48);
-    vec3 refrG = refract(-V, N, 1.0 / 1.52);
-    vec3 refrB = refract(-V, N, 1.0 / 1.57);
-
-    if (dot(refrR, refrR) < 0.001) refrR = reflect(-V, N);
-    if (dot(refrG, refrG) < 0.001) refrG = reflect(-V, N);
-    if (dot(refrB, refrB) < 0.001) refrB = reflect(-V, N);
-
-    refrR = normalize(refrR);
-    refrG = normalize(refrG);
-    refrB = normalize(refrB);
-
-    vec3 exitN = traceExitNormal(entryPos, refrG, orbit, uTime);
-    vec3 exitR = refract(refrR, exitN, 1.48);
-    vec3 exitG = refract(refrG, exitN, 1.52);
-    vec3 exitB = refract(refrB, exitN, 1.57);
-    if (dot(exitR, exitR) < 0.001) exitR = reflect(refrR, exitN);
-    if (dot(exitG, exitG) < 0.001) exitG = reflect(refrG, exitN);
-    if (dot(exitB, exitB) < 0.001) exitB = reflect(refrB, exitN);
-
-    vec3 transmitted = vec3(
-      evalStudioEnv(normalize(exitR), orbit).r,
-      evalStudioEnv(normalize(exitG), orbit).g,
-      evalStudioEnv(normalize(exitB), orbit).b
-    );
-
-    vec3 reflDir = reflect(-V, N);
-    vec3 reflectedEnv = evalStudioEnv(reflDir, orbit);
-
-    float fresnel = 0.04 + 0.96 * pow(max(1.0 - cosTheta, 1e-5), 4.0);
-    float bevelRing = pow(max(1.0 - cosTheta, 1e-5), 2.8) * smoothstep(0.02, 0.26, cosTheta);
-    float outerLip  = pow(max(1.0 - cosTheta, 1e-5), 6.5);
-
-    float phaseOffset = uTime * 0.48 + orbit.x * 1.7 - orbit.y * 1.1;
-    vec3 thinFilm = evalThinFilm(cosTheta, entryPos, N, phaseOffset);
-
-    // Precision double-walled optical crystal shading (pure grazing thin-film Fresnel — zero Phong dots!)
-    float internalFilmAmt = (0.52 + 0.42 * pow(max(1.0 - cosTheta, 1e-5), 1.35)) * filmEnv;
-    vec3 crystalCore = mixOklabLin(transmitted, thinFilm, clamp(internalFilmAmt, 0.0, 0.95));
-
-    vec3 clearBevel = mixOklabLin(reflectedEnv, thinFilm * 1.15, clamp(0.45 + 0.50 * filmEnv, 0.0, 0.94));
-    vec3 crystalLin = mix(crystalCore, clearBevel, clamp(fresnel * (0.72 + 0.25 * filmEnv), 0.0, 0.95));
-
-    // Inner bevel refraction shelf gives crisp double-walled quartz definition on white porcelain & dark obsidian
-    vec3 wallTint = mixOklabLin(cCobalt, cCyan, clamp(0.5 + 0.5 * N.x, 0.0, 1.0));
-    crystalLin = mixOklabLin(crystalLin, wallTint, bevelRing * 0.48 * (0.40 + 0.60 * filmEnv));
-
-    // Grazing dispersive Fresnel rim: crisp royal-cobalt/orchid contour on Day porcelain, electric cyan/magenta on Night
-    vec3 dayRim = mixOklabLin(cCobalt, cMagenta, clamp(0.5 - 0.5 * N.y, 0.0, 1.0));
-    vec3 nightRim = mixOklabLin(cCyan, cMagenta, clamp(0.5 - 0.5 * N.y, 0.0, 1.0));
-    crystalLin = mixOklabLin(crystalLin, dayRim, outerLip * 0.72 * (1.0 - uNight));
-    crystalLin += nightRim * outerLip * mix(0.28, 1.05, uNight);
-
-    // Tone-map strictly inside the crystal so exterior uGround stays bit-exact (#FCFCFB / #070913)!
-    crystalLin = crystalLin / (1.0 + crystalLin * mix(0.05, 0.16, uNight));
-
-    float edgeCov = hit ? 1.0 : (1.0 - smoothstep(0.0, 1.25, minCone));
-    colLin = mix(bgLin, crystalLin, edgeCov);
-  }
-
-  // Smooth cross-blend if morphing directly into/out of analytical slit
-  if (slitMode > 0.005) {
-    vec3 slitLin = renderAnalyticalSlit(pScreen, vUv, ptrNorm, pxUv);
-    colLin = mix(colLin, slitLin, slitMode);
-  }
-
-  vec3 col = linearToSrgb(colLin);
-  col = applyCornerMask(col, uGround, vUv, uResCss, uCornerRadius, uDpr);
-  col = ditherTri(col, gl_FragCoord.xy);
-
-  outColor = vec4(col, 1.0);
+  s /= float(turns);
+  if (s.a <= 0.) discard;
+  vec3 srgb = applyCornerMask(linearToSrgb(shown(s.rgb / s.a)), uGroundSrgb, vUv, uResCss, uCornerRadius, uDpr);
+  outColor = vec4(ditherTri(srgb, gl_FragCoord.xy) * s.a, s.a);
 }
 `;
