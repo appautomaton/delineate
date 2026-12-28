@@ -1,5 +1,3 @@
-import { show } from "./show.ts";
+import { reel } from "./reel.ts";
 
-const root = document.querySelector<HTMLElement>("[data-sideshow]");
-if (!root) throw new Error("Sideshow needs its reel");
-show(root);
+reel(document.querySelector<HTMLElement>("[data-reel]")!);

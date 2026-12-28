@@ -1,5 +1,6 @@
-// Builds Sideshow into a site's root: its page as index.html, and under sideshow/ the reel's modules
-// and stylesheets. Every image is drawn as SVG in the browser; there are no media assets to copy.
+// Builds Sideshow into a site's root: its page as index.html, and under sideshow/ its modules, stylesheets and faces.
+// Every picture is drawn in the browser. The stills the page rests on until then, and keeps where it cannot draw, are
+// taken from the built page itself, in Chrome, by stills.ts; the site's build asks for them, and this one does not.
 //
 //   node sideshow/build.ts [<out>]        (npm run sideshow:build; writes sideshow/dist)
 
@@ -17,7 +18,7 @@ export function build(out = DIST): void {
   rmSync(assets, { recursive: true, force: true });
   mkdirSync(assets, { recursive: true });
   execFileSync(TSC, ["-p", HERE, "--noEmit", "false", "--outDir", assets], { stdio: "inherit" });
-  for (const file of ["stage.css", "style.css"]) cpSync(join(HERE, file), join(assets, file));
+  for (const file of ["fonts.css", "style.css"]) cpSync(join(HERE, file), join(assets, file));
   cpSync(join(HERE, "fonts"), join(assets, "fonts"), { recursive: true });
   const html = readFileSync(join(HERE, "index.html"), "utf8").replace(/(<script\b[^>]*\bsrc="[^"]+)\.ts"/g, '$1.js"');
   writeFileSync(join(out, "index.html"), html);

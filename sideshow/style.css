@@ -1,60 +1,115 @@
-/* Sideshow's own page: the reel fills the available height and keeps its 4:5 sheet intact. */
+/* Sideshow's page: the reel of posters, the bill beside it, and the room they hang in, which takes its colours from
+   the poster in view. A poster is 800 units by 1000 and everything on it is set in those units, --u. */
 
-* { box-sizing: border-box; }
-html, body { margin: 0; width: 100%; height: 100%; }
-body {
-  overflow: hidden;
-  color: #a1a19a;
-  background: #111210;
-  font: 11px/1.4 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-}
-.sheet {
-  width: 100%;
-  height: 100vh;
-  height: 100svh;
-  display: grid;
-  place-items: center;
-  padding: 12px 16px 9px;
-}
-.frame {
-  width: min(calc((100vh - 55px) * .8), calc(100vw - 32px));
-  width: min(calc((100svh - 55px) * .8), calc(100vw - 32px));
-  margin: 0;
-}
-figcaption {
-  min-height: 25px;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: end;
-  gap: 12px;
-  padding-top: 9px;
-  white-space: nowrap;
-}
-figcaption a { color: inherit; text-decoration: none; }
-figcaption a:hover { color: #eeeeE8; }
-figcaption b { color: #e2e2db; font-weight: 500; }
-.status { color: #676861; font-variant-numeric: tabular-nums; }
-.controls { justify-self: end; display: flex; gap: 12px; }
-button {
-  appearance: none;
-  border: 0;
-  padding: 0;
-  color: #92938b;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-}
-button:hover { color: #f4e90d; }
-button:focus-visible { outline: 1px solid #f4e90d; outline-offset: 4px; }
-button[aria-pressed="true"] { color: #e2e2db; }
+* { box-sizing: border-box; margin: 0; }
+html { scroll-snap-type: y mandatory; scrollbar-width: none; background: var(--room); -webkit-text-size-adjust: 100%; }
+html::-webkit-scrollbar { display: none; }
 
-@media (max-width: 560px) {
-  .sheet { padding-inline: 10px; }
-  .frame { width: min(calc((100svh - 55px) * .8), calc(100vw - 20px)); }
-  figcaption { grid-template-columns: 1fr auto; gap: 6px; }
-  .status { display: none; }
-  .controls { gap: 10px; }
-  button[data-previous], button[data-next] { font-size: 0; }
-  button[data-previous]::after { content: "↑"; font-size: 15px; }
-  button[data-next]::after { content: "↓"; font-size: 15px; }
+@property --room { syntax: "<color>"; inherits: true; initial-value: #0b2126; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #f3dfbd; }
+:root { --room: #0b2126; --ink: #f3dfbd; --high: calc(100svh - 48px); --wide: calc(var(--high) * .8); }
+:root:has([data-room="wind"]) { --room: #f6ead3; --ink: #1c378f; }
+:root:has([data-room="totality"]) { --room: #0a0917; --ink: #f6dfc6; }
+:root:has([data-room="notyet"]) { --room: #f3bb45; --ink: #5a1034; }
+:root:has([data-room="old"]) { --room: #efe3cb; --ink: #7a2517; }
+:root:has([data-room="north"]) { --room: #df3320; --ink: #fbe0dc; }
+:root:has([data-room="freight"]) { --room: #fbd8ad; --ink: #2c1850; }
+
+body { color: var(--ink); background: var(--room); font: 500 15px/1.38 "Plain", system-ui, sans-serif; transition: --room .7s, --ink .7s; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible, button:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+/* The reel */
+.reel { display: grid; gap: 48px; }
+.poster { position: relative; width: var(--wide); aspect-ratio: 4 / 5; overflow: hidden; scroll-snap-align: center; scroll-snap-stop: always; container-type: inline-size; touch-action: pan-y; background: var(--ground); }
+.poster canvas, .poster .still { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.copy { position: absolute; inset: 0; --u: .125cqw; }
+.copy > * { position: absolute; }
+.copy h2 { font-weight: 400; line-height: 1; white-space: nowrap; }
+.copy p { font-size: max(11.5px, calc(21 * var(--u))); line-height: 1.32; text-wrap: balance; }
+.copy b { font-weight: 400; }
+/* A name the drawing itself spells is still here to be read aloud, copied and found. */
+.drawn { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#moth { --ground: #12343a; color: #f6e3c1; }
+#moth p { left: 0; right: 0; top: calc(882 * var(--u)); text-align: center; }
+
+#wind { --ground: #f3bf2c; color: #1a3390; }
+#wind p { left: calc(84 * var(--u)); right: calc(84 * var(--u)); top: calc(874 * var(--u)); }
+#wind b { display: block; font: 400 calc(46 * var(--u))/1.15 "Wind"; margin-bottom: calc(4 * var(--u)); }
+
+#totality { --ground: #100d26; color: #ffeeda; }
+#totality p { left: calc(230 * var(--u)); right: calc(230 * var(--u)); top: calc(912 * var(--u)); text-align: center; }
+
+#notyet { --ground: #b9adc0; color: #4a1235; }
+#notyet p { left: calc(60 * var(--u)); top: calc(924 * var(--u)); }
+
+#old { --ground: #0e4650; color: #4a1512; }
+#old h2 { left: 0; right: 0; top: calc(815 * var(--u)); text-align: center; font: 400 calc(38 * var(--u))/1 "Old"; }
+#old p { left: calc(230 * var(--u)); right: calc(230 * var(--u)); top: calc(855 * var(--u)); text-align: center; line-height: 1.18; }
+
+#north { --ground: #f3b7bd; color: #17141c; }
+#north h2 { left: calc(160 * var(--u)); top: calc(816 * var(--u)); font: 400 calc(73 * var(--u))/1 "North"; }
+#north p { left: calc(162 * var(--u)); top: calc(890 * var(--u)); }
+
+#freight { --ground: #ef9a55; color: #fbd3a2; }
+#freight p { left: calc(48 * var(--u)); right: calc(44 * var(--u)); top: calc(902 * var(--u)); }
+#freight b { display: block; font: 400 calc(38 * var(--u))/1.2 "Freight"; }
+
+/* The bill: every company in its own face, each filling the same measure. --k is a
+   name's length in ems of its face, and --i brings its ink to the margin. */
+.bill ol { list-style: none; padding: 0; display: grid; gap: calc(var(--m) * .034); }
+.bill a { display: block; width: var(--m); text-indent: var(--i, 0); font-size: calc(var(--m) / var(--k)); line-height: var(--l); white-space: nowrap; opacity: .32; transition: opacity .35s; }
+.bill a:hover, .bill a:focus-visible, .bill a[aria-current] { opacity: 1; }
+.bill li:nth-child(1) a { font-family: "Moth"; --k: 4.137; --l: .80; --i: -.026em; }
+.bill li:nth-child(2) a { font-family: "Wind"; --k: 8.534; --l: .92; --i: .026em; }
+.bill li:nth-child(3) a { font-family: "Totality"; text-transform: uppercase; -webkit-text-stroke: .008em currentColor; --k: 3.80; --l: .86; --i: -.02em; }
+.bill li:nth-child(4) a { font-family: "Not Yet"; --k: 2.735; --l: .70; --i: .023em; }
+.bill li:nth-child(5) a { font-family: "Old"; text-transform: uppercase; --k: 7.954; --l: .96; --i: -.016em; }
+.bill li:nth-child(6) a { font-family: "North"; text-transform: uppercase; --k: 6.929; --l: .84; --i: -.013em; }
+.bill li:nth-child(7) a { font-family: "Freight"; text-transform: uppercase; --k: 9.069; --l: .84; --i: -.015em; }
+
+h1 { font: 600 1.9em/1 "Plain", system-ui, sans-serif; letter-spacing: -.02em; }
+.home a { opacity: .7; }
+.home a:hover { opacity: 1; }
+.line { max-width: 23em; text-wrap: pretty; }
+[data-still] .line span, [data-still] .poster canvas { display: none; }
+.controls { display: flex; gap: 20px; align-items: baseline; }
+button { appearance: none; border: 0; padding: 4px 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+button:hover { text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
+
+/* Wide: the bill stands beside the reel, as tall as a poster, and the two share the room evenly. */
+@media (min-width: 640px) and (min-aspect-ratio: 5 / 4) {
+  :root { --m: min(calc((100svh - 208px) * .775), calc(100vw - var(--wide) - 144px)); --side: calc((100vw - var(--wide) - var(--m)) / 3); }
+  .reel { margin-left: auto; margin-right: var(--side); width: var(--wide); padding-block: 24px; }
+  .top, .bill, .controls { position: fixed; left: var(--side); width: var(--m); z-index: 1; }
+  .top { top: 22px; font-size: clamp(15px, calc(var(--m) * .024), 20px); display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; align-items: baseline; }
+  .home { order: 2; }
+  .line { grid-column: 1 / -1; order: 3; }
+  .bill { bottom: 68px; }
+  .controls { bottom: 20px; }
 }
+
+/* A phone on its side: only the names and the reel. */
+@media (min-aspect-ratio: 5 / 4) and (max-height: 540px) {
+  :root { --high: calc(100svh - 24px); --m: min(calc((100svh - 104px) * .775), calc(100vw - var(--wide) - 72px)); }
+  .reel { padding-block: 12px; gap: 24px; }
+  .top { top: 12px; }
+  .line { display: none; }
+  .bill { bottom: 44px; }
+  .controls { bottom: 8px; }
+}
+
+/* Narrow: the reel fills the width and the posters before and after show above and below; the bill closes it. */
+@media (max-width: 639.98px), (max-aspect-ratio: 1249 / 1000) {
+  :root { --wide: min(100vw, calc((100svh - 170px) * .8)); --m: min(calc(100vw - 40px), 620px); }
+  body { display: grid; justify-items: center; }
+  .reel { gap: 14px; }
+  .top { width: var(--wide); padding: 18px 20px 20px; display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: baseline; scroll-snap-align: start; }
+  .home { order: 2; }
+  .line { grid-column: 1 / -1; order: 3; }
+  .bill { padding: 72px 0 96px; scroll-snap-align: end; }
+  .bill a { opacity: 1; }
+  .controls { position: fixed; right: 16px; bottom: 14px; display: none; }
+}
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }
