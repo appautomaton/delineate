@@ -43,7 +43,7 @@ at headline size. Everything else is drawn between them.
 
 ## Renocrypt
 
-A neo-grotesque of its own, from Thin to Black, in `faces/renocrypt/`; `DESIGN.md` there is its brief. No page is set in it, so
+A neo-grotesque of its own, from Thin to Black, in `faces/renocrypt/`; `notes.md` there is its brief. No page is set in it, so
 the site does not carry it: `type.ts` compiles the first set in `faces/index.ts` alone. The bench shows it at `?face=renocrypt`,
 and `check/space.ts` leaves it out, because its sides are written by hand in its `spacing.ts`.
 
