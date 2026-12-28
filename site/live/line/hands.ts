@@ -15,13 +15,13 @@ precision highp float;
 layout(location=0) in vec4 aPlace;   // x y, direction
 layout(location=1) in vec4 aRun;     // side, arc length, arc length within the hand, the hand's length
 layout(location=2) in vec4 aHand;    // which hand, whether stitched, tone, mitre
-uniform vec2 uView; uniform float uTop;
+uniform vec2 uView, uFrom;
 out vec2 vAt, vNormal; out float vSide; out vec4 vRun; flat out vec2 vHand;
 void main() {
   vNormal = vec2(aPlace.w, -aPlace.z); vSide = aRun.x * ${HALF}.;
   vAt = aPlace.xy + vNormal * aHand.w * vSide;
   vRun = vec4(aRun.yzw, aHand.z); vHand = aHand.xy;
-  vec2 q = (vAt - vec2(0., uTop)) / uView * 2. - 1.; gl_Position = vec4(q.x, -q.y, 0., 1.);
+  vec2 q = (vAt - uFrom) / uView * 2. - 1.; gl_Position = vec4(q.x, -q.y, 0., 1.);
 }`;
 
 export const LINE_FRAGMENT = `#version 300 es

@@ -16,7 +16,7 @@ export type Stretch = {
   folds?: number[];
 };
 
-const UNIFORMS = ["uView", "uTop", "uHead", "uPixel", "uNight", "uInk", "uType", "uCells"] as const;
+const UNIFORMS = ["uView", "uFrom", "uHead", "uPixel", "uNight", "uInk", "uType", "uCells"] as const;
 // x y, direction | side, arc length, within the hand, the hand's length | hand, stitched, tone, mitre
 const FLOATS = 12;
 // How far one hand runs on under the next, each fading as the other comes.
@@ -34,6 +34,7 @@ export class Ribbon {
   #size: [width: number, height: number] = [0, 0];
   #dpr = 1;
   #night = false;
+  #left = 0;
   #top = 0;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -84,9 +85,10 @@ export class Ribbon {
     this.canvas.style.height = `${height}px`;
   }
 
-  lay(ribs: readonly Rib[], stretches: readonly Stretch[]): void {
+  /** Lays down the legs of a line, each the ribs of its path and the stretches it is drawn in. */
+  lay(legs: readonly (readonly [ribs: readonly Rib[], stretches: readonly Stretch[]])[]): void {
     const data: number[] = [];
-    this.#runs = stretches.map(({ hand, from, to, stitched, folds }) => {
+    this.#runs = legs.flatMap(([ribs, stretches]) => stretches.map(({ hand, from, to, stitched, folds }) => {
       const first = data.length / FLOATS;
       const [start, end] = [from - LAP, to + LAP];
       let [high, low] = [Infinity, -Infinity];
@@ -98,7 +100,7 @@ export class Ribbon {
         for (const side of [-1, 1]) data.push(q.x, q.y, q.tx, q.ty, side, q.s, q.s - start, end - start, HANDS[hand], stitched ? 1 : 0, tone, q.mitre);
       }
       return { first, count: data.length / FLOATS - first, high: high - HALF * 2, low: low + HALF * 2 };
-    });
+    }));
     this.#gl.bufferData(this.#gl.ARRAY_BUFFER, new Float32Array(data), this.#gl.STATIC_DRAW);
   }
 
@@ -106,9 +108,14 @@ export class Ribbon {
     this.#night = night;
   }
 
+  /** Has the canvas show what lies from `left` and `top` on. */
+  look(left: number, top: number): void {
+    [this.#left, this.#top] = [left, top];
+  }
+
   /** Moves the canvas down the page, to show what lies from `top` on. */
   move(top: number): void {
-    this.#top = top;
+    this.look(0, top);
     this.canvas.style.transform = `translateY(${top}px)`;
   }
 
@@ -121,7 +128,7 @@ export class Ribbon {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(at.uView, width, height);
-    gl.uniform1f(at.uTop, this.#top);
+    gl.uniform2f(at.uFrom, this.#left, this.#top);
     gl.uniform1f(at.uHead, head);
     gl.uniform1f(at.uPixel, 1 / this.#dpr);
     gl.uniform1f(at.uNight, this.#night ? 1 : 0);

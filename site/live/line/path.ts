@@ -25,7 +25,12 @@ export class Path {
     this.#points = [[x, y]];
   }
 
-  /** Names the place the pen has reached. */
+  /** The place the pen has reached. */
+  get at(): XY {
+    return this.#points.at(-1)!;
+  }
+
+  /** Names that place. */
   mark(name: string): this {
     this.#marks.push([name, this.#points.length - 1]);
     return this;
@@ -99,7 +104,8 @@ export class Path {
     const corners = this.#corners.map((i) => kept[i]);
     return {
       steps,
-      ribs: ribs(steps, corners.map((i) => ({ at: along[i], x: points[i][0], y: points[i][1] }))),
+      // The steps stop short of the end by less than one; the ribbon goes all the way.
+      ribs: [...ribs(steps, corners.map((i) => ({ at: along[i], x: points[i][0], y: points[i][1] }))), { ...steps.at(-1)!, s: length, x: points.at(-1)![0], y: points.at(-1)![1], mitre: 1 }],
       length,
       marks: Object.fromEntries(this.#marks.map(([name, i]) => [name, along[kept[i]]])),
     };

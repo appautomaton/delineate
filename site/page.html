@@ -331,7 +331,7 @@
      slides in, a hairline grows with the way travelled, and the portrait opens once the row has arrived. The words
      rise into place once, as the row arrives. For a visitor who asks for less motion, or where scroll timelines
      are unknown, the fitted row stands still and the run is a strip to swipe, snapping from work to work. */
-  .lineup { --fit: 16rem; --art: clamp(16rem, 25vw, 24rem); --gutter: clamp(2rem, 3.5vw, 3.5rem); --card: min(78vw, 24rem); padding: clamp(3rem, 6vw, 4.5rem) 0; view-timeline: --row block; }
+  .lineup { --fit: 24rem; --art: clamp(16rem, 25vw, 24rem); --gutter: clamp(2rem, 3.5vw, 3.5rem); --card: min(78vw, 24rem); padding: clamp(3rem, 6vw, 4.5rem) 0; view-timeline: --row block; }
   .lineup-track { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gutter); padding-inline: var(--margin); }
   .lineup-along { display: none; }
   /* The line (site/live/line) lies over the page. Its canvas follows the reader and is taller than the window, so it is
@@ -340,16 +340,16 @@
   body { position: relative; }
   #line-sheet { position: absolute; inset: 0; z-index: 3; overflow: clip; pointer-events: none; }
   #line { position: absolute; left: 0; top: 0; }
-  #rail { position: absolute; left: 0; z-index: 2; pointer-events: none; }
-  #line[hidden], #rail[hidden] { display: none; }
+  #rail, #tail { position: absolute; left: 0; z-index: 2; pointer-events: none; }
+  :is(#rail, #tail)[hidden] { display: none; }
   #pen { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .3s ease; --wax: var(--ink); }
   #pen.on { opacity: 1; }
   #pen svg { position: absolute; left: 0; bottom: 0; width: 84px; height: 84px; overflow: visible; filter: drop-shadow(5px 8px 5px rgb(20 18 14 / .22));
     opacity: 0; scale: .7; transform-origin: 0 100%; transition: opacity .2s ease, scale .35s var(--settle); }
   #pen svg.on { opacity: 1; scale: 1; }
+  @media (max-width: 40rem) { #pen svg { width: 56px; height: 56px; } }
   .has-line .lineup-along { visibility: hidden; }
-  @media (max-width: 63.99rem) { .has-line .lineup-along { visibility: visible; } }
-  .lineup.is-run { --art: clamp(15rem, 60vw, 21rem); }
+  .lineup.is-run { --art: clamp(11rem, min(60vw, 100svh - 26rem), 21rem); }
   .lineup.is-run .lineup-track {
     grid-auto-columns: var(--card);
     overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--margin);
@@ -378,13 +378,14 @@
      the works: the page sets --n to however many there are, and each develops in its own share of the travel.
      The row sits centred in a screen-tall frame, which leaves the screen empty above and below it as the section
      comes and goes; the page measures that emptiness (--blank) and the section's neighbours close over it, seen
-     through the frame, which only the row itself answers a touch in. */
+     through the frame, which only the row itself answers a touch in. In a low window the row sits lower than the
+     middle (--lower), so that the line above it clears the bar. */
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       .lineup.is-run { --travel: calc(var(--n) * var(--card) + (var(--n) - 1) * var(--gutter) + 2 * var(--margin) - 100vw); --hold: 80svh; height: calc(100svh + var(--travel) + var(--hold)); padding: 0;
         margin-block: calc(-1 * var(--blank, 0px)); position: relative; pointer-events: none; }
       .lineup.is-run :is(.lineup-track, .lineup-along) { pointer-events: auto; }
-      .lineup.is-run .lineup-frame { position: sticky; top: 0; height: 100svh; overflow: clip; container-type: inline-size; display: grid; align-content: center; }
+      .lineup.is-run .lineup-frame { position: sticky; top: 0; height: 100svh; padding-top: calc(2 * var(--lower, 0px)); overflow: clip; container-type: inline-size; display: grid; align-content: center; }
       .lineup.is-run .lineup-track { overflow: visible; scroll-snap-type: none; scroll-marker-group: none; width: max-content;
         animation: pan linear both; animation-timeline: --row; animation-range: contain 0px contain var(--travel); }
       @keyframes pan { to { translate: calc(100cqw - 100%) 0; } }
@@ -985,15 +986,12 @@
 
   // The opening: the bouquet draws itself while the headline is lettered in. Once it is done, the pen is ready to set out
   // from under the words, and the rest of the page is made ready while the reader looks. Where there is no WebGL2 there
-  // is a still of the bouquet, and no line; where the works are stacked, with no margin for a line to run in, it is not
-  // even fetched.
+  // is a still of the bouquet, and no line.
   {
     const live = "./assets/live/site/live/";
     const still = () => bouquet.classList.add("is-still");
     const typewriter = () => loadStyle(NERD_FONT).then(() => document.fonts.load('400 86px "VictorMono NF Obl"', "d3")).then(() => '"VictorMono NF Obl", "IBM Plex Mono", monospace');
     const line = async () => {
-      const room = matchMedia("(min-width: 64rem)");
-      if (!room.matches) { room.addEventListener("change", () => line().catch(reportError), { once: true }); return; }
       const { mountLine } = await import(`${live}line/show.js`);
       mountLine(typewriter());
       document.documentElement.classList.add("has-line");
@@ -1202,7 +1200,9 @@
       const needs = n * px(getComputedStyle(lineup).getPropertyValue("--fit")) + (n - 1) * parseFloat(style.columnGap) + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
       lineup.classList.toggle("is-run", lineup.clientWidth < needs);
       const content = [...frame.children].reduce((h, el) => h + el.getBoundingClientRect().height + parseFloat(getComputedStyle(el).marginTop), 0);
-      lineup.style.setProperty("--blank", `${Math.max(0, (frame.clientHeight - content) / 2)}px`);
+      const blank = Math.max(0, (frame.clientHeight - content) / 2);
+      lineup.style.setProperty("--blank", `${blank}px`);
+      lineup.style.setProperty("--lower", `${Math.max(0, Math.min(112 - blank, blank - 8))}px`);
     };
     const watch = new ResizeObserver(measure);
     for (const el of [lineup, frame, ...frame.children]) watch.observe(el);
