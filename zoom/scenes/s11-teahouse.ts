@@ -646,7 +646,7 @@ export function buildS11Teahouse(): OctaveScene {
       p.hangingLantern({ cx: 1485, cy: 392, w: 38, h: 54, cordLen: 30, style: "palace", swayAmp: 3.6, freq: 1.25, phase: 0.9 });
       p.hangingLantern({ cx: 1860, cy: 244, w: 30, h: 42, cordLen: 22, style: "palace", swayAmp: 3.8, freq: 1.32, phase: 2.1 });
 
-      // 5. Lush Swaying Bamboo Groves framing BOTH right teahouse/cliff (`x = 1860..2385`) AND left bank (`x = 115..325`, visible inside `day-o11.png`!)
+      // 5. Lush Swaying Bamboo Groves framing BOTH right teahouse/cliff (`x = 1860..2385`) AND left bank (`x = 115..325`, visible inside `day-o11.webp`!)
       drawBambooCluster(p, [
         [1885, 1042, 460, -0.1, 0.7],
         [2265, 1030, 640, 0.12, 0.2],

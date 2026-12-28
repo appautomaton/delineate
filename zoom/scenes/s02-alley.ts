@@ -7,7 +7,7 @@
 //     raised limestone curbs on BOTH left & right canyon walls, crisp white zebra crosswalks,
 //     overhead catenary tram wires with cross-span insulators, cast-iron streetlamps, 48+ crisp
 //     micro-pedestrians, 5-tone `stippleTreeCluster` corner trees & detailed clerestory streetcar!
-//   - Portal `(1530, 620)` (`[1326..1734, 482..758]` = `408x276`, 0px border in `day-o03.png`!):
+//   - Portal `(1530, 620)` (`[1326..1734, 482..758]` = `408x276`, 0px border in `day-o03.webp`!):
 //     authentic carved East Asian timber *sanmon* gate with tiled flying eaves, exposed rafter tails
 //     (*chuanfu*), multi-tier *dougong* brackets, cylindrical vermilion pillars on carved stone drum
 //     bases, folded-back lattice timber doors with brass ring knockers, twin carved stone guardian
@@ -311,7 +311,7 @@ export function buildS02Alley(): OctaveScene {
   const p = new Painter("s02", 3120);
   const clearBox = requiredPortalClearBox(S02_PORTAL, S03_PORTAL);
   // `[1326..1734, 482..758]` = `408x276`: strictly inside 484x328 sealBox AND clears 100% of s03's
-  // `[1330..1730, 486.7..753.3]` viewport at t=3.0 -> ZERO brown border in day-o03.png!
+  // `[1330..1730, 486.7..753.3]` viewport at t=3.0 -> ZERO brown border in day-o03.webp!
   const hole = rectWindowHole(clearBox, { padL: 64, padR: 108, padTop: 67, padBot: 49 });
   validatePortalHole("s02", hole, S02_PORTAL, S03_PORTAL);
 

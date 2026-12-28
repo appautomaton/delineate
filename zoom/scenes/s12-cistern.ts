@@ -51,7 +51,7 @@ export function buildS12Cistern(): OctaveScene {
   const clearBox = requiredPortalClearBox(S12_PORTAL, S13_PORTAL_PT);
 
   // Widened monumental Roman vaulted canal arch (~408 x 304 px, strictly inside 484x328 sealBox
-  // and cleanly enclosing S=6x viewport [1320..1720] so zero jamb/scroll strip crops day-o13.png!).
+  // and cleanly enclosing S=6x viewport [1320..1720] so zero jamb/scroll strip crops day-o13.webp!).
   const hole = archDoorwayHole(clearBox, {
     padL: 66,
     padR: 108,

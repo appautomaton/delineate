@@ -613,7 +613,7 @@ export function buildS10Ridge(): OctaveScene {
       // LAYER E: CONTINUOUS BILLOWING OLIVE-PINE FOREST CARPET (`_2_thumb.jpg`!)
       // Overlapping fused canopy masses hugging the ridge (NO disconnected broccoli trees!);
       // interior clusters omit `trunkBaseY`, reserving peeking trunks for 2 lower perimeter trees!
-      // Positioned cleanly below `y = 716` so ZERO green chips poke onto `day-o11.png`'s sill!
+      // Positioned cleanly below `y = 716` so ZERO green chips poke onto `day-o11.webp`'s sill!
       // =========================================================================
       const centralTrees: StippleTreeSpec[] = [
         // Upper contiguous forest belt hugging the Great Wall & watchtower hillside

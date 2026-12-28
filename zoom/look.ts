@@ -1,7 +1,7 @@
 // Captures real Chrome 1800x1200 keyframes across all 18 off-center octaves (O00..O17):
-//   - Day plates (`day-o00..o17.png`) at t = k
-//   - Night plates (`night-o00..o17.png`) at t = k
-//   - Mid-glide off-center C2 pan plates (`day-mid-o00..o17.png`) at t = k + 0.52
+//   - Day plates (`day-o00..o17.webp`) at t = k
+//   - Night plates (`night-o00..o17.webp`) at t = k
+//   - Mid-glide off-center C2 pan plates (`day-mid-o00..o17.webp`) at t = k + 0.52
 //   - Seam-handoff pairs across key junctions including wrap-around (17 -> 0)
 //   - Living animated SVG delta proofs (animTime 0.0s vs 1.2s at fixed T)
 //   - Extreme pointer-parallax seal + ALL 54 integer boundary continuity audits (0.98x-1.02x)
@@ -12,7 +12,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PNG } from "pngjs";
-import { launch } from "../portraits/harness/browser.ts";
+import { launch, photograph } from "../portraits/harness/browser.ts";
 import { serve } from "../tools/serve.ts";
 import { DIST, build } from "./build.ts";
 import { OCTAVES_PER_SCENE, UNMOUNT_PARENT_FRAC } from "./scenes/types.ts";
@@ -178,7 +178,7 @@ try {
     }, opts);
     await waitFrame();
     const buf = await page.screenshot({ type: "png" });
-    if (filename) writeFileSync(join(OUT_DIR, filename), buf);
+    if (filename) await photograph(page, join(OUT_DIR, filename));
     return buf;
   };
 
@@ -217,7 +217,7 @@ try {
   for (const theme of ["day", "night"] as const) {
     console.log(`\n=== Capturing ${theme.toUpperCase()} Octaves O00..O${pad2(N - 1)} ===`);
     for (let k = 0; k < N; k++) {
-      const file = `${theme}-o${pad2(k)}.png`;
+      const file = `${theme}-o${pad2(k)}.webp`;
       const buf = await capture({ t: k, theme, animTime: 0, ptr: [0, 0] }, file);
       const metrics = analyzePng(buf);
       const info = sceneInfo[k];
@@ -266,7 +266,7 @@ try {
   console.log(`\n=== Capturing DAY Mid-Glide Off-Center Pan Frames (t = k + 0.52) ===`);
   for (let k = 0; k < N; k++) {
     const tMid = k + 0.52;
-    const file = `day-mid-o${pad2(k)}.png`;
+    const file = `day-mid-o${pad2(k)}.webp`;
     const buf = await capture({ t: tMid, theme: "day", animTime: 0, ptr: [0, 0] }, file);
     const metrics = analyzePng(buf);
     const info = sceneInfo[k];
@@ -282,8 +282,8 @@ try {
       [13.96, 14.04],
       [N - 0.04, 0.04],
     ] as const) {
-      await capture({ t: tPre, theme, animTime: 0, ptr: [0, 0] }, `${theme}-handoff-${tPre.toFixed(2)}.png`);
-      await capture({ t: tPost, theme, animTime: 0, ptr: [0, 0] }, `${theme}-handoff-${tPost.toFixed(2)}.png`);
+      await capture({ t: tPre, theme, animTime: 0, ptr: [0, 0] }, `${theme}-handoff-${tPre.toFixed(2)}.webp`);
+      await capture({ t: tPost, theme, animTime: 0, ptr: [0, 0] }, `${theme}-handoff-${tPost.toFixed(2)}.webp`);
     }
   }
 
@@ -302,8 +302,8 @@ try {
   ] as const) {
     if (tVal >= N) continue;
     const tag = `o${pad2(tVal)}-${sceneInfo[tVal].id}`;
-    const a = await capture({ t: tVal, theme, animTime: 0.0, ptr: [0, 0] }, `anim-${tag}-t0.png`);
-    const b = await capture({ t: tVal, theme, animTime: 1.2, ptr: [0, 0] }, `anim-${tag}-t1.2.png`);
+    const a = await capture({ t: tVal, theme, animTime: 0.0, ptr: [0, 0] }, `anim-${tag}-t0.webp`);
+    const b = await capture({ t: tVal, theme, animTime: 1.2, ptr: [0, 0] }, `anim-${tag}-t1.2.webp`);
     const d = diffRmse(a, b);
     animDeltas.push({ label: tag, ...d });
     console.log(`Anim ${tag.padEnd(24)} | rmseRGB=${d.rmseRGB.toFixed(2)} | changed=${d.changedPct}% | maxDiff=${d.maxDiff}`);
@@ -311,8 +311,8 @@ try {
 
   // 4. Extreme Pointer Parallax Visual Proof + Full 54 Boundary Continuity Audits (18 Day + 18 Night + 18 Corner Parallax)!
   console.log(`\n=== Pointer Parallax & Zero-Seam Boundary Continuity (${N * 3} Audits) ===`);
-  const pCenter = await capture({ t: 11.25, theme: "day", animTime: 0, ptr: [0, 0] }, "parallax-center.png");
-  const pCorner = await capture({ t: 11.25, theme: "day", animTime: 0, ptr: [0.95, -0.85] }, "parallax-corner.png");
+  const pCenter = await capture({ t: 11.25, theme: "day", animTime: 0, ptr: [0, 0] }, "parallax-center.webp");
+  const pCorner = await capture({ t: 11.25, theme: "day", animTime: 0, ptr: [0.95, -0.85] }, "parallax-corner.webp");
   const parallaxDelta = diffRmse(pCenter, pCorner);
   console.log(`Parallax center vs corner (0.95,-0.85) | rmseRGB=${parallaxDelta.rmseRGB} | changed=${parallaxDelta.changedPct}%`);
 
@@ -488,14 +488,14 @@ try {
   // 6. Capture Minimalist HUD Screenshots (Day at 01/18 & Night at 18/18!)
   await page.goto(`${server.url}?still=1&theme=day&t=0`, { waitUntil: "load" });
   await waitFrame();
-  writeFileSync(join(OUT_DIR, "hud-day.png"), await page.screenshot({ type: "png" }));
+  await photograph(page, join(OUT_DIR, "hud-day.webp"));
   await page.evaluate((lastT) => {
     const api = (window as unknown as { __zoom: ZoomApi }).__zoom;
     api.setTheme("night");
     api.setT(lastT);
   }, N - 0.55);
   await waitFrame();
-  writeFileSync(join(OUT_DIR, "hud-night.png"), await page.screenshot({ type: "png" }));
+  await photograph(page, join(OUT_DIR, "hud-night.webp"));
 
   const portalSummary = {
     total: portals.length,

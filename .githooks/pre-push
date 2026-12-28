@@ -23,6 +23,17 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     *[!0]*) git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null || continue ;;
   esac
 
+  # A package that main did not have before goes up only when the user has agreed to it.
+  added=$(git show "$remote_sha:package.json" 2>/dev/null | node tools/packages.ts) || {
+    echo "pre-push: could not compare the packages with those on main" >&2
+    exit 1
+  }
+  if [ -n "$added" ] && [ "$PACKAGES" != agreed ]; then
+    echo "pre-push: main would gain packages: $added" >&2
+    echo "pre-push: once the user has agreed to them, push with PACKAGES=agreed git push" >&2
+    exit 1
+  fi
+
   echo "pre-push: publishing the site built from $(git rev-parse --short HEAD) before main goes up"
   npm run deploy </dev/null || {
     echo "pre-push: the site did not build or publish, so main was not pushed" >&2

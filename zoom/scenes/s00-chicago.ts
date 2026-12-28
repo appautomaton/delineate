@@ -275,7 +275,7 @@ export function buildS00Chicago(): OctaveScene {
   const p = new Painter("s00", 1042);
   const clearBox = requiredPortalClearBox(S00_PORTAL, S01_PORTAL);
   // `[1336..1746, 742..1018]` = `410x276`: strictly inside 484x328 sealBox AND clears 100% of s01's
-  // `[1340..1740, 746.7..1013.3]` viewport at t=1.0 -> ZERO picture-frame border in day-o01.png!
+  // `[1340..1740, 746.7..1013.3]` viewport at t=1.0 -> ZERO picture-frame border in day-o01.webp!
   const hole = rectWindowHole(clearBox, { padL: 62, padR: 111, padTop: 40, padBot: 75 });
   validatePortalHole("s00", hole, S00_PORTAL, S01_PORTAL);
 

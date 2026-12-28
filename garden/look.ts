@@ -1,6 +1,6 @@
 // Looks at the gardens the way a visitor meets them: every layout, by day and by night, with the
 // garden full (fully grown, or in full leaf at late spring for a garden that shows a year), and a
-// seasonal garden through the rest of its year on a laptop. Saves a screenshot of each to garden/look/<garden>/<screen>-<light>.png and prints what a
+// seasonal garden through the rest of its year on a laptop. Saves a screenshot of each to garden/look/<garden>/<screen>-<light>.webp and prints what a
 // screenshot hides: how many plants each layout shows, which ones the solver left out, and which
 // paint under the controls, with how far down they reach.
 //
@@ -9,7 +9,7 @@
 
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { launch } from "../portraits/harness/browser.ts";
+import { launch, photograph } from "../portraits/harness/browser.ts";
 import { serve } from "../tools/serve.ts";
 import { DIST, build } from "./build.ts";
 import { GARDENS } from "./src/garden/gardens.ts";
@@ -42,7 +42,7 @@ try {
     for (const [screen, [width, height]] of Object.entries(SCREENS))
       for (const light of ["light", "dark"] as const) {
         const page = await open(key, width, height, light, "");
-        await page.screenshot({ path: `${root}look/${key}/${screen}-${light}.png` });
+        await photograph(page, `${root}look/${key}/${screen}-${light}.webp`);
         if (light === "light") report(screen, await page.evaluate(survey, CLEAR));
         await page.context().close();
       }
@@ -50,7 +50,7 @@ try {
     for (const [season, u] of Object.entries(SEASONS))
       for (const light of ["light", "dark"] as const) {
         const page = await open(key, ...SCREENS.laptop, light, `&u=${u}`);
-        await page.screenshot({ path: `${root}look/${key}/laptop-${season}-${light}.png` });
+        await photograph(page, `${root}look/${key}/laptop-${season}-${light}.webp`);
         await page.context().close();
       }
     console.log(`  through the year on a laptop: ${Object.keys(SEASONS).join(", ")}`);

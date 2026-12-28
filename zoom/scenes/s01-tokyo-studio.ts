@@ -6,7 +6,7 @@
 //   - Day vs Night responsive outdoor Tokyo sky & bay: luminous cerulean-celadon afternoon in Day,
 //     deep 2 AM midnight Prussian + starlight + thousands of igniting floor-slits in Night!
 //   - Swung-open architectural steel casement window portal `(850, 540)` (`[646..1054, 404..676]` =
-//     `408x272`, 0px grey frame in `day-o02.png`!) with open sky above and intact rooftop below.
+//     `408x272`, 0px grey frame in `day-o02.webp`!) with open sky above and intact rooftop below.
 //   - Interior Studio: `denseBookshelf` chrome steel wire racks (`240+` varied `3–7px` spines & ring
 //     binders), vermilion Swiss poster, REAL `denseAudioRack` under-desk & shelf gear (ZERO polka-dot
 //     boxes!), Technics direct-drive turntable with 36 strobe dots + S-arm + cartridge (`rotate`),
@@ -308,7 +308,7 @@ export function buildS01TokyoStudio(): OctaveScene {
   const p = new Painter("s01", 2088);
   const clearBox = requiredPortalClearBox(S01_PORTAL, S02_PORTAL);
   // `[646..1054, 404..676]` = `408x272`: strictly inside 484x328 sealBox AND clears 100% of s02's
-  // `[650..1050, 406.7..673.3]` viewport at t=2.0 -> ZERO grey border in day-o02.png!
+  // `[650..1050, 406.7..673.3]` viewport at t=2.0 -> ZERO grey border in day-o02.webp!
   const hole = rectWindowHole(clearBox, { padL: 108, padR: 64, padTop: 44, padBot: 68 });
   validatePortalHole("s01", hole, S01_PORTAL, S02_PORTAL);
 

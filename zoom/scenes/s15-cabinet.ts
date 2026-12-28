@@ -3,7 +3,7 @@
 //   - Architectural Room Envelope: coffered mahogany ceiling with 60+ carved dentil blocks, recessed brass
 //     gallery picture-lights, paneled wainscoting & herringbone oak parquet floorboards (via PathBatcher!).
 //   - Hero Off-Center Portal (860, 720 -> S16 Printshop): Open Glazed Mahogany Pass-Through Gallery Window
-//     (`404x268px`, 0px bezel crop on day-o16.png!) set inside a grand Victorian oak-and-brass architectural
+//     (`404x268px`, 0px bezel crop on day-o16.webp!) set inside a grand Victorian oak-and-brass architectural
 //     partition crowned by a lacy radial brass fanlight transom & flanked by swung-open beveled glass doors!
 //   - Left Wall (x = -120..520): 2 floor-to-ceiling bays of `denseBookshelf` (`220+` 4-8px leather-bound
 //     natural-history tomes & taxonomic ring binders), rotating engraved brass armillary/compass astrolabe
@@ -58,7 +58,7 @@ export function buildS15Cabinet(): OctaveScene {
 
   const clearBox = requiredPortalClearBox(S15_PORTAL, NEXT_PORTAL);
   // Crisp glazed mahogany pass-through opening centered on S15_PORTAL: x=[659.4..1063.4], y=[586.0..854.0]
-  // Encloses 236x160 clearBox, stays strictly inside 484x328 sealBox, AND clears all 4 edges at S=6 (`day-o16.png`)!
+  // Encloses 236x160 clearBox, stays strictly inside 484x328 sealBox, AND clears all 4 edges at S=6 (`day-o16.webp`)!
   const hole = rectWindowHole(clearBox, {
     padL: 104,
     padR: 64,
