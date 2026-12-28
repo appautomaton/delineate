@@ -19,8 +19,9 @@ body {
 figcaption { display: flex; align-items: baseline; gap: 0.4em; color: #e9e4da99; letter-spacing: 0.02em; }
 figcaption span { opacity: 0.7; }
 
-.sheet.is-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 28px 20px; align-items: start; }
-.is-sheet figure { margin: 0; display: grid; gap: 8px; }
+.sheet.is-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 28px 20px; place-items: start stretch; }
+.is-sheet figure { margin: 0; min-width: 0; display: grid; gap: 8px; }
+.is-sheet canvas { width: 100%; border-radius: 10px; display: block; }
 .is-sheet figcaption { font-size: 11px; display: block; }
 
 .layers {

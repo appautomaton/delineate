@@ -12,14 +12,15 @@ import { fileURLToPath } from "node:url";
 
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 export const DIST = join(HERE, "dist");
-const TSC = fileURLToPath(new URL("../node_modules/.bin/tsc", import.meta.url));
+// Found the way Node finds a package, so a worktree uses the main checkout's.
+const TSC = fileURLToPath(new URL("bin/tsc", import.meta.resolve("typescript/package.json")));
 
 /** Into `out`: out/monoline/ always; out/index.html, the card's own page, unless `page` is false. */
 export function build(out = DIST, { page = true } = {}): void {
   const assets = join(out, "monoline");
   rmSync(assets, { recursive: true, force: true });
   mkdirSync(assets, { recursive: true });
-  execFileSync(TSC, ["-p", HERE, "--noEmit", "false", "--outDir", assets], { stdio: "inherit" });
+  execFileSync(process.execPath, [TSC, "-p", HERE, "--noEmit", "false", "--outDir", assets], { stdio: "inherit" });
   cpSync(join(HERE, "card.css"), join(assets, "card.css"));
   if (page) {
     cpSync(join(HERE, "style.css"), join(assets, "style.css"));

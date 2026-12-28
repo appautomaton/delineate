@@ -1,296 +1,152 @@
 // The flowers a vase can hold, gathered by the gardens they grow in (the Garden's own climates).
 //
-// Each plant names the part it plays in an arrangement, the colours its real kind grows in, and how
-// it is drawn with the pen. A drawing paints in roles, never in species: a protea and a peony are
-// both the hero, so a palette is rolled for the arrangement rather than for the plant. A plant is
-// given its stem above the mouth, head first, and draws its head there and whatever it carries along
-// the stem; the arrangement has already drawn a plain stem, unless the plant is a line, which is
-// all stem and draws its own.
+// Each plant names the parts it can play in an arrangement, how many lines it would bring, and its
+// kinds: the true colours it is grown in. A kind is a short ladder of inks, light to deep, that the
+// drawing paints with; how it is drawn is in fynbos.ts and eastasia.ts.
 
-import { block, dot, leaf, line, oval, PEN, run, walker, type Pt } from "./pen.ts";
-import type { Hue } from "./palette.ts";
+import type { Mark, Pt, Route } from "./pen.ts";
+import type { Lch } from "./palette.ts";
+import * as cape from "./fynbos.ts";
+import * as east from "./eastasia.ts";
 
 /**
- * line     the tall, spare lines that set the height: reeds, branches
- * hero     the one flower drawn round, low and heavy near the mouth
- * accent   a second flower that answers the hero across the vase
- * foliage  leaves that reach out to the side
- * filler   small flowers scattered where the stems part
+ * line     the gesture that sets the height or the reach: a bundle of lines
+ * hang     a gesture that goes over and comes down
+ * hero     the one great flower
+ * accent   a second flower that answers it
+ * leaf     foliage, a branch or a sprig
+ * fill     small flowers, low, where the stems part
  */
-export type Role = "line" | "hero" | "accent" | "foliage" | "filler";
+export type Part = "line" | "hang" | "hero" | "accent" | "leaf" | "fill";
 
-export type Drawn = { back?: string[]; front?: string[] };
+/** Inks by name, as finished colours. Every drawing has the card's own: paper, stem, leaf, wood and the rest. */
+export type Inks = Record<string, string>;
+
+export type Stem = {
+  way: Route;
+  /** Its lines, each by how far it runs to the right of the way. */
+  offs: number[];
+  /** The colour of each, the same in the glass as above it. */
+  tones: string[];
+  /** How far along the way the glass ends, and how far before the stem stands clear of the others. */
+  mouth: number;
+  clear: number;
+  /** Where its last straight begins. */
+  last: number;
+  /** The side left open to it: 1 to the right of the way, -1 to the left. */
+  free: 1 | -1;
+  /** Where others stand close: its lines leave to the open side only, or not so far. */
+  only?: boolean;
+  near?: boolean;
+};
+
+export type Kind = Record<string, Lch>;
 
 export type Plant = {
   name: string;
-  role: Role;
-  hue: Hue;
-  draw(stem: Pt[], r: () => number): Drawn;
+  parts: Part[];
+  /** The most lines it brings, and the fewest it can be drawn with. */
+  lines: readonly [number, number];
+  /** The inks its lines take, one after another. */
+  wood: string[];
+  kinds: Kind[];
+  /** It hangs of itself, from a vine that stays level; anything else that goes over bends down at its end. */
+  hangs?: true;
+  /** Marks for the stem and all it carries. The head begins to open when the front has come to `at`. */
+  draw(stem: Stem, ink: Inks, at: number, r: () => number): Mark[];
+  /** What a hero has let fall on the table. */
+  fallen?(p: Pt, deg: number, ink: Inks, at: number): Mark[];
 };
 
 export type Garden = { key: string; name: string; region: string; plants: Plant[] };
 
-const rad = (deg: number) => (deg * Math.PI) / 180;
-const toward = ([x, y]: Pt, deg: number, len: number): Pt => [x + Math.cos(rad(deg)) * len, y + Math.sin(rad(deg)) * len];
+const gold: Lch = [0.86, 0.17, 90];
 
-// ——— Fynbos: the Cape's flowers as a florist sells them
-
-/** The thatching reed: a jointed culm, a sheath at each joint, a broom of fine stems at the top. */
 const reed: Plant = {
-  name: "Cape thatching reed",
-  role: "line",
-  hue: { from: 62, to: 80, chroma: 0.065, light: 0.74 },
-  draw(stem, r) {
-    const pieces = Math.max(3, Math.round(walker(stem).total / (PEN * 11)));
-    const spec = Array.from({ length: pieces }, (_, k) => `-${(5 + r() * 9).toFixed(0)}${k < pieces - 1 ? " .1" : ""}`).join(" ");
-    const out = run(stem, spec, "--ml-line");
-    const at = walker(stem);
-    let t = 0, side = 1;
-    for (const token of spec.split(" ")) {
-      t += Number(token.slice(1) || 1) * PEN + PEN * 0.9;
-      if (token[0] !== ".") continue;
-      const [x, y] = at.point(t - PEN);
-      out.push(line([[x, y], [x + side * PEN * 1.6, y - PEN * 1.6]], "--ml-line-deep", PEN * 0.8));
-      side = -side;
-    }
-    const [tx, ty] = stem[0], lean = r() < 0.5 ? 1 : -1;
-    for (let k = 0; k < 6; k++) {
-      const y = ty + 18 + k * 20, len = 22 + k * 7;
-      out.push(line([[tx, y], [tx + lean * len * Math.SQRT1_2, y - len * Math.SQRT1_2]], "--ml-line", PEN * 0.8));
-    }
-    return { back: out };
-  },
+  name: "Cape thatching reed", parts: ["line", "hang"], lines: [6, 2], wood: ["light", "mid", "deep", "spot", "mid", "light"], draw: cape.reed,
+  kinds: [
+    { light: [0.86, 0.07, 82], mid: [0.75, 0.095, 74], deep: [0.64, 0.095, 62], dark: [0.47, 0.09, 50] },
+    { light: [0.66, 0.1, 68], mid: [0.54, 0.095, 58], deep: [0.44, 0.08, 48], dark: [0.32, 0.06, 40] },
+  ],
 };
-
-/** A king protea from the side: a crown of pointed bracts round a dome of silver-tipped florets. */
 const protea: Plant = {
-  name: "King protea",
-  role: "hero",
-  hue: { from: 0, to: 38, chroma: 0.1 },
-  draw(stem) {
-    const [cx, base] = stem[0];
-    const out: string[] = [];
-    const bract = (deg: number, len: number, width: number, shift: number) => {
-      const foot: Pt = [cx + shift, base];
-      out.push(...leaf(toward(foot, deg - 90, len), foot, width, "--ml-hero", "--ml-hero-deep", 0.55));
-    };
-    const at = walker(stem);
-    const [lx, ly] = at.point(64), [rx, ry] = at.point(80);
-    out.push(...leaf([lx - 62, ly - 48], [lx, ly], 30, "--ml-leaf", "--ml-leaf-deep"));
-    out.push(...leaf([rx + 58, ry - 46], [rx, ry], 28, "--ml-leaf", "--ml-leaf-deep"));
-    for (const [deg, len] of [[-32, 112], [32, 112], [-19, 136], [19, 136], [-6, 148], [6, 148]]) bract(deg, len, 50, deg);
-    out.push(oval([cx, base - 84], 52, 28, "--ml-heart"));
-    for (let row = 0; row < 3; row++) {
-      const y = base - 102 + row * 11, half = [22, 34, 42][row];
-      for (let x = -half; x <= half + 0.1; x += 14) out.push(dot([cx + x + (row % 2) * 7, y], PEN * 0.3, "--ml-heart-dot"));
-    }
-    for (const [deg, len] of [[-24, 74], [24, 74], [-8, 82], [8, 82]]) bract(deg, len, 56, deg * 1.4);
-    out.push(block([[cx - 24, base - 6], [cx + 24, base - 6], [cx + 12, base + 14], [cx - 12, base + 14]], "--ml-hero-deep"));
-    return { front: out };
-  },
+  name: "King protea", parts: ["hero"], lines: [1, 1], wood: ["stem"], draw: cape.protea, fallen: cape.shed,
+  kinds: [
+    { light: [0.87, 0.075, 12], mid: [0.74, 0.135, 8], deep: [0.6, 0.17, 6], under: [0.45, 0.14, 8], heart: [0.97, 0.02, 70], heartDeep: [0.87, 0.05, 30] },
+    { light: [0.72, 0.17, 18], mid: [0.58, 0.2, 20], deep: [0.46, 0.17, 18], under: [0.33, 0.12, 14], heart: [0.95, 0.035, 70], heartDeep: [0.84, 0.07, 35] },
+    { light: [0.98, 0.02, 100], mid: [0.89, 0.055, 108], deep: [0.77, 0.09, 116], under: [0.58, 0.1, 130], heart: [0.93, 0.07, 85], heartDeep: [0.82, 0.11, 70] },
+  ],
 };
-
-/** A pincushion: styles flung out from a low cushion, each hooked in at its knob. */
 const pincushion: Plant = {
-  name: "Pincushion",
-  role: "accent",
-  hue: { from: 38, to: 88, chroma: 0.17 },
-  draw(stem) {
-    const [cx, cy] = stem[0];
-    const out: string[] = [];
-    for (let k = 0; k <= 10; k++) {
-      const end = toward([cx, cy], -200 + k * 22, 66 + (k % 2) * 12);
-      const hook: Pt = [end[0] - Math.sign(end[0] - cx) * 9, end[1] + 3];
-      out.push(line([[cx, cy], end, hook], "--ml-accent", PEN * 0.8));
-      out.push(dot(hook, PEN * 0.72, "--ml-accent-light"));
-    }
-    out.push(`<path d="M${cx - 38} ${cy} a38 32 0 0 1 76 0 z" style="fill:var(--ml-accent-deep)"/>`);
-    out.push(block([[cx - 30, cy + 4], [cx + 30, cy + 4], [cx + 14, cy + 26], [cx - 14, cy + 26]], "--ml-leaf"));
-    return { front: out };
-  },
+  name: "Pincushion", parts: ["accent"], lines: [1, 1], wood: ["stem"], draw: cape.pincushion,
+  kinds: [
+    { light: [0.89, 0.16, 92], mid: [0.76, 0.18, 58], deep: [0.66, 0.21, 42], under: [0.5, 0.18, 32] },
+    { light: [0.95, 0.05, 80], mid: [0.63, 0.22, 32], deep: [0.52, 0.2, 28], under: [0.38, 0.15, 25] },
+    { light: [0.97, 0.07, 100], mid: [0.87, 0.17, 92], deep: [0.77, 0.165, 76], under: [0.6, 0.16, 55] },
+  ],
 };
-
-/** Silver-tree leaves set up a stem, alternate sides, pointing up and out. */
 const silverTree: Plant = {
-  name: "Silver tree",
-  role: "foliage",
-  hue: { from: 0, to: 0, chroma: 0 },
-  draw(stem) {
-    const at = walker(stem), out: string[] = [];
-    const count = Math.min(6, Math.floor(at.total / 60));
-    for (let k = 0; k < count; k++) {
-      const [x, y] = at.point(12 + k * 60);
-      const side = k % 2 ? 1 : -1, len = 84 - k * 7;
-      out.push(...leaf([x + side * len * 0.6, y - len * 0.8], [x, y], 26, "--ml-foliage", "--ml-foliage-deep", 0.5));
-    }
-    return { front: out };
-  },
+  name: "Silver tree", parts: ["leaf", "line", "hang"], lines: [1, 1], wood: ["stem"], draw: cape.silverTree,
+  kinds: [
+    { light: [0.95, 0.012, 210], mid: [0.77, 0.03, 222] },
+    { light: [0.74, 0.03, 200], mid: [0.54, 0.04, 215] },
+  ],
 };
-
-/** Everlastings: four papery dots round a warm heart, on a stem and two side shoots. */
 const everlasting: Plant = {
-  name: "Cape everlasting",
-  role: "filler",
-  hue: { from: 0, to: 0, chroma: 0 },
-  draw(stem, r) {
-    const head = (p: Pt, size: number) => {
-      const rr = PEN * 0.62 * size, s = PEN * 1.45 * size;
-      return [...[[0, -s], [s, 0], [0, s], [-s, 0]].map(([dx, dy]) => dot([p[0] + dx, p[1] + dy], rr, "--ml-filler")), dot(p, rr * 0.95, "--ml-filler-heart")];
-    };
-    const at = walker(stem), side = r() < 0.5 ? 1 : -1;
-    const [ax, ay] = at.point(56), [bx, by] = at.point(80);
-    const a: Pt = [ax + side * 36, ay - 36], b: Pt = [bx - side * 34, by];
-    return { front: [
-      line([[ax, ay], a, [a[0], a[1] - 20]], "--ml-stem", PEN * 0.8),
-      line([[bx, by], b], "--ml-stem", PEN * 0.8),
-      ...head(stem[0], 1), ...head([a[0], a[1] - 26], 0.8), ...head([b[0] - side * 8, b[1]], 0.85),
-    ] };
-  },
+  name: "Cape everlasting", parts: ["fill"], lines: [3, 3], wood: ["stem"], draw: cape.everlasting,
+  kinds: [
+    { light: [0.985, 0.01, 90], mid: [0.86, 0.035, 60], deep: [0.66, 0.16, 58], heart: gold },
+    { light: [0.88, 0.08, 355], mid: [0.75, 0.14, 356], deep: [0.55, 0.17, 5], heart: gold },
+    { light: [0.9, 0.16, 96], mid: [0.8, 0.165, 82], deep: [0.55, 0.15, 50], heart: [0.72, 0.18, 58] },
+  ],
 };
 
-// ——— East Asia: a spring-to-autumn vase of the gardens of China, Korea and Japan
-
-/** A plum branch: dark wood that zigzags on the pen's angles, short spurs, five-dot blossoms and buds. */
 const plum: Plant = {
-  name: "Plum",
-  role: "line",
-  hue: { from: 30, to: 55, chroma: 0.03, light: 0.46 },
-  draw(stem, r) {
-    const out: string[] = [line(stem, "--ml-line", PEN * 1.1)];
-    const at = walker(stem);
-    const blossom = (p: Pt, size = 1) => {
-      const ring = Array.from({ length: 5 }, (_, k) => dot(toward(p, -90 + k * 72, PEN * 1.05 * size), PEN * 0.6 * size, "--ml-hero-light"));
-      return [...ring, dot(p, PEN * 0.42 * size, "--ml-heart-dot")];
-    };
-    let side = r() < 0.5 ? 1 : -1;
-    for (let t = 30; t < Math.min(at.total - 60, 420); t += 54 + r() * 30) {
-      const p = at.point(t);
-      const tip: Pt = [p[0] + side * 34, p[1] - 34];
-      out.push(line([p, tip], "--ml-line", PEN * 0.8));
-      out.push(...blossom(tip, 0.8 + r() * 0.3));
-      if (r() < 0.6) out.push(dot([p[0] - side * 12, p[1] - 6], PEN * 0.5, "--ml-hero-light"));
-      side = -side;
-    }
-    out.push(...blossom(stem[0], 1.1));
-    return { back: out };
-  },
+  name: "Plum", parts: ["line", "leaf"], lines: [5, 2], wood: ["wood", "bark"], draw: east.plum,
+  kinds: [
+    { light: [0.93, 0.045, 5], mid: [0.83, 0.1, 5], deep: [0.6, 0.19, 8], heart: gold, calyx: [0.45, 0.14, 15] },
+    { light: [0.99, 0.008, 90], mid: [0.89, 0.03, 100], deep: [0.68, 0.15, 65], heart: gold, calyx: [0.55, 0.12, 130] },
+    { light: [0.68, 0.21, 12], mid: [0.55, 0.21, 14], deep: [0.38, 0.14, 12], heart: gold, calyx: [0.35, 0.1, 15] },
+  ],
 };
-
-/** A peony from the side: rings of round petals, the back ones taller, cupped round a few stamens. */
 const peony: Plant = {
-  name: "Peony",
-  role: "hero",
-  hue: { from: -12, to: 22, chroma: 0.12 },
-  draw(stem) {
-    const [cx, base] = stem[0];
-    const out: string[] = [];
-    const at = walker(stem);
-    const [lx, ly] = at.point(58), [rx, ry] = at.point(78);
-    out.push(...leaf([lx - 64, ly - 40], [lx, ly], 32, "--ml-leaf", "--ml-leaf-deep"));
-    out.push(...leaf([rx + 60, ry - 50], [rx, ry], 28, "--ml-leaf", "--ml-leaf-deep"));
-    // back ring, tall and pale; middle ring; stamens; front ring, low and deep
-    for (const dx of [-54, -18, 18, 54]) out.push(oval([cx + dx, base - 92 + Math.abs(dx) * 0.3], 30, 42, "--ml-hero-light"));
-    for (const dx of [-62, -22, 22, 62]) out.push(oval([cx + dx, base - 58 + Math.abs(dx) * 0.2], 32, 34, "--ml-hero"));
-    for (const dx of [-24, -8, 8, 24]) out.push(dot([cx + dx, base - 84 - (dx % 16 ? 6 : 0)], PEN * 0.55, "--ml-heart"));
-    for (const dx of [-40, 0, 40]) out.push(oval([cx + dx, base - 30], 34, 28, "--ml-hero-deep"));
-    out.push(block([[cx - 26, base - 8], [cx + 26, base - 8], [cx + 12, base + 12], [cx - 12, base + 12]], "--ml-leaf-deep"));
-    return { front: out };
-  },
+  name: "Peony", parts: ["hero"], lines: [1, 1], wood: ["stem"], draw: east.peony, fallen: east.fallen,
+  kinds: [
+    { light: [0.88, 0.085, 5], mid: [0.78, 0.14, 6], deep: [0.66, 0.19, 8], under: [0.47, 0.17, 10], heart: gold, heartDeep: [0.72, 0.16, 65] },
+    { light: [0.985, 0.012, 80], mid: [0.92, 0.04, 20], deep: [0.82, 0.085, 5], under: [0.5, 0.2, 355], heart: gold, heartDeep: [0.72, 0.16, 65] },
+    { light: [0.67, 0.2, 14], mid: [0.55, 0.205, 16], deep: [0.44, 0.17, 16], under: [0.31, 0.12, 14], heart: gold, heartDeep: [0.72, 0.16, 65] },
+    { light: [0.96, 0.09, 103], mid: [0.9, 0.145, 98], deep: [0.81, 0.16, 86], under: [0.56, 0.19, 32], heart: gold, heartDeep: [0.68, 0.18, 50] },
+    { light: [0.88, 0.085, 45], mid: [0.77, 0.15, 36], deep: [0.67, 0.19, 32], under: [0.48, 0.17, 26], heart: gold, heartDeep: [0.72, 0.16, 65] },
+  ],
 };
-
-/** A hydrangea: a mound of four-petalled florets, a broad leaf either side beneath. */
 const hydrangea: Plant = {
-  name: "Hydrangea",
-  role: "accent",
-  hue: { from: 235, to: 300, chroma: 0.13 },
-  draw(stem) {
-    const [cx, cy] = stem[0];
-    const out: string[] = [];
-    const at = walker(stem);
-    const [lx, ly] = at.point(70);
-    out.push(...leaf([lx - 70, ly - 26], [lx, ly], 38, "--ml-leaf", "--ml-leaf-deep"));
-    out.push(...leaf([lx + 66, ly - 34], [lx, ly + 6], 34, "--ml-leaf", "--ml-leaf-deep"));
-    const tones = ["--ml-accent", "--ml-accent-light", "--ml-accent-deep"];
-    let k = 0;
-    for (let y = -64; y <= 8; y += 22) {
-      const half = Math.sqrt(Math.max(0, 1 - ((y + 28) / 46) ** 2)) * 70;
-      for (let x = -half + ((y / 22) % 2 ? 11 : 0); x <= half; x += 24) {
-        const p: Pt = [cx + x, cy + y], tone = tones[(k++ * 7) % 3];
-        for (const deg of [45, 135, 225, 315]) out.push(dot(toward(p, deg, 6.5), 5.6, tone));
-        out.push(dot(p, 2.6, "--ml-heart"));
-      }
-    }
-    return { front: out };
-  },
+  name: "Hydrangea", parts: ["accent"], lines: [1, 1], wood: ["stem"], draw: east.hydrangea,
+  kinds: [
+    { light: [0.82, 0.1, 262], mid: [0.68, 0.16, 266], deep: [0.54, 0.19, 270], under: [0.38, 0.16, 274], heart: [0.96, 0.06, 100] },
+    { light: [0.8, 0.12, 310], mid: [0.66, 0.18, 308], deep: [0.52, 0.19, 304], under: [0.37, 0.16, 300], heart: [0.96, 0.06, 100] },
+    { light: [0.98, 0.02, 120], mid: [0.92, 0.065, 122], deep: [0.8, 0.11, 126], under: [0.56, 0.11, 135], heart: [0.8, 0.14, 100] },
+    { light: [0.85, 0.1, 350], mid: [0.73, 0.17, 352], deep: [0.6, 0.2, 354], under: [0.43, 0.17, 356], heart: [0.96, 0.06, 100] },
+  ],
 };
-
-/** A red spider lily: six petals curled back from the heart, long stamens swept up and out. */
 const spiderLily: Plant = {
-  name: "Red spider lily",
-  role: "accent",
-  hue: { from: 18, to: 34, chroma: 0.19 },
-  draw(stem) {
-    const c = stem[0];
-    const out: string[] = [];
-    for (let k = 0; k < 7; k++) {
-      const deg = -168 + k * 26;
-      const mid = toward(c, deg, 44), end = toward(mid, deg - 40 * Math.sign(Math.cos(rad(deg)) || 1), 40);
-      out.push(line([c, mid, end], "--ml-accent", PEN * 0.6));
-      out.push(dot(end, PEN * 0.45, "--ml-accent-light"));
-    }
-    for (let k = 0; k < 6; k++) {
-      const deg = -180 + k * 36;
-      const out1 = toward(c, deg, 26), back = toward(out1, deg + 135, 12);
-      out.push(line([c, out1, back], "--ml-accent-deep", PEN * 1.1));
-    }
-    out.push(dot(c, PEN * 0.8, "--ml-accent-deep"));
-    return { front: out };
-  },
+  name: "Red spider lily", parts: ["accent"], lines: [1, 1], wood: ["stem"], draw: east.spiderLily,
+  kinds: [{ light: [0.7, 0.2, 30], mid: [0.62, 0.225, 28], deep: [0.49, 0.195, 26], heart: gold }],
 };
-
-/** A Japanese maple: a branch with palmate leaves, each five strokes from a point. */
 const maple: Plant = {
-  name: "Japanese maple",
-  role: "foliage",
-  // autumn's amber and gold, not its red: the vase's reds belong to its flowers
-  hue: { from: 58, to: 88, chroma: 0.12 },
-  draw(stem, r) {
-    const at = walker(stem), out: string[] = [];
-    const hand = (p: Pt, size: number, tone: string) => {
-      for (const deg of [-90, -45, -135, 0, 180]) out.push(line([p, toward(p, deg, (deg === -90 ? 22 : 16) * size)], tone, PEN * 0.75));
-    };
-    let side = 1;
-    for (let t = 16; t < at.total - 20; t += 48) {
-      const p = at.point(t);
-      const twig: Pt = [p[0] + side * 26, p[1] - 26];
-      out.push(line([p, twig], "--ml-stem", PEN * 0.6));
-      hand(twig, 0.9 + r() * 0.3, r() < 0.5 ? "--ml-foliage" : "--ml-foliage-deep");
-      side = -side;
-    }
-    hand(stem[0], 1.1, "--ml-foliage");
-    return { front: out };
-  },
+  name: "Japanese maple", parts: ["leaf", "line"], lines: [5, 2], wood: ["wood", "bark"], draw: east.maple,
+  kinds: [
+    { light: [0.79, 0.165, 72], mid: [0.68, 0.18, 55], deep: [0.55, 0.18, 40] },
+    { light: [0.64, 0.21, 34], mid: [0.52, 0.2, 30], deep: [0.4, 0.155, 26] },
+    { light: [0.8, 0.16, 125], mid: [0.68, 0.155, 132], deep: [0.54, 0.13, 142] },
+  ],
 };
-
-/** Wisteria: a short arching stem, racemes hanging from it, the dots smaller as they fall. */
 const wisteria: Plant = {
-  name: "Japanese wisteria",
-  role: "filler",
-  hue: { from: 285, to: 312, chroma: 0.1 },
-  draw(stem, r) {
-    const out: string[] = [];
-    const [hx, hy] = stem[0], side = r() < 0.5 ? 1 : -1;
-    const arch: Pt[] = [[hx, hy], [hx + side * 30, hy - 30], [hx + side * 80, hy - 30]];
-    out.push(line(arch, "--ml-stem", PEN * 0.8));
-    for (const [x0, y0, n] of [[hx + side * 30, hy - 30, 7], [hx + side * 80, hy - 30, 6]] as const) {
-      for (let k = 0; k < n; k++) {
-        const y = y0 + 14 + k * 15, rr = PEN * (0.95 - k * 0.09);
-        out.push(dot([x0 - rr * 0.8, y], rr, k % 2 ? "--ml-filler" : "--ml-filler-heart"));
-        out.push(dot([x0 + rr * 0.8, y + 7], rr * 0.9, k % 2 ? "--ml-filler-heart" : "--ml-filler"));
-      }
-    }
-    return { front: out };
-  },
+  name: "Japanese wisteria", parts: ["hang"], lines: [4, 2], hangs: true, wood: ["wood"], draw: east.wisteria,
+  kinds: [
+    { light: [0.82, 0.09, 302], mid: [0.68, 0.145, 300], deep: [0.53, 0.175, 298], heart: [0.93, 0.1, 100] },
+    { light: [0.99, 0.01, 120], mid: [0.9, 0.05, 125], deep: [0.76, 0.1, 128], heart: gold },
+    { light: [0.87, 0.085, 345], mid: [0.75, 0.14, 345], deep: [0.6, 0.17, 342], heart: [0.93, 0.1, 100] },
+  ],
 };
 
 export const GARDENS: Garden[] = [

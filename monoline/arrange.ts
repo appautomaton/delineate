@@ -1,166 +1,180 @@
-// An arrangement: a garden, a bottle, and flowers set in it as ikebana sets them, from one seed.
+// An arrangement: a garden, a bottle, and flowers set in it as ikebana sets them, dealt from one seed.
 //
-// The tallest line (shin) stands off the axis to one side, a second line (soe) answers it lower on
-// the other, the hero sits low and heavy near the mouth, mostly opposite the tallest; an accent
-// answers the hero across the bottle, foliage reaches out on the hero's side, and filler scatters
-// where the stems part. A narrow neck takes fewer stems than a wide one.
+// A setting is a form: where the bottle stands on the table, and a few places, each with a part to play
+// and a way to go. One line makes the gesture and may leave the card; the hero is one great flower; a
+// second flower answers it from another height; the rest of the card is left empty, and the emptiness
+// has a shape. There are a dozen forms, a dozen papers and half a dozen bottles, each dealt from a deck
+// of its own, so a dozen seeds in a row show no two cards alike; the gardens take turns.
 //
-// Stems leave the mouth in the order their heads stand, left to right, spread across it, and every
-// stem runs on the pen's three angles: down from its head, then on the diagonal to its place in the
-// mouth, then straight down through the water. Ordered so, two stems can never cross.
+// Every stem is a line of one trunk. They stand in the mouth one step apart, in the order their places
+// go off, left to right; those that turn to one side turn on one centre and run side by side until they
+// part. Ordered so, two plants' stems never cross. A narrow neck takes fewer lines: the bundles are
+// thinned first, and then the small places are given up.
 
-import { line, path, PEN, type Pt } from "./pen.ts";
-import { BOTTLES, glass, vessel, type Submerged } from "./vessel.ts";
-import { ground } from "./ground.ts";
-import { GARDENS, type Garden, type Plant, type Role } from "./plants.ts";
-import { random, type Hints, type Hue } from "./palette.ts";
+import { FORMS, type Leg, type Place } from "./forms.ts";
+import { mix, PITCH, route, type Heading, type Mark, type Pt, type Route, type Step } from "./pen.ts";
+import { apart, deal, ink, PAPERS, random, setting, type Lch, type Setting } from "./palette.ts";
+import { BOTTLES, glass, vessel, type Glass, type Standing } from "./vessel.ts";
+import { GARDENS, type Garden, type Inks, type Kind, type Part, type Plant, type Stem } from "./plants.ts";
+import { shadow } from "./ground.ts";
 
-export const W = 1200, H = 1600, FOOT = 1352, AXIS = 600;
-const TOP = 230; // nothing stands higher than this
+export const W = 1200, H = 1600;
+/** Where a bottle stands, and where the table begins behind it. */
+export const FOOT = 1462, HORIZON = 1340;
+const REST = 56;          // how far above the foot a stem ends
+const LIP = 9;            // how far above the lip, which passes before it, a stem is drawn from
+
+/** One plant as it stands: its marks, the lines it has in the glass, and when its stem reaches its head. */
+export type Planted = { plant: Plant; part: Part; marks: Mark[]; standing: Standing[]; arrives: number; fallen: Mark[] };
 
 export type Arrangement = {
+  seed: number;
   garden: Garden;
+  form: string;
   bottle: string;
-  /** The bottle's right half and how full it is: enough to draw it empty, or to become it. */
-  half: Pt[];
-  water: number;
-  plants: Plant[];
-  layers: Record<string, string[]>;
-  hints: Hints;
-  pivot: Pt;
+  paper: string;
+  /** Everything the vessel is drawn from, so it can be drawn empty, or on its way to the next. */
+  stand: Stand;
+  planted: Planted[];
 };
+export type Stand = { axis: number; half: Pt[]; water: number; setting: Setting };
 
-const GROUND = ["--ml-ground", "--ml-accent", "--ml-filler-heart"];
+const flip: Record<Heading, Heading> = { n: "n", s: "s", e: "w", w: "e", ne: "nw", nw: "ne", se: "sw", sw: "se" };
 
-/** A bottle standing empty on its ground, layer by layer: what a vase is between one arrangement and the next. */
-export function empty(half: Pt[], water: number, id: string): Record<string, string[]> {
-  const v = vessel(AXIS, FOOT, half, water);
-  return { ground: ground(v.left - PEN, v.right + PEN, v.bottom, GROUND), ...glass(v, [], id) };
+export function arrange(seed: number): Arrangement {
+  const r = random(seed);
+  const garden = GARDENS[seed % GARDENS.length];
+  const paper = PAPERS[deal(seed, PAPERS.length, 11)], set = setting(paper);
+  const form = FORMS[deal(seed, FORMS.length, 5)], mirror = deal(seed, 4, 31) % 2 ? -1 : 1;
+  const bottles = Object.keys(BOTTLES), bottle = bottles[deal(seed, bottles.length, 23)], half = BOTTLES[bottle];
+  const stand: Stand = { axis: mirror > 0 ? form.axis : W - form.axis, half, water: 0.42 + r() * 0.2, setting: set };
+  const v = vessel(form.axis, FOOT, half, stand.water);
+  const cast = casting(form.places(v.top), garden, set, Math.floor((2 * v.mouth) / PITCH) + 1, r);
+
+  // Lines stand in the mouth in the order of their places, one step apart. Those that turn to a side
+  // together turn on one centre, so they run side by side until they part.
+  const common: Inks = Object.fromEntries(Object.entries(set).map(([k, c]) => [k, ink(c)]));
+  const edge = ((cast.reduce((t, p) => t + p.lines, 0) - 1) / 2) * PITCH, mouth = FOOT - REST - v.top + LIP;
+  let slot = form.axis - edge;
+  const planted = cast.map(({ part, side, legs, free = 1, above, plant, kind, lines }): Planted => {
+    const spread = ((lines - 1) / 2) * PITCH, x = slot + spread, out = side ? edge - side * (x - form.axis) : 0;
+    slot += lines * PITCH;
+    const go: Leg[] = side ? [["n", v.top - 64 - out * Math.tan(Math.PI / 8)], ...legs] : [...legs];
+    if (part === "hang" && !plant.hangs) {
+      // a branch or a sheaf goes over sooner, and comes down on the diagonal
+      const [h, to] = go.pop()!, dir = h === "e" ? 1 : -1;
+      go.push([h, to - dir * 170], [dir > 0 ? "se" : "sw", to + dir * 90]);
+    }
+    const { way, last } = walk(x, FOOT - REST, go, [side ? 44 + out : spread + 44, spread + 44], mirror);
+    const inks: Inks = { ...common, ...Object.fromEntries(Object.entries(kind).map(([k, c]) => [k, ink(c)])) };
+    const offs = Array.from({ length: lines }, (_, i) => i * PITCH - spread);
+    const tones = offs.map((_, i): Lch => {
+      const name = plant.wood[i % plant.wood.length];
+      return kind[name] ?? set[name as keyof Setting];
+    });
+    const stem: Stem = {
+      way, offs, tones: tones.map(ink), mouth, last, free: (free * mirror) as 1 | -1,
+      clear: Math.max(last, mouth + (above === undefined ? 200 : v.top - above)), only: part === "fill", near: part === "leaf",
+    };
+    return {
+      plant, part, arrives: way.length,
+      marks: plant.draw(stem, inks, way.length, r),
+      fallen: plant.fallen ? fall(plant, way.at(way.length).p, stand.axis < W / 2, inks, r) : [],
+      standing: offs.map((off, i) => ({ way, off, color: ink(tones[i]), sunk: ink(sink(tones[i], set.water)) })),
+    };
+  });
+  const depth: Part[] = ["line", "hang", "leaf", "fill", "accent", "hero"];
+  planted.sort((a, b) => depth.indexOf(a.part) - depth.indexOf(b.part));
+  return { seed, garden, form: form.name, bottle, paper: paper.name, stand, planted };
 }
 
-// What each part may be drawn from, in the order a narrow neck gives them up.
-const PARTS: { role: Role; name: string }[] = [
-  { role: "line", name: "shin" }, { role: "hero", name: "hero" }, { role: "accent", name: "accent" },
-  { role: "foliage", name: "foliage" }, { role: "line", name: "soe" }, { role: "filler", name: "filler" },
-];
+type Cast = Place & { plant: Plant; kind: Kind; lines: number };
 
-export function arrange(seed: number, gardenKey?: string): Arrangement {
-  const r = random(seed);
-  const between = (a: number, b: number) => a + (b - a) * r();
+/** Which plant plays which part, in which of its colours, and with how many lines, in a mouth with `room` for so many. */
+function casting(places: Place[], garden: Garden, set: Setting, room: number, r: () => number): Cast[] {
+  // The hero is coloured first, then the rest, each in any of its kinds that stands clear of the paper and of
+  // the flowers already there; or, for want of one, of the paper alone; or in the one that stands clearest.
+  const taken: Lch[] = [];
+  const clear = (kind: Kind, beside = taken) => {
+    const steps = [kind.light, kind.mid, kind.deep ?? kind.mid].map((c) => apart(c, set.paper));
+    // on a dark paper it must also be the lighter of the two by a good step, or the edges between them shimmer
+    const lift = set.paper[0] < 0.5 ? (kind.mid[0] - set.paper[0]) / 0.24 : 1;
+    return Math.min(lift, Math.min(...steps) / 0.08, (Math.min(...steps) + steps[1] + Math.max(...steps)) / 3 / 0.19, ...beside.map((t) => apart(kind.mid, t) / 0.14));
+  };
   const pick = <T,>(list: T[]) => list[Math.floor(r() * list.length)];
-
-  const garden = GARDENS.find((g) => g.key === gardenKey) ?? pick(GARDENS);
-  const bottle = pick(Object.keys(BOTTLES));
-  const water = between(0.35, 0.6);
-  const v = vessel(AXIS, FOOT, BOTTLES[bottle], water);
-  const capacity = Math.max(3, Math.min(PARTS.length, Math.floor((v.mouth * 2) / (PEN * 1.6)) + 1));
-
-  // Heads, by part. The tallest line leans to one side; the hero mostly sits on the other, now and
-  // then under it; the accent answers the hero across the bottle, the foliage keeps the hero company.
-  const side = r() < 0.5 ? -1 : 1;
-  const heroSide = r() < 0.75 ? -side : side;
-  const mouth = v.top, room = mouth - TOP;
-  const zone: Record<string, () => Pt> = {
-    shin: () => [AXIS + side * between(20, 150), TOP + between(0, 110)],
-    soe: () => [AXIS - side * between(110, 210), mouth - room * between(0.45, 0.7)],
-    hero: () => [AXIS + heroSide * between(20, 90), mouth - between(110, 200)],
-    accent: () => [AXIS - heroSide * between(140, 220), mouth - room * between(0.3, 0.55)],
-    foliage: () => [AXIS + heroSide * between(160, 240), mouth - room * between(0.38, 0.6)],
-    filler: () => [AXIS - heroSide * between(180, 260), mouth - between(100, 200)],
+  const colour = (plant: Plant): Kind => {
+    let good = plant.kinds.filter((k) => clear(k) >= 1);
+    if (!good.length) good = plant.kinds.filter((k) => clear(k, []) >= 1);
+    const kind = good.length ? pick(good) : plant.kinds.reduce((a, k) => (clear(k, []) > clear(a, []) ? k : a));
+    taken.push(kind.mid);
+    return kind;
   };
 
-  // An accent answers the hero from another hue: one whose colours sit near the hero's is passed over
-  // while another is to be had, so a vase never holds two flowers of one red.
-  const middle = (h: Hue) => (h.from + h.to) / 2;
-  const apart = (a: Hue, b: Hue) => Math.abs((((middle(a) - middle(b)) % 360) + 540) % 360 - 180) >= 60;
-  let hero: Plant | undefined;
-  const chosen = PARTS.slice(0, capacity).flatMap(({ role, name }) => {
-    let kinds = garden.plants.filter((p) => p.role === role);
-    const h = hero;
-    if (role === "accent" && h) {
-      const far = kinds.filter((p) => apart(p.hue, h.hue));
-      if (far.length) kinds = far;
+  const weight: Part[] = ["hero", "line", "hang", "accent", "leaf", "fill"], used = new Set<Plant>(), chosen = new Map<Place, Cast>();
+  for (const place of [...places].sort((a, b) => weight.indexOf(a.part) - weight.indexOf(b.part))) {
+    const able = (part: Part) => garden.plants.filter((x) => x.parts.includes(part) && !used.has(x));
+    let from = able(place.part);
+    if (!from.length) from = able(place.part === "fill" ? "leaf" : "line");
+    if (!from.length) continue;
+    if (place.part === "accent") {
+      // an accent answers the hero in another colour
+      const good = from.filter((x) => x.kinds.some((k) => clear(k) >= 1));
+      if (good.length) from = good;
     }
-    if (!kinds.length) return [];
-    const plant = pick(kinds);
-    if (role === "hero") hero = plant;
-    return [{ name, plant, head: zone[name]() }];
-  });
-
-  // Places in the mouth, left to right, in the order the heads stand.
-  chosen.sort((a, b) => a.head[0] - b.head[0]);
-  const entry = mouth - PEN * 3.4;
-  const span = Math.min(v.mouth, chosen.length * PEN * 0.9);
-  const stems = chosen.map(({ name, plant, head }, i) => {
-    const slot = chosen.length === 1 ? AXIS : AXIS - span + (2 * span * i) / (chosen.length - 1);
-    // a head too low for its diagonal is drawn in toward its place, never under it
-    let [hx, hy] = head;
-    const reach = entry - hy;
-    if (Math.abs(hx - slot) > reach) hx = slot + Math.sign(hx - slot) * reach;
-    const dx = hx - slot, drop = entry - Math.abs(dx) - hy;
-    const p = path([hx, hy], ["s", drop], [dx > 0 ? "sw" : "se", Math.abs(dx) * Math.SQRT2], ["s", FOOT - PEN * 1.6 - entry]);
-    return { name, plant, path: p };
-  });
-
-  // Above the mouth, and below it.
-  const split = (ps: Pt[]): [Pt[], Pt[]] => {
-    const at = ps.findIndex((p) => p[1] >= mouth);
-    const [ax, ay] = ps[at - 1], [bx, by] = ps[at];
-    const cut: Pt = [ax + ((bx - ax) * (mouth - ay)) / (by - ay), mouth];
-    return [[...ps.slice(0, at), cut], [cut, ...ps.slice(at)]];
-  };
-  const brokens = ["-5 .1 -12 .1 .1", "-14 .1 -6", "-3 .1 .1 -15", "-9 .1 -9", "-12 .1 .1 -4", "-6  -12"];
-  const submerged: Submerged[] = stems.map((s, i) => ({
-    path: split(s.path)[1],
-    color: s.plant.role === "line" ? "--ml-line" : "--ml-stem",
-    broken: brokens[(i + seed) % brokens.length],
-  }));
-
-  // Back to front above the mouth: lines, then foliage and filler, the accent, and the hero last.
-  const order: Role[] = ["line", "foliage", "filler", "accent", "hero"];
-  const back: string[] = [], front: string[] = [];
-  for (const role of order) {
-    for (const s of stems.filter((x) => x.plant.role === role)) {
-      const above = split(s.path)[0];
-      if (role !== "line") front.push(line(above, "--ml-stem", role === "hero" ? PEN * 1.2 : PEN));
-      const drawn = s.plant.draw(above, r);
-      back.push(...(drawn.back ?? []));
-      front.push(...(drawn.front ?? []));
-    }
+    const plant = pick(from), small = place.part === "leaf" || place.part === "fill";
+    used.add(plant);
+    chosen.set(place, { ...place, plant, kind: colour(plant), lines: Math.min(small ? 3 : 9, plant.lines[0]) });
   }
 
-  const of = (role: Role, fallback: Hue): Hue => stems.find((s) => s.plant.role === role)?.plant.hue ?? fallback;
-  const hints: Hints = {
-    hero: of("hero", { from: 0, to: 30, chroma: 0.1 }),
-    accent: of("accent", { from: 40, to: 80, chroma: 0.15 }),
-    filler: of("filler", { from: 0, to: 0, chroma: 0 }),
-    foliage: of("foliage", { from: 0, to: 0, chroma: 0 }),
-    line: of("line", { from: 60, to: 80, chroma: 0.06 }),
+  // A mouth too narrow thins the bundles first, the small ones before the great; then small places go; then all is thinned.
+  let cast = places.flatMap((p) => chosen.get(p) ?? []);
+  const over = () => cast.reduce((t, p) => t + p.lines, 0) - room;
+  const thin = (part: Part, least: number) => {
+    for (const p of cast) if (p.part === part) p.lines = Math.max(Math.min(p.lines, Math.max(least, p.plant.lines[1])), p.lines - Math.max(0, over()));
   };
-
-  return {
-    garden, bottle, half: BOTTLES[bottle], water, plants: stems.map((s) => s.plant), hints, pivot: [AXIS, mouth],
-    layers: {
-      ground: ground(v.left - PEN, v.right + PEN, v.bottom, GROUND),
-      ...glass(v, submerged, `ml${seed}`),
-      "bouquet-back": back,
-      bouquet: front,
-    },
-  };
+  for (const part of ["leaf", "fill"] as Part[]) thin(part, 1);
+  for (const part of ["hang", "line"] as Part[]) thin(part, 3);
+  for (const part of ["fill", "leaf", "accent"] as Part[]) if (over() > 0) cast = cast.filter((p) => p.part !== part);
+  for (const part of ["hang", "line"] as Part[]) thin(part, 1);
+  return cast;
 }
 
-/** Paint order of a card's layers. */
-export const ORDER = ["ground", "glass-back", "submerged", "water", "surface", "inside", "glass-front", "bouquet-back", "bouquet"];
-
-/** An arrangement as an SVG card. */
-export function svg(a: Arrangement, label = describe(a)): string {
-  const groups = ORDER.filter((k) => a.layers[k]?.length).map((k) => `<g data-layer="${k}">${a.layers[k].join("")}</g>`);
-  return `<svg class="ml-card" data-foot="${FOOT}" data-pivot="${a.pivot.join(" ")}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${groups.join("")}</svg>`;
+/** The petal a hero lets fall from `head`, on the side of the table left empty. */
+function fall(plant: Plant, head: Pt, right: boolean, inks: Inks, r: () => number): Mark[] {
+  const to: Pt = right ? [W - 330 + r() * 160, FOOT + 66] : [170 + r() * 160, FOOT - 8];
+  return plant.fallen!(to, right ? 90 : -90, inks, 0).map((m) =>
+    m.kind === "shape" ? { ...m, origin: to, from: [head[0] - to[0], head[1] - to[1]] as Pt, turn: right ? -225 : 225 } : m);
 }
+
+/** A stem's colour under water: nearer the water in lightness, its hue and strength its own. */
+const sink = ([l, c, h]: Lch, water: Lch): Lch => [mix(l, water[0], 0.34), Math.min(0.14, c * 1.35), h];
+
+/** A route through legs that say where they go to. `last` is where its last leg begins. */
+function walk(x: number, y: number, legs: Leg[], round: number[], mirror: number): { way: Route; last: number } {
+  const steps: Step[] = [];
+  const x0 = x;
+  for (const [h, to] of legs) {
+    const [dx, dy] = [h.includes("e") ? 1 : h.includes("w") ? -1 : 0, h.includes("s") ? 1 : h.includes("n") ? -1 : 0];
+    const go = Math.max(0, dx ? (to - x) * dx : (to - y) * dy);
+    x += dx * go;
+    y += dy * go;
+    steps.push([mirror > 0 ? h : flip[h], go * (dx && dy ? Math.SQRT2 : 1)]);
+  }
+  const way = route([mirror > 0 ? x0 : W - x0, FOOT - REST], steps, round);
+  return { way, last: Math.max(0, way.length - steps[steps.length - 1][1]) };
+}
+
+/** The vessel on its table, layer by layer, with whatever stands in it. */
+export function vase(s: Stand, standing: Standing[] = []): Glass & { light: Mark[]; top: number } {
+  const v = vessel(s.axis, FOOT, s.half, s.water);
+  return { ...glass(v, s.setting, standing, HORIZON), light: shadow(s.axis + s.half[s.half.length - 1][0], FOOT, W, s.setting), top: v.top };
+}
+
+const VASES: Record<string, string> = { jar: "glass jar", tumbler: "glass tumbler", milk: "milk bottle", carafe: "glass carafe", egg: "round glass vase", prism: "faceted glass vase" };
 
 /** Words for what a card shows, for those who cannot see it. */
 export function describe(a: Arrangement): string {
-  const names = [...new Set(a.plants.map((p) => p.name.toLowerCase()))];
-  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
-  return `${list[0].toUpperCase()}${list.slice(1)} in a glass ${a.bottle}, from ${a.garden.name}`;
+  const names = a.planted.map((p) => p.plant.name).map((n) => (/^(Japanese|Cape)/.test(n) ? n : n.toLowerCase()));
+  const list = `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `${list[0].toUpperCase()}${list.slice(1)} in a ${VASES[a.bottle]}, from ${a.garden.name}`;
 }
