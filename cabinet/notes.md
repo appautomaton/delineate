@@ -27,16 +27,29 @@ an opening has no card and no frame; its name is printed under it, and pressing 
 ## The things
 
 - **Beetle.** Its colour is worked out from the slant it is seen at, as thin layers do it: green slides to blue, copper
-  to green. Tapped, it opens its cases and then its wings; dragged, it turns in the hand.
-- **Strand.** Beads on two cords, each a weight; they fall, knock and come to rest. Every stone is solid, its bands and
+  to green. The form is a real family's: ribbed cases, a shield with a double-curved hind edge, feelers like a saw, five
+  joints to a foot. Tapped, it opens its cases and then its wings; dragged, it turns in the hand.
+- **Strand.** Beads on two cords, each a weight; they fall, knock and come to rest. Each cord has its own two pegs, the
+  pearls inside the stones, so that neither hides the other. Every stone is solid, its bands and
   flecks taken from noise at the point the light meets it.
 - **Map.** Miura's fold, exact: panels never stretch, and height and width open together. The island is made from noise,
   and its contours, rivers, coast lines and soundings are read off that.
 - **Match.** Rub the head on the side of the box and it lights. The flame is a light like the others. It burns down in
   under ten seconds, so the opening always comes to rest; the box refills when it is empty.
-- **Pins.** 2,325 brass pins. Dragging pushes them in, a tap brings a hand through from behind. They stay as they are left.
+- **Pins.** 3,103 brass pins. Dragging pushes them in, a tap brings a hand through from behind. They stay as they are
+  left. The hand is modelled as one is: pads that press, joints that fold, a hollow palm. The brass is worn dull, because
+  bright metal shows the room and hides the shape.
 - **Top.** A rigid body on a point. Spin holds it up; it precesses, slows, falls on its rim and rolls until its face is
   to the reader. Its petals blur by as much as they pass in a frame, so its colours mix as light does.
+
+## What is laid over the drawing
+
+Very little, and nothing to cover for a weak form. There is no bloom, blur, vignette, colour fringe or film grain.
+
+- Each pixel shakes its look at the shadow maps a little, so that 16 lights read as one soft edge.
+- A lit match has a small glow in the air round it.
+- The eye leans a little toward the pointer, which is what shows that the openings are hollow.
+- The film of the beetle's wing has the colours of its own thickness.
 
 ## Rules
 
@@ -59,5 +72,7 @@ an opening has no card and no frame; its name is printed under it, and pressing 
 - `window.__cabinet` gives the openings and `keeper.frames`, for measuring. At rest, frames must not rise at all.
 - Look at `1440x900`, `390x844` and `2400x1300`, by day and by night, each opening close up, and each thing half way
   through what it does. A still of a thing at rest hides most of what can be wrong with it.
-- Measured on an M5 Max at `1440x900x2`: 2 to 4 ms to paint an opening, up to 9 ms close up. On a slower GPU `keeper.ts`
+- Look at each thing once in clay as well: after `skin()` in `FRAGMENT_MAIN`, make `body` one grey and `metal`, `coat`,
+  `thin` and `sheen` nothing. If the form is not worth looking at like that, redraw it before touching the material.
+- Measured on an M5 Max at `1440x900x2`: 2 to 5 ms to paint an opening, up to 10 ms close up. On a slower GPU `keeper.ts`
   draws a moving thing coarser and sharpens it when it stops; that has not been seen on such a machine.

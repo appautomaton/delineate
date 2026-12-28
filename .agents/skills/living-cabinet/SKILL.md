@@ -20,6 +20,9 @@ first: it says where everything is and the rules a change must keep.
   counters or badges; under each opening its name, which is the link to come closer, and two or three words for the hand.
 - **A material, not a picture of one.** It has thickness, an edge, a side in shade, a shadow that is sharp where it
   touches, and something to find close up: pits in the shell, cracks in the ink along a fold, a worn corner on the box.
+- **Form before effect.** In one flat grey, with no colour, shine or glow, the thing must already be beautiful and could
+  be nothing else. If it is not, the drawing is at fault, and no effect will mend it. Add only what a camera or the
+  material would give, and be able to say what each is for.
 - **The hand comes first.** Decide what the hand does before what it looks like, and let the thing answer as the real one
   would. Simulate what has weight (beads, a top); work out exactly what is built (a fold); animate only what is alive.
 - **One light.** All of it stands in the same sun by day and under the same lamp by night. Make the thing look right in
@@ -33,12 +36,14 @@ first: it says where everything is and the rules a change must keep.
 1. **Say it in one line**: what it is, what it is made of, what the hand does, how it comes to rest. If a neighbour
    already does one of these, choose again.
 2. **Make the solid** in `cabinet/things/<slug>.ts` from sheets (`Solid.sheet`, `lathe`, `tube`, `box`), in units where
-   the thing is about two high, standing on y 0 with the back wall at z 0. Give each part a number in `part`.
+   the thing is about two high, standing on y 0 with the back wall at z 0. Give each part a number in `part`. Work from
+   how the real one is built (how many joints, where it folds, what the lathe leaves), then look at it in clay
+   (`cabinet/notes.md`, Checking) before writing any material.
 3. **Write the `Matter`.** `place` puts a point and its normal in the room; it runs for the lights too, so whatever
    moves there casts its true shadow. `skin` fills a `Skin`: colour, normal, metal, roughness, lacquer (`coat`), light
    coming through (`thin`), creases the maps cannot see (`deep`).
    - Metals and lacquers live on what they mirror. If one looks like plastic, give it more contrast (`deep` at its
-     edges, less roughness), not more brightness.
+     edges, less roughness), not more brightness. If its shape is lost in what it mirrors, make it duller.
    - Fade fine detail out with `fwidth` before it is finer than a pixel, or it glitters as the thing turns.
    - Anything see-through or burning is drawn last and only for the reader (`GAUZE`, `RAW`).
 4. **Draw what is printed on it** flat, as a function in `prints.ts`; it runs in a worker. Its first row is at v 0.
@@ -52,6 +57,7 @@ first: it says where everything is and the rules a change must keep.
 ## Done means
 
 - `npm run check` passes and `npm run cabinet:build` builds.
+- Each thing looked at once in clay, as a still, and redrawn if it fails.
 - Seen by day and by night, on the wall and close up (`?look=<slug>`), at `1440x900`, `390x844` and one wide size, and
   photographed half way through what the hand does.
 - Worked by mouse, by finger and by keys, and with less motion asked for.

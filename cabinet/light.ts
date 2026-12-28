@@ -276,10 +276,12 @@ vec3 shown(vec3 r) {
   }
   return pow(clamp(r, 0., 1.), vec3(1. / 2.2));
 }
+// How far a point stands off its own surface when it looks for what shades it. Small round things need more.
+float clear_ = .016;
 vec3 lit(Skin s) {
   vec3 geo = face(), v = toReader(), n = s.n;
   float facing = max(dot(n, v), .02);
-  vec3 q = vP + geo * .016;
+  vec3 q = vP + geo * clear_;
   vec4 L = uLight[0]; float w = max(1. - q.z * L.z, .05);
   vec3 l = normalize(vec3((L.xy - q.xy * L.z) / w, 1.));
   if (uNight > .5) { vec3 to = vec3(L.xy, 1.) / L.z - q; l = normalize(to); }

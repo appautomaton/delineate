@@ -5,7 +5,7 @@
 import { load, texture, type Mesh } from "../gl.ts";
 import { Solid, clamp, mix, smooth, type V3 } from "../shape.ts";
 import type { Kit, Matter, Pass } from "../studio.ts";
-import { LOW, SPAN, TALL } from "../wing.ts";
+import { LOW, REACH, SPAN, TALL, front, hind } from "../wing.ts";
 import type { Aim, Prints, Spec, Thing } from "./thing.ts";
 
 // Parts, by the number in aSkin.z.
@@ -19,7 +19,7 @@ void place(out vec3 p, out vec3 n) {
   float part = aSkin.z, side = sign(aSkin.w);
   if (part == ${CASE}.) {                                         // a wing case, on its hinge at the shoulder
     vec3 hinge = vec3(side * .20, .50, .20); float o = uOpen.x;
-    mat3 t = about(normalize(vec3(.10, side * -.26, side)), o * 2.36); mat3 lift = about(vec3(1, 0, 0), -o * .34);
+    mat3 t = about(normalize(vec3(.10, side * -.26, side)), o * 2.50); mat3 lift = about(vec3(1, 0, 0), -o * .34);
     p = hinge + t * (lift * (p - hinge)); n = t * (lift * n);
   } else if (part == ${WING}.) {                                  // a wing, swept back along the body until it is let out
     vec3 hinge = vec3(side * .24, .42, .17); float o = uOpen.y; vec3 q = p; q.x *= side;
@@ -54,20 +54,25 @@ Skin skin() {
   float px = length(fwidth(vO.xy)) + 1e-5;
   if (part == ${CASE}. || part == ${SHIELD}. || part == ${HEAD}. || part == ${BODY}. || part == ${LEG}.) {
     float nm = 552., height = 0., deep = 1., groove = 0.; vec2 pits = vO.xy * vec2(46., 40.);
+    // On a case they are laid out along its curve, so that they keep their shape down its side.
+    if (part == ${CASE}.) pits.x = 46. * vSide * u * .66 * mix(1., .62, smoothstep(.5, 1., w));
     float pit = 0.;
     { vec2 g = pits; g.x += floor(g.y) * .5; vec2 id = floor(g); vec2 c = fract(g) - .5 + (vec2(hash(id), hash(id + 7.)) - .5) * .5; pit = smoothstep(.34, .08, length(c)) * smoothstep(.62, .22, px * 46.); }
     if (part == ${CASE}.) {
-      float rows = u * 8. + .5, ridge = abs(fract(rows) - .5) * 2.; float fine = smoothstep(.9, .3, px * 20.);
-      float inner = smoothstep(.96, .88, u); height = -.004 * pit * smoothstep(.1, .5, ridge) * inner;
-      // The grooves: how steep each side is, worked out rather than measured from pixel to pixel.
-      float x = clamp(1. - ridge / .34, 0., 1.), side = sign(fract(rows) - .5); groove = .0085 * 6. * x * (1. - x) / .34 * 2. * 8. * side * fine * inner * smoothstep(0., .08, w);
-      deep = mix(1., .72, smoothstep(.22, .0, ridge) * fine);
+      // Four long ribs to a case and a raised edge along the seam: how steep their sides are is worked out, not measured
+      // from pixel to pixel.
+      float fine = smoothstep(.9, .3, px * 20.), inner = smoothstep(.99, .93, u), near = 9.;
+      for (int k = 0; k < 5; k++) {
+        float at = k == 0 ? .012 : .19 * float(k) - .01, by = k == 0 ? .022 : .026, x = (u - at) / by, run = smoothstep(0., .12, w) * smoothstep(1.02, .86 - .05 * float(k), w); near = min(near, abs(x) + (1. - run) * 3.);
+        groove += -2. * x / by * exp(-x * x) * (k == 0 ? .008 : .0125) * run;
+      }
+      groove *= -fine * inner; height = -.0045 * pit * smoothstep(1.0, 2.0, near) * inner; deep = mix(1., .80, exp(-pow(near - 1.9, 2.) * 1.6) * fine * inner);
       // Two bands of copper down each case, soft at the edges.
       float band = smoothstep(.20, .07, abs(u - .50 + .10 * w * w)) * smoothstep(1.02, .84, w) * smoothstep(-.02, .10, w);
       nm = mix(537., 611., band) - 16. * smoothstep(.8, 1., u) + 10. * (noise(vO.xy * vec2(9., 5.)) - .5) - 14. * smoothstep(.1, .0, u);
     } else if (part == ${SHIELD}.) {
       float side = abs(u - .5) * 2.; nm = mix(540., 606., smoothstep(.36, .74, side) * smoothstep(1.02, .9, side)) + 12. * (noise(vO.xy * 11.) - .5);
-      height = -.0055 * pit - .012 * smoothstep(.05, .0, abs(u - .5)); deep = mix(1., .8, pit * .6);
+      height = -.0055 * pit; deep = mix(1., .8, pit * .6) * mix(.72, 1., smoothstep(.0, .10, abs(u - .5)));
     } else if (part == ${BODY}.) {                                // under the cases: copper and violet, in rings
       float ring = fract(w * 7.); nm = mix(584., 612., smoothstep(.1, .8, ring)) - 26. * w; height = -.02 * smoothstep(.10, .0, min(ring, 1. - ring)); deep = mix(.55, 1., smoothstep(.0, .16, min(ring, 1. - ring)));
     } else if (part == ${HEAD}.) { height = -.004 * pit; nm = 544.; }
@@ -76,14 +81,13 @@ Skin skin() {
     s.n = bump(s.n, height * uRoomScale);
     float c = clamp(dot(s.n, v), 0., 1.); vec3 tint = layers(nm, c);
     s.body = tint * mix(1., .55, float(part == ${LEG}.)); s.metal = .88; s.rough = .27 + .08 * pit; s.coat = .7; s.deep = deep; s.sheen = 0.;
-    s.glow = tint * .055 * mix(1., .4, uNight) * c;
     // The inside of a case is not a mirror: plain brown horn.
-    if (part == ${CASE}. && vSide * vSide > 2.) { s.body = hex(0x3B2416); s.metal = 0.; s.glow = vec3(0); s.rough = .5; s.coat = .3; }
+    if (part == ${CASE}. && vSide * vSide > 2.) { s.body = hex(0x3B2416); s.metal = 0.; s.rough = .5; s.coat = .3; }
     return s;
   }
   if (part == ${EYE}.) {
     vec2 g = vec2(u * 60., w * 34.); g.x += floor(g.y) * .5; float cell = smoothstep(.5, .3, length(fract(g) - .5));
-    s.body = mix(hex(0x1A0E0A), hex(0x5C2A14), pow(max(dot(s.n, v), 0.), 3.)); s.rough = .2; s.coat = 1.; s.n = bump(s.n, .003 * cell * smoothstep(1.4, .4, px * 60.)); return s;
+    s.body = mix(hex(0x1A0E0A), hex(0x5C2A14), pow(max(dot(s.n, v), 0.), 3.)); s.rough = .2; s.coat = 1.; s.n = bump(s.n, .0014 * cell * smoothstep(.9, .3, px * 90.)); return s;
   }
   if (part == ${PIN}.) { s.body = hex(0xD8D2C4); s.metal = 1.; s.rough = .16; return s; }
   s.body = hex(0x17120F); s.rough = .35; s.coat = .6; return s;
@@ -105,7 +109,7 @@ Skin skin() {
   s.body = mix(hex(0xC79A55), hex(0x2A150B), vein); s.rough = .22; s.thin = .5; s.n = bump(s.n, .014 * vein + .010 * noise(q * vec2(24., 9.)));
   s.glow = film * mix(.24, .10, uNight) * (1. - vein);
   float rim = smoothstep(.0, .03, vSkin.y) * smoothstep(1., .97, vSkin.y);
-  gauze = mix(mix(.26, .62, pow(1. - c, 2.)) + .16 * (1. - q.x / 1.5), .96, max(vein, (1. - rim) * .55));
+  gauze = mix(mix(.34, .66, pow(1. - c, 2.)) + .16 * (1. - q.x / 1.5), .96, max(vein, (1. - rim) * .4));
   return s;
 }`,
 };
@@ -115,67 +119,111 @@ const lens = (c: V3, r: V3, u: number, v: number): V3 => {
   return [c[0] + r[0] * Math.cos(a) * Math.sin(p), c[1] - r[1] * Math.cos(p), c[2] + r[2] * Math.sin(a) * Math.sin(p)];
 };
 
-/** Half the width of a case, and its height, from shoulder to tip. */
-const wide = (v: number) => (0.475 + 0.045 * Math.sin(v * 2.6)) * Math.pow(1 - Math.pow(v, 3.4) * 0.985, 0.62) * smooth(-0.35, 0.09, v);
-const high = (v: number) => mix(0.36, 0.2, v * v) * Math.pow(1 - Math.pow(v, 5) * 0.9, 0.5) * smooth(-0.55, 0.12, v);
-const LENGTH = 1.98, SHOULDER = 0.56;
+const swell = (v: number, at: number, by: number) => Math.exp(-(((v - at) / by) ** 2));
+const LENGTH = 2.04, SHOULDER = 0.56;
+
+/** Half the width of a case from shoulder to tip: square at the shoulder, a little drawn in behind it, then full, then
+    run out to a point with a few fine teeth, as this family's are. */
+const wide = (v: number) => {
+  const side = 0.462 + 0.034 * swell(v, 0.07, 0.07) + 0.03 * swell(v, 0.52, 0.26), t = clamp((v - 0.4) / 0.6);
+  const teeth = 0.007 * smooth(0.84, 0.9, v) * (1 - smooth(0.985, 1, v)) * Math.abs((((v * 34) % 1) + 1) % 1 - 0.5) * 2;
+  return side * Math.pow(1 - Math.pow(t, 2.15), 0.86) * Math.pow(smooth(-0.09, 0.05, v), 0.6) + 0.012 * (1 - v) + teeth;
+};
+const high = (v: number) => (0.3 + 0.075 * smooth(0, 0.28, v) - 0.05 * smooth(0.45, 0.8, v)) * Math.pow(1 - Math.pow(v, 4.2) * 0.82, 0.7) * Math.sqrt(1 - Math.pow(v, 9) * 0.99) * Math.pow(smooth(-0.14, 0.06, v), 0.5);
 
 function body(): Solid {
   const s = new Solid();
   for (const side of [-1, 1]) {
     const shell = (inner: number) => (u: number, v: number): V3 => {
       const a = u * Math.PI * (0.53 - inner * 0.05), k = 1 - inner * 0.05;
-      const lip = smooth(0.86, 1, u) * 0.008 * (1 - inner);
-      return [side * (0.004 + Math.pow(Math.sin(a), 0.92) * wide(v) * k + lip), SHOULDER - v * LENGTH, Math.pow(Math.max(0, Math.cos(a)), 0.86) * high(v) * k + 0.03 - inner * 0.012];
+      // The knob of the shoulder, and the thin rim along the outer edge.
+      const knob = 0.032 * swell(u, 0.66, 0.15) * swell(v, 0.075, 0.055), rim = smooth(0.9, 1, u) * 0.014 * (1 - inner) * (1 - smooth(0.9, 1, v));
+      return [
+        side * (0.004 + Math.pow(Math.sin(a), 0.86) * wide(v) * k + rim + knob * 0.5),
+        SHOULDER - v * LENGTH - 0.03 * Math.sin(a) * (1 - v) * (1 - v),
+        Math.pow(Math.max(0, Math.cos(a)), 0.8) * high(v) * k + knob + 0.03 - inner * 0.012,
+      ];
     };
-    s.sheet(34, 60, shell(0), { part: CASE, spare: side, flip: side > 0 });
+    s.sheet(40, 76, shell(0), { part: CASE, spare: side, flip: side > 0 });
     s.sheet(14, 30, shell(1), { part: CASE, spare: side * 2, flip: side < 0 });
   }
+  // The small shield between the shoulders.
+  s.sheet(16, 12, (u, v) => {
+    const a = u * Math.PI * 2, p = v * Math.PI, r = Math.sin(p);
+    return [Math.cos(a) * r * 0.052 * (1 + 0.35 * Math.sin(a)), 0.545 + Math.sin(a) * r * 0.05, 0.33 + Math.cos(Math.PI - p) * 0.03];
+  }, { part: SHIELD });
   // What the cases cover.
   s.sheet(40, 44, (u, v) => {
     const a = (u - 0.5) * Math.PI * 1.9, r = Math.pow(Math.sin(Math.PI * clamp(v * 0.93 + 0.07)), 0.42), ring = 1 + 0.02 * Math.cos(v * 7 * Math.PI * 2);
     return [Math.sin(a) * 0.43 * r * ring, 0.5 - v * 1.86, Math.cos(a) * 0.235 * r * ring - 0.02];
   }, { part: BODY });
-  // The shield behind the head, drawn in at the front and flared at the back.
-  s.sheet(44, 26, (u, v) => {
-    const a = (u - 0.5) * Math.PI * 1.12, w = mix(0.475, 0.33, Math.pow(v, 1.25)) * (1 - 0.92 * smooth(0.9, 1.02, v)) * smooth(-0.12, 0.06, v);
-    const h = mix(0.375, 0.29, v) * (1 - 0.8 * smooth(0.86, 1.02, v)) * smooth(-0.22, 0.08, v), notch = 0.06 * Math.cos((u - 0.5) * Math.PI) ** 6 * (1 - v);
-    return [Math.sin(a) * w, 0.555 + v * 0.44 - notch, Math.cos(a) * h + 0.03];
+  // The waist, which joins the shield to the rest and shows only as the dark of the seam.
+  s.sheet(36, 18, (u, v) => lens([0, 0.6, 0.02], [0.45, 0.17, 0.245], u, v), { part: HEAD });
+  // The shield behind the head. Its sides bow and draw in to the front; its hind edge runs in a double curve, with a
+  // lobe that lies between the shoulders; and it is sunk along the middle and in a dimple to either side.
+  s.sheet(64, 34, (u, v) => {
+    const l = (u - 0.5) * 2, a = l * Math.PI * 0.555, across = Math.sin(a), up = Math.pow(Math.max(0, Math.cos(a)), 0.78);
+    const w = (0.472 - 0.15 * Math.pow(v, 1.7) + 0.026 * Math.sin(Math.PI * Math.pow(v, 0.8))) * Math.pow(1 - smooth(0.93, 1.03, v) * 0.9, 0.7);
+    const h = (0.35 - 0.055 * v) * Math.pow(smooth(-0.1, 0.09, v), 0.45) * (1 - 0.72 * Math.pow(smooth(0.8, 1.02, v), 1.6));
+    const sunk = 0.026 * swell(across, 0, 0.075) * Math.sin(Math.PI * clamp(v * 1.05)) + 0.036 * swell(Math.abs(across), 0.56, 0.15) * swell(v, 0.36, 0.2);
+    const back = (0.066 * swell(across, 0, 0.24) - 0.006 * swell(Math.abs(across), 0.52, 0.2) + 0.03 * swell(Math.abs(across), 1, 0.16)) * (1 - v) ** 2;
+    return [across * w * (1 + 0.02 * smooth(0.86, 1, Math.abs(l))), 0.572 + v * 0.43 - back + 0.035 * across * across * v, up * h - sunk * up + 0.032];
   }, { part: SHIELD, flip: true });
-  s.sheet(30, 20, (u, v) => {
-    const p = lens([0, 1.0, 0.12], [0.265, 0.175, 0.2], u, v);
-    return [p[0], p[1] - 0.05 * Math.exp(-((p[0] / 0.07) ** 2)) * smooth(1.04, 1.16, p[1]), p[2]];
+  // The head, sunk into it: a brow with a cleft, a lip, and jaws.
+  s.sheet(36, 24, (u, v) => {
+    const p = lens([0, 1.015, 0.115], [0.235, 0.165, 0.185], u, v), brow = smooth(1.03, 1.15, p[1]);
+    return [p[0] * (1 - 0.16 * brow), p[1] - 0.045 * swell(p[0], 0, 0.06) * brow, p[2] - 0.05 * swell(p[0], 0, 0.045) * smooth(0.15, 0.24, p[2]) + 0.012 * swell(Math.abs(p[0]), 0.1, 0.05) * brow];
   }, { part: HEAD });
+  s.sheet(20, 12, (u, v) => lens([0, 1.165, 0.06], [0.105, 0.045, 0.06], u, v), { part: HEAD });
   for (const side of [-1, 1]) {
-    s.sheet(26, 18, (u, v) => lens([side * 0.215, 1.02, 0.135], [0.095, 0.13, 0.12], u, v), { part: EYE });
-    // Feelers, saw-toothed.
-    const line = Array.from({ length: 34 }, (_, k): V3 => {
-      const t = k / 33;
-      return [side * (0.1 + 0.52 * t + 0.1 * Math.sin(t * 2.6)), 1.13 + 0.46 * t - 0.32 * t * t, 0.12 + 0.12 * Math.sin(t * 3) - 0.1 * t];
+    s.tube([[side * 0.075, 1.18, 0.045], [side * 0.082, 1.225, 0.04], [side * 0.05, 1.255, 0.035], [side * 0.012, 1.262, 0.03]], (t) => 0.026 * (1 - 0.8 * t), 8, { part: FEELER });
+    // Eyes like beans, set along the sides of the head and leaning in toward the front.
+    s.sheet(30, 24, (u, v) => {
+      const p = lens([0, 0, 0], [0.078, 0.152, 0.118], u, v), bend = p[1] * p[1] * 1.5, c = Math.cos(0.2 * side), k = Math.sin(0.2 * side), x = p[0] - side * bend * 0.5;
+      return [side * 0.226 + x * c - p[1] * k, 1.01 + x * k + p[1] * c, 0.135 + p[2]];
+    }, { part: EYE });
+    // Feelers: a club at the root, then a row of small triangles like a saw.
+    const line = Array.from({ length: 56 }, (_, k): V3 => {
+      const t = k / 55;
+      return [side * (0.105 + 0.54 * t + 0.1 * Math.sin(t * 2.6)), 1.125 + 0.47 * t - 0.34 * t * t, 0.13 + 0.12 * Math.sin(t * 3) - 0.1 * t];
     });
-    s.tube(line, (t) => (0.012 + 0.018 * (1 - Math.abs(((t * 11) % 1) - 0.7)) * smooth(0.08, 0.3, t)) * (1 - 0.35 * t), 8, { part: FEELER });
-    // Three legs a side: thigh, shin, and a foot of small joints with two claws.
-    const legs: Array<[V3, V3, V3, V3, V3]> = [
-      [[0.26, 0.78, 0.02], [0.56, 1.02, 0.13], [0.8, 1.3, -0.02], [0.9, 1.47, -0.13], [0.96, 1.62, -0.16]],
-      [[0.36, 0.26, 0.0], [0.72, 0.3, 0.15], [1.02, 0.12, -0.01], [1.17, 0.02, -0.13], [1.31, -0.04, -0.16]],
-      [[0.36, -0.12, 0.0], [0.7, -0.36, 0.14], [0.92, -0.84, 0.0], [1.0, -1.06, -0.13], [1.04, -1.23, -0.16]],
+    s.tube(line, (t) => {
+      const k = t * 11, f = k % 1;
+      return k < 1 ? 0.017 + 0.011 * Math.sin(Math.PI * f) : k < 3 ? 0.012 + 0.006 * f : (0.009 + 0.026 * Math.pow(f, 1.4) * (1 - smooth(0.86, 1, f))) * (1 - 0.32 * t);
+    }, 8, { part: FEELER });
+
+    // Three legs a side: a thigh like a spindle, a shin that bows and carries thorns, five small heart-shaped joints,
+    // and two claws.
+    const legs: Array<[V3, V3, V3, V3]> = [
+      [[0.25, 0.77, 0.0], [0.57, 1.0, 0.14], [0.83, 1.27, 0.0], [0.94, 1.6, -0.15]],
+      [[0.34, 0.25, 0.0], [0.72, 0.31, 0.16], [1.04, 0.13, 0.0], [1.31, -0.06, -0.15]],
+      [[0.34, -0.13, 0.0], [0.7, -0.35, 0.15], [0.93, -0.83, 0.0], [1.05, -1.22, -0.15]],
     ];
     for (const joints of legs) {
-      const j = joints.map(([x, y, z]): V3 => [x * side, y, z]);
-      const bone = (a: V3, b: V3, r0: number, r1: number, swell: number) => {
-        const n = 10, pts = Array.from({ length: n + 1 }, (_, k): V3 => [mix(a[0], b[0], k / n), mix(a[1], b[1], k / n), mix(a[2], b[2], k / n)]);
-        s.tube(pts, (t) => (mix(r0, r1, t) + swell * Math.sin(Math.PI * Math.pow(t, 0.8))) * Math.sqrt(clamp(Math.min(t, 1 - t) * 14 + 0.05)), 12, { part: LEG });
+      const [hip, knee, ankle, toe] = joints.map(([x, y, z]): V3 => [x * side, y, z]);
+      const along = (p: V3, q: V3, n: number, bow = 0): V3[] => {
+        const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1;
+        return Array.from({ length: n + 1 }, (_, k) => {
+          const t = k / n, o = bow * Math.sin(Math.PI * t);
+          return [mix(p[0], q[0], t) - (dy / l) * o * side, mix(p[1], q[1], t) + (dx / l) * o * side, mix(p[2], q[2], t) + o * 0.3];
+        });
       };
-      bone(j[0], j[1], 0.052, 0.034, 0.03);
-      bone(j[1], j[2], 0.03, 0.024, 0.006);
-      for (let k = 0; k < 4; k++) {
-        const at = (t: number): V3 => (t < 0.5 ? [mix(j[2][0], j[3][0], t * 2), mix(j[2][1], j[3][1], t * 2), mix(j[2][2], j[3][2], t * 2)] : [mix(j[3][0], j[4][0], t * 2 - 1), mix(j[3][1], j[4][1], t * 2 - 1), mix(j[3][2], j[4][2], t * 2 - 1)]);
-        bone(at(k / 4), at((k + 1) / 4), 0.013, 0.021, 0);
+      s.tube(along(hip, knee, 14), (t) => (0.026 + 0.047 * Math.pow(Math.sin(Math.PI * Math.pow(clamp(t * 0.96 + 0.02), 0.82)), 1.15)) * Math.sqrt(clamp((1 - t) * 16 + 0.06)), 14, { part: LEG });
+      const shin = along(knee, ankle, 14, 0.035);
+      s.tube(shin, (t) => (0.016 + 0.012 * t + 0.012 * swell(t, 0.03, 0.06)) * Math.sqrt(clamp(Math.min(t * 12 + 0.2, (1 - t) * 14 + 0.05))), 12, { part: LEG });
+      for (let k = 4; k < 14; k += 1.6) {
+        const p = shin[Math.round(k)], q = shin[Math.min(14, Math.round(k) + 1)], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1;
+        s.tube([p, [p[0] + (dx / l) * 0.03 + (dy / l) * 0.034 * side, p[1] + (dy / l) * 0.03 - (dx / l) * 0.034 * side, p[2] - 0.012]], (t) => 0.0075 * (1 - 0.86 * t), 5, { part: FEELER });
       }
-      const dx = j[4][0] - j[3][0], dy = j[4][1] - j[3][1], l = Math.hypot(dx, dy);
+      const foot = along(ankle, toe, 5, 0.02);
+      for (let k = 0; k < 5; k++) {
+        const p = foot[k], q = foot[k + 1], fat = 0.029 - k * 0.0026;
+        s.tube(along(p, q, 8), (t) => (k === 4 ? 0.01 + 0.007 * t : (0.008 + fat * Math.pow(t, 1.3)) * Math.sqrt(clamp((1 - t) * 7 + 0.03))), 10, { part: LEG });
+      }
+      const dx = toe[0] - foot[4][0], dy = toe[1] - foot[4][1], l = Math.hypot(dx, dy);
       for (const c of [-1, 1]) {
-        const tip: V3 = [j[4][0] + (dx / l) * 0.07 + (dy / l) * 0.045 * c, j[4][1] + (dy / l) * 0.07 - (dx / l) * 0.045 * c, -0.19];
-        s.tube([j[4], [mix(j[4][0], tip[0], 0.6) + (dy / l) * 0.012 * c, mix(j[4][1], tip[1], 0.6) - (dx / l) * 0.012 * c, j[4][2] + 0.015], tip], (t) => 0.011 * (1 - 0.8 * t), 6, { part: FEELER });
+        const at = (f: number, o: number, z: number): V3 => [toe[0] + (dx / l) * f + (dy / l) * o * c, toe[1] + (dy / l) * f - (dx / l) * o * c, toe[2] + z];
+        s.tube([toe, at(0.028, 0.03, 0.014), at(0.056, 0.042, 0.004), at(0.078, 0.036, -0.03)], (t) => 0.0125 * (1 - 0.82 * t), 7, { part: FEELER });
       }
     }
   }
@@ -186,8 +234,8 @@ function wings(): Solid {
   const s = new Solid();
   for (const side of [-1, 1]) {
     s.sheet(48, 14, (u, v) => {
-      const x = u * 1.5, lead = 0.07 + 0.13 * Math.sin(Math.min(1, u * 1.35) * Math.PI * 0.6) - 0.24 * u ** 3.2, trail = -0.56 * Math.pow(Math.sin(Math.PI * Math.pow(clamp(u * 0.97 + 0.03), 0.62)), 0.8) - 0.09 * u;
-      return [side * x, mix(trail, lead, v), 0];
+      const x = u * REACH;
+      return [side * x, mix(hind(x), front(x), v), 0];
     }, { part: WING, spare: side });
   }
   return s;

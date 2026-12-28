@@ -30,10 +30,10 @@ Skin skin() {
   vec3 cream = hex(0xF6EAD0), red = hex(0xD63D26), dark = hex(0x9C2418), blue = hex(0x2A4FA8), ink = hex(0x18223F), sun = hex(0xF0B638), leaf_ = hex(0x2B7F78), pale = hex(0x8FC0B2);
   if (y < .108) { Skin s = plain(hex(0xE6C27A)); s.metal = 1.; s.rough = .22; return s; }
   float grain = noise(vec2(turn * 40., y * 3.)) * .5 + noise(vec2(turn * 160., y * 7.)) * .5; vec3 wood = mix(hex(0xC88F50), hex(0xE9C48C), grain);
-  if (y > 1.075 && r < .18) {                                     // the stem, bare boxwood under varnish
+  if (y > 1.028 && r < .19) {                                     // the stem, bare boxwood under varnish
     vec3 c = wood * (.9 + .2 * noise(vec2(y * 34., turn * 2.)));
-    c = mix(c, ink, smoothstep(py, -py, abs(y - 1.175) - .026)); c = mix(c, red, smoothstep(py, -py, abs(y - 1.845) - .058)); c = mix(c, cream, smoothstep(py, -py, abs(y - 1.772) - .006));
-    Skin s = plain(c); s.rough = .42; s.coat = .8; return s;
+    c = mix(c, ink, smoothstep(py, -py, abs(y - 1.082) - .040)); c = mix(c, red, smoothstep(py, -py, abs(y - 1.862) - .062)); float ring_ = smoothstep(py, -py, abs(y - 1.762) - .016);
+    Skin s = plain(mix(c, hex(0xEFC56E), ring_)); s.metal = ring_; s.rough = mix(.42, .28, ring_); s.coat = .8 * (1. - ring_); return s;
   }
   vec3 c = cream; float gold = 0.;
   if (y > .783) {                                                 // the face: tulips and leaves, each outlined with a fine brush
@@ -45,7 +45,7 @@ Skin skin() {
     float bud = sqrt(max(.026 * .026 - (r - .672) * (r - .672), 0.)); for (float k = .25; k < 1.; k += .5) { c = mix(c, blue, round_(turn, 8., k, bud, r, blur)); c = mix(c, blue, round_(turn, 8., k, leaf(r, .52, .652, .008, 1.4), r, blur)); }
     c = mix(c, ink, smoothstep(px, -px, abs(r - .232) - .042)); float dots = sqrt(max(.0125 * .0125 - (r - .232) * (r - .232), 0.)); c = mix(c, sun, round_(turn, 20., .0, dots, r, blur));
     c = mix(c, ink, smoothstep(-px, px, r - .716)); float beads = sqrt(max(.0135 * .0135 - (r - .748) * (r - .748), 0.)); c = mix(c, cream, round_(turn, 48., 0., beads, r, blur));
-    gold = smoothstep(px, -px, abs(r - .716) - .0055) + smoothstep(px, -px, abs(r - .279) - .005) + smoothstep(px, -px, abs(r - .776) - .004);
+    gold = smoothstep(px, -px, abs(r - .714) - .0065) + smoothstep(px, -px, abs(r - .279) - .005) + smoothstep(px, -px, abs(r - .776) - .004);
   } else {                                                        // below: bands, laid on while it turned on the lathe
     float h = (y - .108) / .675, ph = py / .675;
     c = mix(leaf_, ink, smoothstep(-ph, ph, h - .845)); c = mix(c, red, smoothstep(ph, -ph, abs(h - .60) - .062));
@@ -62,15 +62,21 @@ Skin skin() {
 
 // The solid, from its point up: radius and height.
 const PROFILE: Array<[number, number]> = [
-  [0.0, 0.0], [0.021, 0.005], [0.034, 0.026], [0.039, 0.065], [0.047, 0.109], [0.08, 0.112], [0.103, 0.13], [0.179, 0.195], [0.31, 0.312],
-  [0.461, 0.442], [0.602, 0.564], [0.705, 0.657], [0.763, 0.715], [0.791, 0.754], [0.804, 0.789], [0.799, 0.816], [0.782, 0.837], [0.752, 0.85],
-  [0.658, 0.872], [0.526, 0.898], [0.395, 0.927], [0.282, 0.962], [0.197, 1.008], [0.141, 1.067], [0.105, 1.132], [0.086, 1.212], [0.075, 1.322],
-  [0.069, 1.442], [0.066, 1.562], [0.07, 1.662], [0.085, 1.727], [0.102, 1.772], [0.109, 1.822], [0.102, 1.872], [0.077, 1.912], [0.039, 1.934],
-  [0.0, 1.94],
+  [0, 0], [0.021, 0.005], [0.034, 0.026], [0.04, 0.065], [0.046, 0.108],
+  [0.08, 0.11], [0.094, 0.122], [0.096, 0.136], [0.092, 0.152], [0.08, 0.162], // the collar the point is set in
+  [0.115, 0.172], [0.2, 0.206], [0.32, 0.286], [0.45, 0.396], [0.57, 0.514], [0.65, 0.606],
+  [0.668, 0.624], [0.69, 0.626], [0.71, 0.638], [0.718, 0.655], [0.71, 0.671], // a bead under the rim
+  [0.716, 0.682], [0.75, 0.696], [0.782, 0.725], [0.798, 0.762], [0.8, 0.798], [0.791, 0.826], [0.773, 0.844], [0.748, 0.852],
+  [0.727, 0.852], [0.719, 0.841], [0.709, 0.841], [0.701, 0.853], // a groove for the gold
+  [0.6, 0.87], [0.46, 0.892], [0.35, 0.92], [0.284, 0.95], [0.276, 0.968], [0.28, 0.982], [0.27, 0.994], [0.235, 0.998],
+  [0.198, 1.004], [0.172, 1.024], [0.162, 1.046], [0.172, 1.06], [0.18, 1.08], [0.178, 1.1], [0.164, 1.118], [0.14, 1.128], // the foot of the stem
+  [0.116, 1.146], [0.09, 1.19], [0.074, 1.26], [0.068, 1.36], [0.072, 1.46], [0.084, 1.56], [0.092, 1.635], [0.086, 1.69], [0.068, 1.726],
+  [0.066, 1.742], [0.096, 1.748], [0.106, 1.762], [0.096, 1.776], [0.08, 1.784],
+  [0.1, 1.806], [0.116, 1.846], [0.116, 1.886], [0.102, 1.924], [0.074, 1.95], [0.038, 1.964], [0, 1.968],
 ];
 
 const HEAVY = 0.78; // how high the weight sits
-const RIM = 0.788, RIM_AT = 0.789, KNOB = 1.82;
+const RIM = 0.776, RIM_AT = 0.72, KNOB = 1.86; // where it meets the floor, lying down
 const TURN = 0.21, TILT = 0.15; // moments of inertia about the axis and across it
 const G: V3 = [0, -50, 0];
 const STEP = 1 / 1600;

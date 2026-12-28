@@ -54,7 +54,7 @@ Skin skin() {
     s.body = mix(hex(0xC9331C), hex(0xF0644A), .35 * rib + .5 * fbm(q * 1.3)); s.body = mix(s.body, hex(0xF6A088), spot * .22); s.thin = .22; s.coat = .7; s.n = bump(s.n, .003 * rib * r * 6.);
   } else if (kind < 2.5) {                                        // pearl: rose where it faces, green where it turns away
     float o = fbm(q * .8) * .35; s.body = mix(hex(0xB3A298), hex(0xFFF6EA), pow(face_, 1.2)); vec3 sheen = mix(vec3(.62, .96, .84), vec3(1., .80, .87), smoothstep(.25, .85, face_ + o - .15));
-    s.body *= mix(vec3(1.), sheen, .6); s.metal = .42; s.rough = .27; s.coat = 1.; s.thin = .2; s.sheen = .6; s.glow = s.body * .10 * face_ * face_ * mix(1., .4, uNight); s.n = bump(s.n, .0014 * noise3(q * 2.2));
+    s.body *= mix(vec3(1.), sheen, .6); s.metal = .42; s.rough = .27; s.coat = 1.; s.thin = .2; s.sheen = .6; s.n = bump(s.n, .0014 * noise3(q * 2.2));
   } else if (kind < 3.5) {                                        // carnelian: the light goes in and comes out red
     float b = fbm(q * vec3(1.1, 1.9, 1.1)); s.body = mix(hex(0x9E2A0C), hex(0xE9772A), smoothstep(.25, .75, b)); s.thin = 1.3; s.coat = 1.; s.rough = .12;
     vec3 l = normalize(vec3(uLight[0].xy, 1.)); s.glow = s.body * s.body * pow(max(dot(refract(-v, s.n, .65), -l) , 0.), 2.) * keyColour() * mix(1.1, .55, uNight);
@@ -66,7 +66,7 @@ Skin skin() {
     s.body = mix(hex(0x2A9C9A), hex(0x6CCFC0), fbm(q * 1.2 + 2.)); s.body = mix(s.body, hex(0x4A2E1C), web * .85); s.rough = .4; s.coat = .4; s.n = bump(s.n, -.003 * web);
   } else if (kind < 6.5) {                                        // gold: cast, with a row of grains about it
     float a = atan(vO.z, vO.x) / 6.28318, n = 12.; float g = length(vec2((fract(a * n) - .5) * 6.28318 / n, vO.y / r)); float grain = smoothstep(.22, .12, g);
-    s.body = hex(0xF6C76C); s.metal = .80; s.rough = .27; s.glow = s.body * .12 * face_ * mix(1., .5, uNight); s.coat = 0.; s.n = bump(s.n, r * .10 * grain + .0015 * noise3(q * 14.)); s.deep = mix(.7, 1., smoothstep(.0, .3, abs(g - .24) * 3.));
+    s.body = hex(0xF6C76C); s.metal = .80; s.rough = .27; s.coat = 0.; s.n = bump(s.n, r * .10 * grain + .0015 * noise3(q * 14.)); s.deep = mix(.7, 1., smoothstep(.0, .3, abs(g - .24) * 3.));
   } else if (kind < 7.5) {                                        // bone: cut with rings and dots, and the cuts inked
     float a = atan(vO.z, vO.x) / 6.28318, h = vO.y / r; vec2 c = vec2((fract(a * 5.) - .5) * 6.28318 / 5., h); float d = length(c);
     float cut = smoothstep(.05, .025, abs(d - .28)) + smoothstep(.08, .055, d) + smoothstep(.045, .02, abs(abs(h) - .62));
@@ -111,7 +111,8 @@ function beads(half: string[], middle: Bead, scale: number, seed: number): Bead[
 type Rope = { beads: Bead[]; x: Float32Array; was: Float32Array; first: number };
 
 const GRAVITY = 34, SUB = 1 / 480;
-const PEGS: [V3, V3] = [[-0.6, 0, 0.34], [0.6, 0, 0.34]];
+// A pair of pegs to each strand, the shorter one inside the longer, so neither hides the other.
+const PEGS: Array<[V3, V3]> = [[[-0.74, 0, 0.3], [0.74, 0, 0.3]], [[-0.34, 0.1, 0.3], [0.34, 0.1, 0.3]]];
 
 class Strand implements Thing {
   readonly #kit: Kit;
@@ -167,15 +168,15 @@ class Strand implements Thing {
       });
       threads.tube(line, (t) => 0.0085 * (1 - 0.55 * t * t), 4, { part: 1, spare: roll() });
     }
-    // Two brass pegs with round heads, and the cord tied to each.
-    for (const [x] of PEGS) for (const tassel of [threads, bundle]) {
+    // Brass pegs with round heads, and the cord tied to each.
+    for (const [x, y] of PEGS.flat()) for (const tassel of [threads, bundle]) {
       const peg: Array<[number, number]> = [[0.12, 0], [0.12, 0.02], [0.1, 0.035], [0.05, 0.045], [0.044, 0.1], [0.042, 0.42], [0.05, 0.46], [0.08, 0.48], [0.098, 0.52], [0.09, 0.565], [0.055, 0.6], [0, 0.61]];
       tassel.sheet(24, 33, (u, v) => {
         const k = Math.min(10, Math.floor(v * 11)), f = v * 11 - k, r = peg[k][0] + (peg[k + 1][0] - peg[k][0]) * f, a = -u * Math.PI * 2;
-        return [x + Math.cos(a) * r, 0.055 + Math.sin(a) * r, peg[k][1] + (peg[k + 1][1] - peg[k][1]) * f];
+        return [x + Math.cos(a) * r * 0.86, y + 0.055 + Math.sin(a) * r * 0.86, peg[k][1] + (peg[k + 1][1] - peg[k][1]) * f];
       }, { part: 2 });
-      tassel.tube(Array.from({ length: 15 }, (_, k): V3 => [x + Math.cos((k / 14) * 6.283) * 0.056, 0.055 + Math.sin((k / 14) * 6.283) * 0.056, 0.33 + k * 0.002]), () => 0.016, 8, { part: 3 });
-      tassel.tube([[x, 0, 0.35], [x, -0.1, 0.35]], () => 0.014, 8, { part: 3 });
+      tassel.tube(Array.from({ length: 15 }, (_, k): V3 => [x + Math.cos((k / 14) * 6.283) * 0.056, y + 0.055 + Math.sin((k / 14) * 6.283) * 0.056, 0.29 + k * 0.002]), () => 0.016, 8, { part: 3 });
+      tassel.tube([[x, y, 0.3], [x, y - 0.1, 0.3]], () => 0.014, 8, { part: 3 });
     }
     const t = threads.mesh(), b = bundle.mesh();
     this.#tassel = load(gl, t.vertices, t.indices);
@@ -185,15 +186,15 @@ class Strand implements Thing {
   /** A first guess at how a strand hangs, near enough that it settles at once. */
   #hang({ beads, x, was }: Rope, which: number): void {
     const n = beads.length, long = beads.reduce((sum, b) => sum + b.h * 2 + 0.012, 0);
-    const wide = PEGS[1][0] - PEGS[0][0], deep = (long - wide * 1.28) / 2;
+    const [left, right] = PEGS[which], wide = right[0] - left[0], deep = (long - wide * 1.28) / 2;
     let along = 0;
     for (let k = 0; k < n; k++) {
       along += beads[k].h + 0.006;
       const s = along / long, side = s < 0.5 ? -1 : 1, t = Math.min(s, 1 - s) * 2;
       const down = Math.min(1, t * 1.06) * deep, turn = clamp((t - 0.86) / 0.14);
       x[k * 3] = side * (wide / 2) * Math.cos(turn * Math.PI / 2) * (1 - 0.1 * t);
-      x[k * 3 + 1] = -down - Math.sin(turn * Math.PI / 2) * 0.16;
-      x[k * 3 + 2] = beads[k].r + (which ? 0.32 : 0.02);
+      x[k * 3 + 1] = left[1] - down - Math.sin(turn * Math.PI / 2) * 0.16;
+      x[k * 3 + 2] = beads[k].r + 0.02;
       along += beads[k].h + 0.006;
     }
     was.set(x);
@@ -231,16 +232,16 @@ class Strand implements Thing {
       for (let c = 0; c < 3; c++) rope.x[i + c] += clamp((to[c] - rope.x[i + c]) * 0.09, -0.02, 0.02);
     }
     for (let round = 0; round < 3; round++) {
-      for (const { beads, x } of this.#ropes) {
-        const n = beads.length;
+      for (const [which, { beads, x }] of this.#ropes.entries()) {
+        const n = beads.length, [left, right] = PEGS[which];
         const pull = (i: number, px: number, py: number, pz: number, rest: number) => {
           const dx = x[i] - px, dy = x[i + 1] - py, dz = x[i + 2] - pz, d = Math.hypot(dx, dy, dz) || 1e-6, by = (d - rest) / d;
           x[i] -= dx * by;
           x[i + 1] -= dy * by;
           x[i + 2] -= dz * by;
         };
-        pull(0, ...PEGS[0], beads[0].h + 0.05);
-        pull((n - 1) * 3, ...PEGS[1], beads[n - 1].h + 0.05);
+        pull(0, ...left, beads[0].h + 0.05);
+        pull((n - 1) * 3, ...right, beads[n - 1].h + 0.05);
         for (let k = 0; k < n - 1; k++) {
           const i = k * 3, j = i + 3, rest = beads[k].h + beads[k + 1].h + 0.012;
           const dx = x[j] - x[i], dy = x[j + 1] - x[i + 1], dz = x[j + 2] - x[i + 2], d = Math.hypot(dx, dy, dz) || 1e-6;

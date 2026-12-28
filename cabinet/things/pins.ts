@@ -7,9 +7,10 @@ import { Solid, clamp, smooth, type V3 } from "../shape.ts";
 import type { Kit, Matter, Pass } from "../studio.ts";
 import type { Aim, Spec, Thing } from "./thing.ts";
 
-const PITCH = 0.0545, ACROSS = 47, DOWN = 50; // the pins, in staggered rows
+const PITCH = 0.047, ACROSS = 54, DOWN = 58; // the pins, in staggered rows
 const WIDE = ACROSS * PITCH, HIGH = DOWN * PITCH * 0.866;
 const YAW = 0.14;
+const HAND: [number, number] = [0.07, 0.09]; // where it was left
 
 const FRAME: Matter = {
   place: `
@@ -44,29 +45,75 @@ void place(out vec3 p, out vec3 n) {
   skin: `
 in float vUp, vSeed;
 Skin skin() {
-  Skin s = plain(mix(hex(0xEBA93A), hex(0xFFD98C), vSeed)); s.metal = mix(.94, .74, uNight); s.rough = .24 + .08 * vSeed;
-  float round_ = max(dot(s.n, toReader()), 0.);
-  s.deep = mix(.24, 1., smoothstep(-.01, .24, vUp)) * mix(.30, 1., smoothstep(.05, .85, round_)); s.glow = s.body * .05 * round_ * round_ * mix(1., .4, uNight); return s;
+  clear_ = .030;
+  // Satin brass, worn dull, so that light and shade tell its shape. A shaft mirrors only the
+  // brass beside it, and goes a deeper gold.
+  float round_ = max(dot(face(), toReader()), 0.), head = smoothstep(.16, .5, round_);
+  Skin s = plain(mix(hex(0xD9952F), mix(hex(0xF2A93A), hex(0xFFC766), vSeed), head)); s.metal = mix(1., .60, head); s.rough = .30 + .06 * vSeed;
+  // Down in the field a head sits among the others against a black screen, and has little to mirror.
+  s.body *= mix(.70, 1.08, smoothstep(.0, .30, vUp)); s.deep = mix(.16, 1., smoothstep(-.01, .26, vUp)) * mix(.42, 1., smoothstep(.05, .85, round_)); return s;
 }`,
 };
 
-/** How far a hand pressed from behind pushes each point out: a palm, four fingers and a thumb. */
+const bump = (d: number, flat: number) => (d >= 1 ? 0 : Math.pow(1 - Math.pow(d, flat), 1 / 1.9));
+/** The higher of two, eased where they meet over `k`. */
+const meet = (a: number, b: number, k: number) => {
+  const h = clamp(0.5 + (0.5 * (a - b)) / k);
+  return a * h + b * (1 - h) + k * h * (1 - h);
+};
+
+// A finger: where it leaves the palm, which way it goes, its three bones, how thick it is, and how hard it presses.
+type Finger = { from: [number, number]; lean: number; bones: [number, number, number]; thick: number; press: number };
+const FINGERS: Finger[] = [
+  { from: [-0.262, 0.0], lean: -0.17, bones: [0.27, 0.2, 0.17], thick: 0.094, press: 0.5 },
+  { from: [-0.082, 0.045], lean: -0.035, bones: [0.3, 0.22, 0.175], thick: 0.098, press: 0.54 },
+  { from: [0.1, 0.015], lean: 0.095, bones: [0.28, 0.205, 0.17], thick: 0.092, press: 0.51 },
+  { from: [0.262, -0.09], lean: 0.27, bones: [0.22, 0.155, 0.145], thick: 0.079, press: 0.45 },
+];
+
+/** How far a hand pressed from behind pushes each point out: pads that press, joints that crease, and a hollow palm. */
 function hand(x: number, y: number): number {
-  const bones: Array<[number, number, number, number, number, number]> = [
-    [-0.20, -0.46, -0.26, 0.02, 0.3, 0.33], [0.12, -0.46, 0.14, -0.02, 0.31, 0.32], [-0.03, -0.78, -0.03, -0.3, 0.29, 0.3],
-    [-0.37, 0.06, -0.52, 0.62, 0.128, 0.105], [-0.135, 0.12, -0.17, 0.84, 0.136, 0.11], [0.105, 0.1, 0.155, 0.76, 0.13, 0.106], [0.315, 0.0, 0.455, 0.48, 0.115, 0.09],
-    [-0.36, -0.42, -0.74, -0.02, 0.16, 0.118],
-  ];
-  let out = 0;
-  bones.forEach(([ax, ay, bx, by, r0, r1], k) => {
-    const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)), r = r0 + (r1 - r0) * t;
-    const d = Math.hypot(x - ax - dx * t, y - ay - dy * t) / r;
-    if (d >= 1.0) return;
-    const swell = k > 2 ? 0.05 * Math.exp(-(((t - 0.92) / 0.16) ** 2)) - 0.045 * Math.exp(-(((t - 0.5) / 0.07) ** 2)) : 0;
-    const h = Math.sqrt(1 - d * d) * (k < 3 ? 0.98 : 1) * (k < 3 ? 0.44 : 0.5 + swell);
-    out = Math.max(out, h) + Math.min(out, h) * 0.06;
-  });
-  return Math.min(out, 0.6);
+  const mound = (cx: number, cy: number, rx: number, ry: number, turn: number, h: number, flat = 2.2) => {
+    const c = Math.cos(turn), s = Math.sin(turn), dx = x - cx, dy = y - cy;
+    return h * bump(Math.hypot((dx * c + dy * s) / rx, (-dx * s + dy * c) / ry), flat);
+  };
+  // The palm: the heel, the ball of the thumb, the side of the hand, and a pad under each finger.
+  let palm = mound(0.0, -0.36, 0.37, 0.46, 0, 0.31, 3.4);
+  palm = meet(palm, mound(-0.185, -0.45, 0.2, 0.36, 0.36, 0.44), 0.07);
+  palm = meet(palm, mound(0.215, -0.42, 0.155, 0.4, -0.08, 0.41), 0.07);
+  for (const [cx, cy, r] of [[-0.255, -0.055, 0.125], [-0.085, -0.015, 0.125], [0.09, -0.045, 0.122], [0.245, -0.135, 0.115]]) palm = meet(palm, mound(cx, cy, r, r * 0.95, 0, 0.4), 0.05);
+  // The wrist, going back behind the screen.
+  const wrist = Math.abs(x) < 0.23 && y < -0.6 ? 0.38 * bump(Math.abs(x) / (0.225 + (y + 0.95) * 0.06), 2.6) * smooth(-1.16, -0.82, y) : 0;
+  palm = meet(palm, wrist, 0.05);
+  // The lines of the palm, where it folds.
+  const crease = (cx: number, cy: number, r: number, from: number, to: number) => {
+    const a = Math.atan2(y - cy, x - cx);
+    return a > from && a < to ? Math.exp(-(((Math.hypot(x - cx, y - cy) - r) / 0.022) ** 2)) * smooth(from, from + 0.3, a) * smooth(to, to - 0.3, a) : 0;
+  };
+  palm *= 1 - 0.3 * crease(-0.36, -0.42, 0.33, -1.0, 1.15) - 0.22 * crease(0.1, 0.32, 0.44, -2.5, -0.75);
+
+  let out = palm;
+  const bone = (ax: number, ay: number, bx: number, by: number, r0: number, r1: number, h0: number, h1: number) => {
+    const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy));
+    return (h0 + (h1 - h0) * t) * bump(Math.hypot(x - ax - dx * t, y - ay - dy * t) / (r0 + (r1 - r0) * t), 2.3);
+  };
+  for (const { from, lean, bones, thick, press } of FINGERS) {
+    let [px, py] = from, whole = 0;
+    const ux = Math.sin(lean), uy = Math.cos(lean);
+    bones.forEach((long, k) => {
+      // Each bone is a pad of its own, fullest in its middle; between two the skin folds in.
+      const r = thick * (1 - k * 0.075), a = k ? 0.05 : -0.04, b = long - (k === 2 ? r * 0.55 : 0.045);
+      const pad = bone(px + ux * a, py + uy * a, px + ux * b, py + uy * b, r * (k === 2 ? 1.02 : 0.98), r * (k === 2 ? 0.93 : 0.96), press * (0.84 + k * 0.05), press * (k === 2 ? 1.02 : 0.86 + k * 0.04));
+      whole = k ? meet(whole, pad, 0.028) : pad;
+      px += ux * long;
+      py += uy * long;
+    });
+    out = meet(out, whole, 0.02);
+  }
+  // The thumb sets off from the ball of the hand and turns up.
+  let thumb = bone(-0.27, -0.42, -0.455, -0.17, 0.135, 0.108, 0.42, 0.42);
+  thumb = meet(thumb, bone(-0.47, -0.145, -0.585, 0.075, 0.105, 0.09, 0.43, 0.47), 0.03);
+  return Math.min(meet(out, thumb, 0.04), 0.6);
 }
 
 class Pins implements Thing {
@@ -97,7 +144,7 @@ class Pins implements Thing {
     this.#each = new Float32Array(pins);
     this.#n = k;
     this.#to = new Float32Array(k).fill(0.05);
-    this.#print(0.02, -0.02, 0.02, 1);
+    this.#print(...HAND, 0.05, 1);
     for (let i = 0; i < k; i++) this.#each[i * 4 + 2] = this.#to[i];
 
     const pin = (round: number, rings: number) => {
@@ -133,13 +180,14 @@ class Pins implements Thing {
   }
 
   get #stand(): { x: number; y: number; k: number } {
-    const wide = WIDE + 0.44, high = HIGH + 0.54, k = Math.min((this.#room.w - 0.36) / wide, (this.#room.h - 0.34) / high);
-    return { x: -0.02, y: (HIGH / 2 + 0.05 + 0.17 + 0.091) * k, k };
+    const wide = WIDE + 0.44, high = HIGH + 0.54, k = Math.min((this.#room.w - 0.5) / wide, (this.#room.h - 0.34) / high);
+    // A little to the right: on the sheet it is seen from the left, which carries it that way.
+    return { x: 0.12, y: (HIGH / 2 + 0.05 + 0.17 + 0.091) * k, k };
   }
 
   /** A hand at (x, y), pushed through by `far`. The pins it does not reach go back, by as much as `far` says. */
   #print(x: number, y: number, turn: number, far: number): void {
-    const c = Math.cos(turn), s = Math.sin(turn), size = 1.02;
+    const c = Math.cos(turn), s = Math.sin(turn), size = 1.1;
     for (let k = 0; k < this.#n; k++) {
       const dx = (this.#each[k * 4] - x) / size, dy = (this.#each[k * 4 + 1] - y) / size;
       this.#to[k] = 0.03 + hand(dx * c + dy * s, -dx * s + dy * c) * far;
@@ -209,7 +257,7 @@ class Pins implements Thing {
     this.#last = null;
     if (!tapped) return;
     const [x, y] = this.#at(aim);
-    this.#come(clamp(x, -0.34, 0.3), clamp(y + 0.1, -0.2, 0.14));
+    this.#come(clamp(x + 0.05, -0.32, 0.42), clamp(y + 0.16, -0.1, 0.24));
   }
 
   #come(x: number, y: number): void {
@@ -222,7 +270,7 @@ class Pins implements Thing {
   }
 
   act(): void {
-    this.#come(0.02, -0.02);
+    this.#come(...HAND);
   }
 
   draw(pass: Pass): void {
@@ -248,7 +296,7 @@ export const pins: Spec = {
   name: "Pins",
   verb: "Press them in",
   says: "A screen of brass pins in a walnut frame, holding the shape of a hand. Drag to push pins in; tap to press a hand through from behind.",
-  room: [3.3, 3.35, 1.4],
+  room: [3.3, 3.35, 1.12],
   lining: { paper: "#A9B8C9", ink: "#8C9EB4", print: "cross", across: 0.6 },
   matters: [FRAME, PINS],
   make: (studio, kits, _, calm) => new Pins(studio.gl, kits, calm),

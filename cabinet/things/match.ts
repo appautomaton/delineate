@@ -87,7 +87,7 @@ vec4 raw() {
     float dark = smoothstep(.26, .02, length(vec2(x * 2.3, h - .15))); 
     vec3 c = mix(vec3(1., .42, .07), vec3(1., .74, .30), smoothstep(.0, .6, core)); c = mix(c, vec3(1., .95, .78), smoothstep(.35, .95, core));
     float a = edge * mix(.92, .42, dark); vec3 blue = vec3(.10, .22, .75) * smoothstep(.16, .0, h) * smoothstep(1.1, .7, d) * smoothstep(-.02, .05, h) * .5;
-    float halo = exp(-length(vec2(vCard.x * 1.5, (h - .42) * .82)) * 3.4) * .34;
+    float halo = exp(-length(vec2(vCard.x * 1.5, (h - .42) * .82)) * 3.8) * .20;
     sum = vec4(c * a * (1. - dark * .5) + blue, a * .80) * uAir.y + vec4(vec3(1., .50, .16) * halo * uAir.y, 0.);
   }
   if (uAir.z > .001) {

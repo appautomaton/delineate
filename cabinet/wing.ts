@@ -1,11 +1,24 @@
-// A beetle's hind wing, by its veins: how strong each is in red, and how thick the film between them in green.
-// It is drawn from hinge to tip, left to right, over the ground the wing's own surface covers.
+// A beetle's hind wing: its outline, and its veins, drawn by how strong each is in red, and how thick the film between
+// them in green. It is drawn from hinge to tip, left to right, over the ground the wing's own surface covers.
 
-const WIDE = 1024, HIGH = 512;
+import { clamp } from "./shape.ts";
+
+const WIDE = 1536, HIGH = 922;
 /** What of the wing's plane the drawing covers: from the hinge out, and from its hind edge to its front. */
 export const SPAN = 1.6, LOW = -0.68, TALL = 0.96;
+/** How far the wing reaches, and its front and hind edges `x` of the way out. */
+export const REACH = 1.5;
+export const front = (x: number) => 0.07 + 0.13 * Math.sin(Math.min(1, (x / REACH) * 1.35) * Math.PI * 0.6) - 0.24 * (x / REACH) ** 3.2;
+export const hind = (x: number) => -0.56 * Math.pow(Math.sin(Math.PI * Math.pow(clamp((x / REACH) * 0.97 + 0.03), 0.62)), 0.8) - 0.09 * (x / REACH);
 
 type P = [number, number];
+type Curve = P[];
+
+const along = (points: Curve, t: number): P => {
+  let p = points;
+  while (p.length > 1) p = p.slice(1).map((q, k): P => [p[k][0] + (q[0] - p[k][0]) * t, p[k][1] + (q[1] - p[k][1]) * t]);
+  return p[0];
+};
 
 export function wing(): OffscreenCanvas {
   const canvas = new OffscreenCanvas(WIDE, HIGH), pen = canvas.getContext("2d")!;
@@ -20,37 +33,51 @@ export function wing(): OffscreenCanvas {
   pen.fillStyle = film;
   pen.fillRect(0, LOW, SPAN, TALL);
   // A vein thins as it goes.
-  const vein = (points: P[], from: number, to: number) => {
-    const n = 26, at = (t: number): P => {
-      let p = points;
-      while (p.length > 1) p = p.slice(1).map((q, k): P => [p[k][0] + (q[0] - p[k][0]) * t, p[k][1] + (q[1] - p[k][1]) * t]);
-      return p[0];
-    };
+  const vein = (points: Curve, from: number, to: number) => {
+    const n = points.length > 2 ? 40 : 1;
     for (let k = 0; k < n; k++) {
-      pen.strokeStyle = `rgb(${Math.round(255 - 70 * (k / n))},120,0)`;
+      pen.strokeStyle = `rgb(${Math.round(255 - 60 * (k / n))},120,0)`;
       pen.lineWidth = from + (to - from) * (k / n);
       pen.beginPath();
-      pen.moveTo(...at(k / n));
-      pen.lineTo(...at((k + 1) / n));
+      pen.moveTo(...along(points, k / n));
+      pen.lineTo(...along(points, (k + 1) / n));
       pen.stroke();
     }
   };
-  // The stiff front edge, two veins laid side by side, and the hook where the wing folds.
-  vein([[0, 0.05], [0.3, 0.2], [0.72, 0.2], [0.98, 0.135]], 0.034, 0.018);
-  vein([[0, 0.02], [0.32, 0.13], [0.7, 0.15], [0.98, 0.135]], 0.022, 0.014);
-  vein([[0.98, 0.135], [1.02, 0.11], [0.98, 0.07], [0.9, 0.075]], 0.014, 0.01);
-  vein([[0.9, 0.075], [0.8, 0.1], [0.74, 0.12], [0.68, 0.142]], 0.011, 0.009);
-  vein([[0.98, 0.135], [1.2, 0.12], [1.38, 0.05], [1.5, -0.06]], 0.013, 0.004);
-  // The long ones, fanning back to the hind edge.
-  vein([[0, 0], [0.34, 0.04], [0.64, 0.02], [0.92, -0.06], [1.24, -0.24]], 0.021, 0.005);
-  vein([[0.62, 0.012], [0.8, -0.05], [0.94, -0.16], [1.06, -0.36]], 0.011, 0.004);
-  vein([[0, -0.02], [0.3, -0.03], [0.6, -0.12], [0.84, -0.46]], 0.017, 0.004);
-  vein([[0.34, -0.062], [0.5, -0.14], [0.6, -0.28], [0.66, -0.52]], 0.011, 0.004);
-  vein([[0, -0.035], [0.18, -0.08], [0.36, -0.24], [0.45, -0.54]], 0.014, 0.004);
-  vein([[0, -0.045], [0.1, -0.12], [0.2, -0.28], [0.24, -0.46]], 0.011, 0.004);
-  // And the short ones between them.
-  for (const [a, b] of [[[0.5, 0.032], [0.52, -0.075]], [[0.74, -0.005], [0.72, 0.13]], [[0.3, -0.05], [0.26, -0.135]], [[0.62, -0.19], [0.71, -0.24]], [[0.9, -0.1], [0.98, -0.085]], [[0.42, -0.36], [0.56, -0.3]], [[0.2, -0.27], [0.33, -0.24]], [[1.04, 0.128], [1.03, -0.13]]] as Array<[P, P]>) {
-    vein([a, [(a[0] + b[0]) / 2 + 0.02, (a[1] + b[1]) / 2], b], 0.008, 0.007);
+  // One that runs out to the hind edge, and meets it.
+  const out = (points: Curve, x: number): Curve => [...points, [x, hind(x) + 0.008]];
+  // The stiff front edge is two veins side by side, which part around a long cell before the fold and close it again.
+  const fore = (x: number): P => [x, front(x) - 0.017 + 0.012 * (x / REACH)];
+  const second: Curve = [[0, 0.02], [0.34, 0.1], [0.62, 0.06], [0.88, 0.06], fore(1)];
+  // The long ones fan back from the hinge.
+  const middle: Curve = out([[0, 0], [0.34, 0.035], [0.66, 0.02], [0.98, -0.06]], 1.3);
+  const branch: Curve = out([along(middle, 0.5), [0.8, -0.05], [0.95, -0.16]], 1.08);
+  const third: Curve = out([[0, -0.02], [0.3, -0.03], [0.62, -0.12]], 0.86);
+  const fork: Curve = out([along(third, 0.42), [0.5, -0.14], [0.6, -0.28]], 0.65);
+  const fourth: Curve = out([[0, -0.035], [0.18, -0.08], [0.36, -0.24]], 0.45);
+  const last: Curve = out([[0, -0.045], [0.1, -0.12], [0.2, -0.28]], 0.23);
+  for (let k = 0; k < 90; k++) vein([fore((k / 90) * REACH), fore(((k + 1) / 90) * REACH)], 0.032 - 0.027 * (k / 90), 0.032 - 0.027 * ((k + 1) / 90));
+  vein(second, 0.02, 0.013);
+  vein(middle, 0.02, 0.006);
+  vein(branch, 0.011, 0.005);
+  vein(third, 0.017, 0.006);
+  vein(fork, 0.011, 0.005);
+  vein(fourth, 0.014, 0.005);
+  vein(last, 0.011, 0.005);
+  // Short ones cross from each to the next and close the cells between them: from where on one to where on the other.
+  const across: Array<[Curve, number, Curve, number]> = [
+    [second, 0.52, middle, 0.44], [second, 0.86, middle, 0.63], [[fore(1.16), fore(1.17)], 0, middle, 0.84], [middle, 0.3, third, 0.34], [middle, 0.72, branch, 0.5],
+    [branch, 0.36, third, 0.7], [third, 0.8, fork, 0.62], [third, 0.27, fourth, 0.36], [fork, 0.5, fourth, 0.8], [fourth, 0.5, last, 0.6],
+  ];
+  for (const [a, s, b, t] of across) {
+    const p = along(a, s), q = along(b, t), bow = 0.1;
+    vein([p, [(p[0] + q[0]) / 2 - (q[1] - p[1]) * bow, (p[1] + q[1]) / 2 + (q[0] - p[0]) * bow], q], 0.0085, 0.007);
   }
+  // A thread along the hind edge holds the film.
+  pen.strokeStyle = "rgb(190,110,0)";
+  pen.lineWidth = 0.007;
+  pen.beginPath();
+  for (let k = 0; k <= 120; k++) pen.lineTo((k / 120) * REACH, hind((k / 120) * REACH) + 0.006);
+  pen.stroke();
   return canvas;
 }
