@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lintel: daylight, before you build</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=block">
+<style>
+  :root { --ink: #35100a; --cream: #fff2df; }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1600px; height: 900px; overflow: hidden; background: #f19a5b; color: var(--ink); font: 400 15px/1.35 Jost; }
+  canvas, svg { position: absolute; inset: 0; width: 1600px; height: 900px; }
+  .who { position: absolute; left: 40px; top: 32px; width: 330px; }
+  .who b { display: flex; align-items: center; gap: 10px; font: 600 19px/1 Jost; letter-spacing: -.01em; }
+  .who h1 { font: 500 42px/1.02 Jost; letter-spacing: -.035em; margin: 58px 0 10px; }
+  .rooms { position: absolute; left: 40px; top: 330px; width: 268px; list-style: none; padding: 0; }
+  .rooms li { display: grid; grid-template-columns: 1fr auto; padding: 8px 0 9px; border-top: 1px solid #35100a40; position: relative; }
+  .rooms li:last-child { border-bottom: 1px solid #35100a40; }
+  .rooms em { position: absolute; left: 0; bottom: -2px; height: 3px; background: var(--cream); border-radius: 2px; z-index: 1; }
+  .rooms li.few { color: #1a2fb8; } .rooms li.few em { background: #1a2fb8; }
+  nav { position: absolute; right: 40px; top: 30px; display: flex; gap: 26px; font-size: 15px; }
+  nav b { font-weight: 500; border-bottom: 2px solid; padding-bottom: 3px; }
+</style>
+<canvas id="house" width="2560" height="1440"></canvas>
+<svg id="s" viewBox="0 0 1600 900"></svg>
+<header class="who"><b><svg style="position:static;width:24px;height:20px" viewBox="0 0 24 20"><path d="M0 0h24v6H0zM0 8h5v12H0zM19 8h5v12h-5z" fill="#35100a"/></svg>Lintel</b><h1>House for two cellists</h1><p>12 November, 11:18. The sun is <span id="up"></span> high.</p></header>
+<ul class="rooms" id="rooms"></ul>
+<nav><span>Plan</span><span>Section</span><b>Light</b><span>Share</span></nav>
+<script type="module">
+import { add, curve, straight } from "./kit.js";
+import { project, shaded, sun, trace } from "./trace.js";
+const DAY = 316, HOUR = 11.3, INK = "#35100a", CREAM = "#fff2df", s = document.getElementById("s"), now = sun(DAY, HOUR);
+document.getElementById("up").textContent = `${Math.round(Math.asin(now[1]) * 57.3)}°`;
+
+// The sun's way over the house today, on a dome 14 metres wide.
+const dome = (d) => project([d[0] * 14, d[1] * 14, d[2] * 14]);
+for (const [day, name] of [[DAY, ""]]) {
+  const way = [];
+  for (let h = 3; h <= 21; h += 0.1) { const d = sun(day, h); if (d[1] > 0) way.push(dome(d)); }
+  add(s, "path", { d: curve(way), fill: "none", stroke: CREAM, "stroke-width": day === DAY ? 2 : 1, "stroke-opacity": day === DAY ? 1 : 0.75 });
+  for (let h = 5; h <= 20; h++) { const d = sun(day, h); if (d[1] > 0) add(s, "circle", { cx: dome(d)[0], cy: dome(d)[1], r: day === DAY ? 3 : 1.8, fill: CREAM }); }
+  const end = way.at(-1);
+  add(s, "text", { x: end[0] - 9, y: end[1] + 16, "font-size": 13, fill: INK, "text-anchor": "end" }, name);
+}
+const here = dome(now);
+add(s, "circle", { cx: here[0], cy: here[1], r: 30, fill: CREAM, "fill-opacity": 0.35 });
+add(s, "circle", { cx: here[0], cy: here[1], r: 19, fill: CREAM });
+
+// How much of a room's floor has the sun on it, at any hour of any day: asked of the same walls the picture is made of.
+const ROOMS = [["Long room", -8.5, 0.2, -6, -1.7], ["Kitchen", -8.5, -4, -1, 6], ["Court", -3.2, 3.8, -1, 6], ["Studio", 0.9, 5.2, -6, -1.7], ["Bedroom", 4.5, 8.5, -1, 6]];
+const share = ([, a, b, c, e], d, n = 5) => { if (d[1] < 0.02) return 0; let lit = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) lit += !shaded([a + ((i + 0.5) / n) * (b - a), 0.2, c + ((j + 0.5) / n) * (e - c)], d); return lit / n / n; };
+const list = document.getElementById("rooms");
+for (const r of ROOMS) {
+  let hours = 0; for (let h = 5; h < 20; h += 0.1) hours += share(r, sun(DAY, h)) > 0.08 ? 0.1 : 0;
+  const li = document.createElement("li"), few = hours < 5;
+  li.className = few ? "few" : "";
+  li.innerHTML = `<span>${r[0]}</span><span>${Math.floor(hours + 0.01)} h ${String(Math.floor(((hours + 0.01) % 1) * 60)).padStart(2, "0")}</span><em style="width:${(hours / 15) * 100}%"></em>`;
+  list.append(li);
+}
+// The year of the long room: a column for every two days, a row for every quarter of an hour, the morning at the foot.
+const X = (d) => 40 + (d / 365) * 1520, Y = (h) => 868 - ((h - 4) / 17) * 112, long = ROOMS[0];
+const colour = (v) => { const k = [[0, [201, 74, 43]], [0.12, [226, 104, 52]], [0.35, [250, 176, 96]], [0.75, [255, 242, 223]]]; let i = 0; while (i < 2 && v > k[i + 1][0]) i++; const t = Math.min(1, (v - k[i][0]) / (k[i + 1][0] - k[i][0])); return `rgb(${k[i][1].map((c, n) => Math.round(c + (k[i + 1][1][n] - c) * t))})`; };
+const carpet = document.createElement("canvas"), pen = Object.assign(carpet, { width: 183, height: 68 }).getContext("2d");
+for (let d = 0; d < 183; d++) for (let k = 0; k < 68; k++) {
+  const to = sun(d * 2 + 1, 4 + k / 4 + 0.125);
+  pen.fillStyle = to[1] < 0 ? "#4d1c3f" : colour(share(long, to, 7));
+  pen.fillRect(d, 67 - k, 1, 1);
+}
+add(s, "image", { x: 40, y: 756, width: 1520, height: 112, href: carpet.toDataURL(), preserveAspectRatio: "none", "image-rendering": "auto" });
+["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].forEach((m, k) => add(s, "text", { x: X((k * 365) / 12) + 1, y: 886, "font-size": 12.5, fill: INK }, m));
+add(s, "text", { x: 40, y: 745, "font-size": 15, "font-weight": 500, fill: INK }, "Sun on the floor of the long room, all year");
+add(s, "path", { d: `M${X(DAY)} 752V868`, stroke: "#1a2fb8", "stroke-width": 2 });
+add(s, "circle", { cx: X(DAY), cy: Y(HOUR), r: 6.5, fill: CREAM, stroke: "#1a2fb8", "stroke-width": 3 });
+
+// What the rooms are called, on the page as on a drawing.
+for (const [name, x, z, dx = 0] of [["Long room", -2.6, -3.7], ["Kitchen", -6.3, -0.5], ["Court", -1.7, 0.2], ["Studio", 2.5, -3.3], ["Bedroom", 5.5, -0.2], ["Terrace", 0.2, 8.6]]) { const p = project([x, 0.2, z]); add(s, "text", { x: p[0] + dx, y: p[1], "font-size": 13.5, "font-weight": 500, fill: INK, "text-anchor": "middle" }, name); }
+window.ready = trace(house, 170, now, "#ec8340");
+</script>

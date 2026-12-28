@@ -2,6 +2,7 @@
 // when it is closed nothing of it is left running.
 
 import { bar, wakes } from "./bar.ts";
+import { paper } from "./film/film.ts";
 import { type Look, Show } from "./film/show.ts";
 
 /** Puts the film into `stage` and plays it, with its score where there is a `context` made in the reader's click. */
@@ -26,6 +27,7 @@ export async function embed(stage: HTMLElement, { context, closed }: { context: 
   let hand: ReturnType<typeof bar> | null = null;
   const tell = (look: Look) => {
     film.classList.toggle("is-playing", look.playing);
+    film.classList.toggle("is-paper", paper(look.frame));
     hand?.show(look);
   };
   let show: Show;

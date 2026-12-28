@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Proof: a bakery's night</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Onest:wght@400;500;600;700&display=block">
+<style>
+  :root { --yellow: #ffc61a; --ink: #2b0f02; --red: #e8341c; --cream: #fff2cc; }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1600px; height: 900px; overflow: hidden; background: var(--yellow); color: var(--ink); font: 500 14px/1.3 Onest; }
+  canvas, svg { position: absolute; inset: 0; width: 1600px; height: 900px; }
+  h1 { position: absolute; left: 40px; top: 26px; font: 400 88px/.86 Caprasimo; letter-spacing: -.045em; }
+  .top { position: absolute; right: 40px; top: 32px; text-align: right; font-size: 15px; } .top b { font: 400 24px/1 Caprasimo; letter-spacing: -.02em; display: block; margin-bottom: 6px; }
+</style>
+<canvas id="bread" width="2560" height="1440"></canvas>
+<svg id="s" viewBox="0 0 1600 900"></svg>
+<h1>412 loaves<br>by six</h1>
+<p class="top"><b>Proof</b>Ovenbird Bakery, Friday night</p>
+<script type="module">
+import { add, curve, seed, shade } from "./kit.js";
+const s = document.getElementById("s"), INK = "#2b0f02", RED = "#e8341c", CREAM = "#fff2cc", rnd = seed(12);
+// The loaves, as heights with light on them: how far in from the edge gives the rise, the cuts open pale, flour lies on top.
+shade(bread, `float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); }
+float f(vec2 p) { float s = 0., a = .5; for (int k = 0; k < 6; k++) { s += a * n(p); p = mat2(1.6, -1.2, 1.2, 1.6) * p; a *= .5; } return s; }
+vec3 hex(int c) { vec3 v = vec3(c >> 16 & 255, c >> 8 & 255, c & 255) / 255.; return v * v; }
+vec2 turn(vec2 p, float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)) * p; }
+float seg(vec2 p, vec2 a, vec2 b) { vec2 v = p - a, l = b - a; return length(v - l * clamp(dot(v, l) / dot(l, l), 0., 1.)); }
+// Each: x is height, y how open the cut is, z how floury, w the distance to the edge.
+vec4 round_(vec2 p) { float r = length(p) + 5. * (f(p / 40.) - .5), d = r / 128.; float cut = 1e3; for (int k = -1; k <= 1; k += 2) { float o = float(k) * 37.; vec2 q = turn(p, .5); cut = min(cut, abs(q.x - o * (1. + .0000165 * q.y * q.y * 1.6)) - 7. * sqrt(max(0., 1. - pow(q.y / 98., 2.))) + 40. * step(98., abs(q.y))); cut = min(cut, abs(q.y - o * (1. + .0000165 * q.x * q.x * 1.6)) - 7. * sqrt(max(0., 1. - pow(q.x / 98., 2.))) + 40. * step(98., abs(q.x))); } return vec4(pow(max(0., 1. - d * d), .5) * 82., smoothstep(2.5, -3.5, cut), smoothstep(.34, .62, f(p / 24.) + .22 * (1. - d)), r - 128.); }
+vec4 long_(vec2 p) { float d = seg(p, vec2(-128., 0), vec2(128., 0)) + 4. * (f(p / 30.) - .5), w = 60. - 14. * pow(abs(p.x) / 190., 3.); float cut = abs(p.y + 16. * sin(p.x / 120. + 1.2) + 4.) - 9. * smoothstep(172., 60., abs(p.x)) ; return vec4(pow(max(0., 1. - pow(d / w, 2.)), .5) * 62., smoothstep(4., -4., cut) * smoothstep(156., 132., abs(p.x)), smoothstep(.42, .66, f(p / 18. + 9.)), d - w); }
+vec4 stick(vec2 p) { float d = seg(p, vec2(-206., 0), vec2(206., 0)) + 3. * (f(p / 22.) - .5), w = 30.; float k = (p.x + 180.) / 60., m = floor(k + .5), c = (m * 60. - 180.); vec2 q = turn(p - vec2(c, 0), -.36); float cut = max(abs(q.y) - 6.5 * sqrt(max(0., 1. - pow(q.x / 40., 2.))), abs(q.x) - 40.); if (m < 0. || m > 6.) cut = 9.; return vec4(pow(max(0., 1. - pow(d / w, 2.)), .5) * 32., smoothstep(2., -3., cut), smoothstep(.56, .72, f(p / 14. + 4.)), d - w); }
+vec4 tin(vec2 p) { vec2 q = abs(p) - vec2(120., 60.) + 26.; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - 26. + 3. * (f(p / 30.) - .5), across = clamp(abs(p.y) / 60., 0., 1.), ends = clamp((120. - abs(p.x)) / 34., 0., 1.), lob = abs(cos((p.x + 120.) / 240. * 9.42478 - 1.5708)); return vec4(sqrt(max(0., 1. - across * across * across)) * sqrt(max(0., 1. - pow(1. - ends, 2.6))) * (34. + 32. * sqrt(lob)), 0., smoothstep(.72, .84, f(p / 16.)), d); }
+vec4 bun(vec2 p) { float r = length(p) + 2. * (f(p / 20.) - .5), d = r / 52.; return vec4(pow(max(0., 1. - d * d), .5) * 40., 0., -1., r - 52.); }
+vec4 loaf(vec2 p, out int which) { vec4 b = vec4(0, 0, 0, 1e3), v; which = -1;
+  v = round_(p - vec2(174., 790.)); if (v.w < b.w) { b = v; which = 0; } v = long_(turn(p - vec2(508., 770.), .1)); if (v.w < b.w) { b = v; which = 1; }
+  for (int k = 0; k < 3; k++) { v = stick(turn(p - vec2(972. - float(k) * 14., 704. + float(k) * 76.), .03 - .04 * float(k))); if (v.w < b.w) { b = v; which = 2; } }
+  v = tin(turn(p - vec2(1372., 782.), -.05)); if (v.w < b.w) { b = v; which = 3; }
+  for (int k = 0; k < 3; k++) { v = bun((p - vec2(1558. + float(k % 2) * 14., 690. + float(k) * 98.)) * 1.12); if (v.w < b.w) { b = v; which = 4; } }
+  return b; }
+void main() { vec2 p = at / size * vec2(1600., 900.); int who, w2; vec4 b = loaf(p, who); vec3 ground = hex(0xffc61a); vec4 sh = loaf(p + vec2(-15., -22.), w2), sh2 = loaf(p + vec2(-6., -9.), w2);
+  vec3 c = ground * mix(vec3(1.), vec3(.62, .3, .12), .75 * smoothstep(22., -30., sh.w)) * mix(vec3(1.), vec3(.5, .22, .08), .6 * smoothstep(10., -8., sh2.w));
+  if (b.w < 1.) { vec2 e = vec2(1.2, 0.); int k; vec4 X = loaf(p + e.xy, k), X_ = loaf(p - e.xy, k), Y = loaf(p + e.yx, k), Y_ = loaf(p - e.yx, k); float rough = b.y > .3 ? 7. : 2.6; float q = f((p + e.xy) / 5.) - f((p - e.xy) / 5.), r = f((p + e.yx) / 5.) - f((p - e.yx) / 5.);
+    vec3 nrm = normalize(vec3(-(X.x - X_.x - 11. * (X.y - X_.y) + rough * q) / 2.4, -(Y.x - Y_.x - 11. * (Y.y - Y_.y) + rough * r) / 2.4, 1.)); vec3 l = normalize(vec3(-.5, -.66, .62)); float dif = max(dot(nrm, l), 0.), sky = .5 + .5 * nrm.z;
+    float bake = clamp(b.x / 80. + .5 * f(p / 34.) + .2 * (f(p / 7.) - .5), 0., 1.); vec3 crust = who == 4 ? mix(hex(0x9a4a12), hex(0xe99a35), smoothstep(.15, .75, bake)) : who == 3 ? mix(hex(0x8a3f10), hex(0xd98733), smoothstep(.3, .95, bake)) : mix(hex(0x6e2c0a), hex(0xc8722a), smoothstep(.2, .9, bake));
+    crust = mix(crust, hex(0xf7d79c), b.y * (.75 + .25 * f(p / 6.))); if (b.z > 0. && who != 3) crust = mix(crust, hex(0xfff3dc), clamp(b.z, 0., 1.) * (1. - b.y) * .62 * smoothstep(.35, .9, nrm.z));
+    vec3 lit = crust * (dif * vec3(1.55, 1.4, 1.15) + sky * vec3(.42, .33, .27)); vec3 half_ = normalize(l + vec3(0, 0, 1)); lit += (who > 2 ? .34 : .06) * pow(max(dot(nrm, half_), 0.), who > 2 ? 26. : 12.) * vec3(1., .86, .6);
+    c = mix(c, lit, smoothstep(.8, -.8, b.w)); }
+  colour = vec4(sqrt(clamp(c, 0., 1.)), 1.); }`.replaceAll("half_", "between"));
+// The night: each dough rises as it stands, is knocked back when it is shaped, rises again, and goes in.
+const X = (h) => 300 + ((h - 19) / 11.2) * 1262, clock = (h) => `${String(Math.floor(h) % 24).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
+const ROWS = [["Country round", 96, 19.4, 23.6, 28.1, 28.95], ["Rye batard", 64, 20.6, 24.2, 27.2, 28.0], ["Baguettes", 140, 21.7, 25.0, 26.8, 27.25], ["Tin loaves", 72, 22.6, 25.3, 26.7, 27.4], ["Milk buns", 40, 23.7, 26.0, 28.3, 28.75]], NOW = 25.6, TOP = 232, ROW = 80;
+for (let h = 20; h <= 30; h++) { add(s, "path", { d: `M${X(h)} ${TOP - 30}V${TOP + ROW * 5 - 22}`, stroke: INK, "stroke-opacity": 0.28, "stroke-width": 1 }); add(s, "text", { x: X(h) + 6, y: TOP - 18, "font-size": 13.5, "font-weight": 600, fill: INK }, `${String(h % 24).padStart(2, "0")}:00`); }
+ROWS.forEach(([name, n, mix, shape, bake, out], k) => {
+  const y = TOP + (k + 1) * ROW - 24, rise = (h) => (h < shape ? 9 + 50 * (1 - Math.exp(-(((h - mix) / (shape - mix)) ** 2) * 2.2)) : 22 + 33 * (1 - Math.exp(-(((h - shape) / (bake - shape)) ** 1.6) * 2)));
+  const pts = []; for (let h = mix; h < shape; h += 0.1) pts.push([X(h), y - rise(h)]); for (let h = shape; h <= bake; h += 0.1) pts.push([X(h), y - rise(h)]);
+  add(s, "path", { d: `M${X(mix)} ${y}${curve(pts).replace("M", "L")}L${X(bake)} ${y}Z`, fill: CREAM });
+  for (let j = 0; j < 90; j++) { const h = mix + 0.3 + rnd() * (bake - mix - 0.6), full = rise(h), r = (0.6 + rnd() ** 2 * 4.6) * (full / 60), d = 5 + rnd() * (full - 12); if (d > full - r - 3 || d < r + 2) continue; add(s, "ellipse", { cx: X(h), cy: y - d, rx: r * 1.25, ry: r, fill: "#ffc61a", "fill-opacity": 0.75 }); }
+  const w = X(out) - X(bake); add(s, "path", { d: `M${X(bake) + 3} ${y}v-44q0-14 14-14h${w - 28}q14 0 14 14v44z`, fill: RED });
+  add(s, "path", { d: `M40 ${y}H1562`, stroke: INK, "stroke-width": 1.6 });
+  add(s, "text", { x: 40, y: y - 27, "font-family": "Caprasimo", "font-size": 25, "letter-spacing": "-.02em", fill: INK }, name);
+  add(s, "text", { x: 40, y: y - 9, "font-size": 14, fill: INK }, `${n}, out at ${clock(out)}`);
+});
+add(s, "path", { d: `M${X(NOW)} ${TOP - 40}V${TOP + ROW * 5 - 24}`, stroke: INK, "stroke-width": 3 });
+add(s, "path", { d: `M${X(NOW) - 1.5} ${TOP - 66}h92q6 0 6 6v20q0 6-6 6h-92z`, fill: INK }); add(s, "text", { x: X(NOW) + 12, y: TOP - 44, "font-family": "Caprasimo", "font-size": 20, fill: CREAM }, clock(NOW));
+</script>

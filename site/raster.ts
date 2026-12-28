@@ -71,8 +71,8 @@ export async function paintBouquet(dist: URL): Promise<void> {
   }
 }
 
-/** Cut's still, she, into cut/cut/still/: drawn anew at each width, since its lines are fitted to the picture's size and a
-    picture of them made smaller would shimmer. */
+/** Cut's still, the street of windows, into cut/cut/still/, drawn anew at each width: a wall of small bright windows made
+    smaller afterwards would shimmer. */
 export async function paintCut(dist: URL): Promise<void> {
   const out = new URL("cut/cut/still/", dist);
   mkdirSync(out, { recursive: true });
@@ -81,10 +81,10 @@ export async function paintCut(dist: URL): Promise<void> {
   try {
     for (const width of [720, 1080, 1440, 2160]) {
       const page = await browser.newPage({ viewport: { width, height: Math.round((width * 9) / 16) } });
-      await page.goto(`${served.url}cut/?frame=346&bare`);
-      await page.waitForFunction("window.__cut?.state.drawn === 346");
+      await page.goto(`${served.url}cut/?frame=141&bare`);
+      await page.waitForFunction("window.__cut?.state.drawn === 141");
       const still = (await page.evaluate("window.__cut.still(0.88)")) as string;
-      writeFileSync(new URL(`veil-${width}.webp`, out), Buffer.from(still.split(",")[1], "base64"));
+      writeFileSync(new URL(`street-${width}.webp`, out), Buffer.from(still.split(",")[1], "base64"));
       await page.close();
     }
   } finally {

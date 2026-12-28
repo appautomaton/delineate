@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Side B: listen to the whole side</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&display=block">
+<style>
+  :root { --lilac: #c4a5f7; --ink: #150a26; --acid: #d9ff3a; }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1600px; height: 900px; overflow: hidden; background: var(--lilac); color: var(--ink); font: 500 14px/1.3 Anybody; }
+  canvas, svg { position: absolute; inset: 0; width: 1600px; height: 900px; }
+  .top { position: absolute; left: 36px; top: 28px; font: 800 20px/1 Anybody; font-stretch: 120%; letter-spacing: -.02em; }
+  ol { position: absolute; left: 36px; top: 98px; list-style: none; padding: 0; }
+  li { height: 117px; white-space: nowrap; }
+  li b { display: block; font: 900 58px/1 Anybody; font-stretch: 62%; letter-spacing: -.012em; }
+  li i { display: block; height: 7px; background: #150a2633; margin: 9px 0 7px; } li i u { display: block; height: 7px; background: var(--ink); }
+  li small { font: 650 14px/1 Anybody; }
+  li.on b { width: max-content; background: var(--acid); box-shadow: -10px 0 0 var(--acid), 10px 0 0 var(--acid); }
+  .now { position: absolute; left: 36px; bottom: 30px; font: 600 15px/1.35 Anybody; }
+</style>
+<canvas id="disc" width="2560" height="1440"></canvas>
+<svg id="s" viewBox="0 0 1600 900"></svg>
+<p class="top">Side B</p>
+<ol id="list"></ol>
+<p class="now">Marrow &amp; the Hours, <i style="font-style:normal">Low Season</i>, 1979. Pressed again from the first tape.</p>
+<script type="module">
+import { add, shade } from "./kit.js";
+const TRACKS = [["Harbour Lights Out", 3.4], ["Nobody’s Weather", 4.55], ["Salt", 2.1], ["The Long Way to Yours", 6.2], ["Paper Moon Hotel", 3.95], ["Goodnight, Engine", 2.6]], NOW = 3, INTO = 0.38;
+const total = TRACKS.reduce((n, t) => n + t[1], 0), OUT = 556, IN = 232, CX = 1108, CY = 452;
+let r = OUT; const bands = TRACKS.map(([, m]) => { const from = r; r -= (m / total) * (OUT - IN); return [from, r]; });
+shade(disc, `uniform vec2 band[6]; uniform vec3 centre;
+float h(float n) { return fract(sin(n * 127.1) * 43758.5453); } float n(float x) { float i = floor(x), f = x - i; f = f * f * (3. - 2. * f); return mix(h(i), h(i + 1.), f); }
+vec3 hex(int c) { return vec3(c >> 16 & 255, c >> 8 & 255, c & 255) / 255.; }
+float over(float d) { return clamp(.5 - d / fwidth(d), 0., 1.); }
+void main() { vec2 p = at / size * vec2(1600., 900.), d = p - centre.xy; float r = length(d), a = atan(d.y, d.x); vec3 ground = hex(0xc4a5f7);
+  vec2 lift = p - centre.xy - vec2(-26., 44.); float shade_ = smoothstep(centre.z + 70., centre.z - 60., length(lift)); vec3 c = mix(ground, ground * vec3(.36, .26, .52), shade_ * .8);
+  // Grooves: each a little louder or quieter than the last, shining only where they face the lamp across them.
+  float loud = 0., gap = 1.; for (int k = 0; k < 6; k++) { float in_ = smoothstep(band[k].x - .3, band[k].x - 2.2, r) * smoothstep(band[k].y + .3, band[k].y + 2.2, r); gap = min(gap, 1. - in_); loud += in_ * (.35 + .65 * n(r * .9 + float(k) * 31.) * (.4 + .6 * n(r * .13 + float(k) * 7.))); }
+  float g = r * .46 - a / 6.2831853, ring = n(g * 2.7), fine = .72 + .28 * sin(g * 6.2831853); float wob = (n(r * .37 + 9.) - .5) * loud;
+  vec3 v = hex(0x0b0713);
+  float fan = 0.; vec3 sheen = vec3(0);
+  for (int k = 0; k < 3; k++) { float to = k == 0 ? -.62 : k == 1 ? 2.02 : .72; float t = abs(cos(a - to)); float wide = k == 2 ? 90. : 20.; vec3 tint = k == 0 ? vec3(1., .93, 1.) : k == 1 ? vec3(.62, .5, 1.) : vec3(1., .45, .8);
+    float s = pow(t, wide * (1. - .72 * loud)) * (k == 2 ? .13 : .7); sheen += tint * s * (.32 + .8 * ring * ring + .5 * wob); }
+  // A little of each colour, thrown by the pitch of the groove.
+  float t = a * 2.4 + r * .012; vec3 split = .5 + .5 * cos(t * 3. + vec3(0., 2.1, 4.2)); sheen *= mix(vec3(1.), split * 1.6, .2);
+  v += sheen * fine * (1. - gap * .72); v += gap * .035 * (1. + 9. * pow(abs(cos(a + .62)), 60.));
+  float lip = smoothstep(centre.z - 7., centre.z - 1., r); v = mix(v, vec3(.05, .03, .09) + .9 * pow(abs(cos(a + .62)), 14.) * vec3(1.) , lip * .8);
+  c = mix(c, v, over(r - centre.z));
+  // The track that is playing, as far as it has played.
+  c = mix(c, hex(0xd9ff3a), over(abs(r - (band[3].x + (band[3].y - band[3].x) * ${INTO})) - 1.1) * .95);
+  // The label, and the hole.
+  c = mix(c, hex(0xd9ff3a), over(r - 188.)); c = mix(c, hex(0xb8dc22), over(abs(r - 183.) - .6)); c = mix(c, hex(0xff5a36), over(r - 188.) * over(-(d.y - 26.)) ); c = mix(c, hex(0x150a26), over(abs(r - 60.) - .8) * .5);
+  c = mix(c, ground * .55, over(r - 9.));
+  colour = vec4(c, 1.); }`.replaceAll("in_", "within"), { arrays: { band: [2, bands.flat()] }, values: { centre: [CX, CY, 588] } });
+const s = document.getElementById("s"), ink = "#150a26";
+const defs = add(s, "defs");
+const on = (r, text, from, size, weight, wide) => { const id = `p${r}${from}`; const a = (from * Math.PI) / 180; add(defs, "path", { id, d: `M${CX + Math.cos(a) * r} ${CY + Math.sin(a) * r}A${r} ${r} 0 1 1 ${CX + Math.cos(a - 0.01) * r} ${CY + Math.sin(a - 0.01) * r}` }); const t = add(s, "text", { "font-size": size, "font-weight": weight, fill: ink, "letter-spacing": "0.01em", style: `font-stretch:${wide}%` }); add(t, "textPath", { href: `#${id}` }, text); };
+on(158, "Low Season", 206, 34, 900, 130);
+on(166, "Marrow & the Hours    side B    33⅓", 176, 0.1, 500, 100);
+add(s, "text", { x: CX, y: CY + 78, "font-size": 86, "font-weight": 900, fill: ink, "text-anchor": "middle", style: "font-stretch:150%", "letter-spacing": "-.04em", "dominant-baseline": "middle" }, "B").setAttribute("y", CY + 108);
+add(s, "text", { x: CX - 128, y: CY + 58, "font-size": 12.5, "font-weight": 600, fill: ink }, "33⅓"); add(s, "text", { x: CX + 128, y: CY + 58, "font-size": 12.5, "font-weight": 600, fill: ink, "text-anchor": "end" }, "MH 1979");
+// The arm: from its post at the top right to the groove.
+const groove = bands[NOW][0] + (bands[NOW][1] - bands[NOW][0]) * INTO, ang = 0.42, tip = [CX + Math.cos(ang) * groove, CY + Math.sin(ang) * groove], post = [1530, 112], bend = [1530, 520];
+const arm = `M${post}C1530 330 ${bend[0] + 6} ${bend[1] - 70} ${bend[0] - 40} ${bend[1] + 40}L${tip[0] + 26} ${tip[1] + 12}`;
+add(s, "path", { d: arm, fill: "none", stroke: "#0a0412", "stroke-opacity": 0.35, "stroke-width": 15, "stroke-linecap": "round", transform: "translate(-13 20)" });
+for (const [w, tint, dx, dy] of [[15, "#2a1f3d", 0, 0], [12.5, "#8f82ab", 0, 0], [8.5, "#d9d0ec", -1, -0.6], [3, "#fff", -2.4, -1]]) add(s, "path", { d: arm, fill: "none", stroke: tint, "stroke-width": w, "stroke-linecap": "round", transform: `translate(${dx} ${dy})` });
+const lean = Math.atan2(bend[1] + 40 - tip[1] - 12, bend[0] - 40 - tip[0] - 26) * 57.3, head = (extra) => `translate(${tip[0] + 26 + (extra ? -12 : 0)} ${tip[1] + 12 + (extra ? 17 : 0)}) rotate(${lean})`;
+// The head: a plate cut to a taper, the pickup under it, a lift for the finger, and the needle in the groove.
+const PLATE = "M22-10L10-17Q-24-20-42-15Q-48-13-48-8V8Q-48 13-42 15Q-24 20 10 17L22 10Z";
+add(s, "path", { d: PLATE, fill: "#0a0412", "fill-opacity": 0.4, transform: head(1) }); { const g = add(s, "g", { transform: head() }); add(g, "path", { d: "M-20-16Q-26-34-46-38", fill: "none", stroke: "#d9d0ec", "stroke-width": 4, "stroke-linecap": "round" }); add(g, "path", { d: PLATE, fill: "#1d1130" }); add(g, "path", { d: "M20-9L9-15.5Q-24-18.5-41-13.6", fill: "none", stroke: "#8f7fb5", "stroke-width": 1.4 }); add(g, "rect", { x: -58, y: -11.5, width: 26, height: 23, rx: 4, fill: "#d9ff3a" }); add(g, "rect", { x: -58, y: -11.5, width: 7, height: 23, rx: 3, fill: "#ff5a36" }); for (const y of [-7, 7]) { add(g, "circle", { cx: -14, cy: y, r: 3.6, fill: "#8f82ab" }); add(g, "path", { d: `M-16.6 ${y - 1.4}l5.2 2.8`, stroke: "#1d1130", "stroke-width": 1.3 }); } add(g, "rect", { x: 12, y: -11, width: 11, height: 22, rx: 3, fill: "#b9adcf" }); }
+add(s, "circle", { cx: post[0], cy: post[1], r: 64, fill: "#0a0412", "fill-opacity": 0.3, transform: "translate(-12 22)" });
+{ const shine = add(defs, "linearGradient", { id: "post", x1: 0, y1: 0, x2: 1, y2: 1 }); add(shine, "stop", { offset: 0, "stop-color": "#ffffff" }); add(shine, "stop", { offset: 1, "stop-color": "#a78fd6" }); const well = add(defs, "linearGradient", { id: "well", x1: 0, y1: 0, x2: 1, y2: 1 }); add(well, "stop", { offset: 0, "stop-color": "#8c74bf" }); add(well, "stop", { offset: 1, "stop-color": "#efe6ff" }); }
+for (const [r, t] of [[61, "#8b75ba"], [59.5, "url(#post)"], [39, "url(#well)"], [35, "url(#post)"], [15, ink]]) add(s, "circle", { cx: post[0], cy: post[1], r, fill: t });
+for (let k = 0; k < 60; k++) { const a = (k / 60) * 6.2832, q = k % 5 ? 53 : 50; add(s, "path", { d: `M${post[0] + Math.cos(a) * q} ${post[1] + Math.sin(a) * q}L${post[0] + Math.cos(a) * 56} ${post[1] + Math.sin(a) * 56}`, stroke: ink, "stroke-opacity": 0.6, "stroke-width": 1 }); }
+// Under each title a line as long as its track.
+await document.fonts.load('900 104px "Anybody"');
+const list = document.getElementById("list"), mins = (m) => `${Math.floor(m)}:${String(Math.round((m % 1) * 60)).padStart(2, "0")}`;
+window.ready = document.fonts.ready.then(() => TRACKS.forEach(([name, m], k) => {
+  const li = document.createElement("li"), done = k < NOW ? 1 : k === NOW ? INTO : 0;
+  li.className = k === NOW ? "on" : "";
+  li.innerHTML = `<b>${name}</b><i style="width:${m * 58}px"><u style="width:${done * 100}%"></u></i><small>${k === NOW ? `${mins(m * INTO)} of ` : ""}${mins(m)}</small>`;
+  list.append(li);
+}));
+</script>

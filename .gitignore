@@ -20,6 +20,9 @@ dist/
 *.webm
 *.mkv
 *.onnx
+# Cut's film loads these: baked by cut/film/windows/bake.ts from the pages in its src/
+!cut/film/windows/small.webp
+!cut/film/windows/large/*.avif
 
 # Visual references and extraction scratch for new work, kept local
 .references/

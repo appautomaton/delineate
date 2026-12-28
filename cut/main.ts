@@ -4,10 +4,11 @@
 //   ?bare             the picture alone, for stills
 
 import { bar, wakes } from "./bar.ts";
+import { paper } from "./film/film.ts";
 import { type Look, Show } from "./film/show.ts";
 
-/** The frame the film rests on where it does not begin by itself: she. */
-const REST = 346;
+/** The frame the film rests on where it does not begin by itself: the street of windows. */
+const REST = 141;
 const root = new URL("./", import.meta.url).href;
 const asked = new URLSearchParams(location.search);
 const film = document.querySelector<HTMLElement>("[data-film]")!;
@@ -28,6 +29,7 @@ try {
   let hand: ReturnType<typeof bar> | null = null;
   const tell = (look: Look) => {
     film.classList.toggle("is-playing", look.playing);
+    film.classList.toggle("is-paper", paper(look.frame));
     hand?.show(look);
   };
   const show = new Show(canvas, { root, frame: still ? Number(asked.get("frame")) || 0 : waits ? REST : 0, tell });

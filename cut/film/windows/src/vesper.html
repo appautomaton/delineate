@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vesper: what is up tonight</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Figtree:wght@400;500;600&display=block">
+<style>
+  :root { --blue: #1c28c9; --cream: #ffeecb; }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1600px; height: 900px; overflow: hidden; background: var(--blue); color: var(--cream); font: 500 14px/1.4 Figtree; }
+  svg { position: absolute; inset: 0; width: 1600px; height: 900px; }
+  h1 { position: absolute; left: 44px; top: 96px; font: italic 500 96px/.88 "Bodoni Moda"; letter-spacing: -.045em; }
+  .top { position: absolute; left: 44px; top: 34px; font: 600 24px/1 "Bodoni Moda"; letter-spacing: -.02em; }
+  .say { position: absolute; left: 48px; top: 292px; width: 330px; font-size: 16px; }
+</style>
+<svg id="s" viewBox="0 0 1600 900"></svg>
+<p class="top">Vesper</p>
+<h1>Clear<br>until two</h1>
+<p class="say">Saturday, new moon. The dark starts at 18:12, and Orion stands due south at midnight.</p>
+<script type="module">
+import { add, curve, seed, fbm } from "./kit.js";
+const s = document.getElementById("s"), CREAM = "#ffeecb", GOLD = "#ffb52e", DEEP = "#0b1184", rnd = seed(77);
+// The brightest stars: right ascension in hours, declination in degrees, magnitude. And the figures drawn between them.
+const STAR = { betelgeuse: [5.92, 7.41, 0.5], rigel: [5.24, -8.2, 0.1], bellatrix: [5.42, 6.35, 1.6], mintaka: [5.53, -0.3, 2.2], alnilam: [5.6, -1.2, 1.7], alnitak: [5.68, -1.94, 1.7], saiph: [5.8, -9.67, 2.1], meissa: [5.59, 9.93, 3.4], aldebaran: [4.6, 16.5, 0.9], elnath: [5.44, 28.6, 1.7], ztau: [5.63, 21.1, 3], etau: [4.48, 19.2, 3.5], gtau: [4.33, 15.6, 3.7], alcyone: [3.79, 24.1, 2.9], ltau: [4.01, 12.5, 3.4], castor: [7.58, 31.9, 1.6], pollux: [7.76, 28, 1.1], alhena: [6.63, 16.4, 1.9], mugem: [6.38, 22.5, 2.9], egem: [6.73, 25.1, 3], dgem: [7.34, 22, 3.5], xgem: [6.75, 12.9, 3.4], zgem: [7.07, 20.6, 3.8], capella: [5.28, 46, 0.1], menkalinan: [5.99, 44.9, 1.9], thaur: [5.99, 37.2, 2.6], iaur: [4.95, 33.2, 2.7], eaur: [5.03, 43.8, 3], mirfak: [3.41, 49.9, 1.8], algol: [3.14, 40.96, 2.1], gper: [3.08, 53.5, 2.9], dper: [3.72, 47.8, 3], eper: [3.96, 40, 2.9], zper: [3.9, 31.9, 2.9], caph: [0.15, 59.15, 2.3], schedar: [0.675, 56.5, 2.2], gcas: [0.945, 60.7, 2.2], ruchbah: [1.43, 60.2, 2.7], segin: [1.91, 63.7, 3.4], dubhe: [11.06, 61.75, 1.8], merak: [11.03, 56.4, 2.4], phecda: [11.9, 53.7, 2.4], megrez: [12.26, 57, 3.3], alioth: [12.9, 55.96, 1.8], mizar: [13.4, 54.9, 2.2], alkaid: [13.79, 49.3, 1.9], polaris: [2.53, 89.26, 2], kochab: [14.85, 74.2, 2.1], pherkad: [15.35, 71.8, 3], dumi: [17.54, 86.6, 4.3], eumi: [16.77, 82, 4.2], zumi: [15.73, 77.8, 4.3], regulus: [10.14, 11.97, 1.4], denebola: [11.82, 14.6, 2.1], algieba: [10.33, 19.8, 2], zosma: [11.24, 20.5, 2.6], eleo: [10.12, 16.8, 3.5], zleo: [10.28, 23.4, 3.4], mleo: [9.88, 26, 3.9], epleo: [9.76, 23.8, 3], tleo: [11.24, 15.4, 3.3], sirius: [6.75, -16.7, -1.5], mirzam: [6.38, -17.96, 2], wezen: [7.14, -26.4, 1.8], adhara: [6.98, -28.97, 1.5], aludra: [7.4, -29.3, 2.4], procyon: [7.65, 5.2, 0.4], gomeisa: [7.45, 8.3, 2.9], alpheratz: [0.14, 29.1, 2.1], dand: [0.655, 30.9, 3.3], mirach: [1.16, 35.6, 2.1], almach: [2.06, 42.3, 2.1], markab: [23.08, 15.2, 2.5], scheat: [23.06, 28.1, 2.4], algenib: [0.22, 15.2, 2.8], hamal: [2.12, 23.5, 2], sheratan: [1.91, 20.8, 2.6], menkar: [3.04, 4.1, 2.5], mira: [2.32, -3, 3], diphda: [0.73, -18, 2], arneb: [5.55, -17.8, 2.6], nihal: [5.47, -20.8, 2.8], alderamin: [21.31, 62.6, 2.5], bcep: [21.48, 70.6, 3.2], gcep: [23.66, 77.6, 3.2], icep: [22.83, 66.2, 3.5], zcep: [22.18, 58.2, 3.4], deneb: [20.69, 45.3, 1.3], vega: [18.62, 38.8, 0], arcturus: [14.26, 19.2, 0], alphard: [9.46, -8.7, 2] };
+const LINES = "betelgeuse alnitak alnilam mintaka bellatrix betelgeuse,alnitak saiph rigel mintaka,betelgeuse meissa bellatrix,elnath aldebaran gtau etau elnath,ztau aldebaran,gtau ltau,castor egem mugem,pollux dgem zgem alhena,castor pollux,dgem xgem,capella menkalinan thaur elnath iaur eaur capella,gper mirfak dper eper zper,mirfak algol,caph schedar gcas ruchbah segin,dubhe merak phecda megrez dubhe,megrez alioth mizar alkaid,polaris dumi eumi zumi kochab pherkad zumi,regulus eleo algieba zleo mleo epleo,algieba zosma denebola tleo regulus,sirius mirzam,sirius wezen aludra,wezen adhara,procyon gomeisa,alpheratz dand mirach almach,alpheratz scheat markab algenib alpheratz,hamal sheratan,menkar mira diphda,arneb nihal,alderamin bcep gcep icep zcep alderamin".split(",").map((l) => l.split(" "));
+const LAT = 52, NOW = 5.1; // where we stand, and the hour of the stars overhead: midnight, early in December
+const CX = 1090, CY = 470, R = 560, rad = Math.PI / 180;
+const place = ([ra, dec], lst = NOW) => { const h = (lst - ra) * 15 * rad, d = dec * rad, l = LAT * rad, alt = Math.asin(Math.sin(l) * Math.sin(d) + Math.cos(l) * Math.cos(d) * Math.cos(h)), az = Math.atan2(-Math.cos(d) * Math.sin(h), Math.cos(l) * Math.sin(d) - Math.sin(l) * Math.cos(d) * Math.cos(h)); const r = ((90 - alt / rad) / 90) * R; return { x: CX - Math.sin(az) * r * 1, y: CY - Math.cos(az) * r, alt: alt / rad }; };
+add(s, "circle", { cx: CX, cy: CY, r: R + 34, fill: CREAM });
+add(s, "circle", { cx: CX, cy: CY, r: R + 4, fill: DEEP });
+for (let a = 0; a < 360; a += 1) { const l = a % 10 ? (a % 5 ? 7 : 11) : 17; add(s, "path", { d: `M0 ${-(R + 7)}v${-l}`, stroke: "#1c28c9", "stroke-width": a % 10 ? 0.8 : 1.5, transform: `translate(${CX} ${CY}) rotate(${a})` }); }
+const g = add(s, "g", { "clip-path": "url(#d)" }); add(add(add(s, "defs"), "clipPath", { id: "d" }), "circle", { cx: CX, cy: CY, r: R });
+// The Milky Way, as many small stars as there are more of them along it.
+const gal = (l, b) => { const [L, B] = [(l - 122.93) * rad, b * rad], d = Math.asin(Math.sin(B) * Math.sin(27.13 * rad) + Math.cos(B) * Math.cos(27.13 * rad) * Math.cos(L)); const y = Math.cos(B) * Math.sin(-L), x = Math.sin(B) * Math.cos(27.13 * rad) - Math.cos(B) * Math.sin(27.13 * rad) * Math.cos(L); return [(((Math.atan2(y, x) / rad + 192.86) / 15) + 48) % 24, d / rad]; };
+let dust = ""; const dot = (x, y, r) => { dust += `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`; };
+for (let k = 0; k < 26000; k++) { const l = rnd() * 360, b = (rnd() + rnd() + rnd() - 1.5) * 17; if (fbm(l / 11, b / 6, 4, 5) < 0.42 + rnd() * 0.22) continue; const p = place(gal(l, b)); if (p.alt > 0) dot(p.x, p.y, +(0.45 + rnd() ** 6 * 0.7).toFixed(2)); }
+for (let k = 0; k < 1500; k++) { const p = place([rnd() * 24, Math.asin(rnd() * 2 - 1) / rad]); if (p.alt > 0) dot(p.x, p.y, +(0.5 + rnd() ** 4 * 1.1).toFixed(2)); }
+add(g, "path", { d: dust, fill: CREAM, "fill-opacity": 0.82 });
+for (const alt of [30, 60]) add(g, "circle", { cx: CX, cy: CY, r: ((90 - alt) / 90) * R, fill: "none", stroke: CREAM, "stroke-opacity": 0.35, "stroke-width": 0.8, "stroke-dasharray": "2 5" });
+// The way of the planets.
+const ecl = Array.from({ length: 181 }, (_, k) => { const L = k * 2 * rad, e = 23.44 * rad; return [((Math.atan2(Math.sin(L) * Math.cos(e), Math.cos(L)) / rad / 15) + 24) % 24, Math.asin(Math.sin(e) * Math.sin(L)) / rad]; });
+let run = []; const runs = [run]; for (const c of ecl) { const p = place(c); if (p.alt > -8) run.push([p.x, p.y]); else if (run.length) runs.push((run = [])); }
+for (const r of runs) if (r.length > 2) add(g, "path", { d: curve(r), fill: "none", stroke: GOLD, "stroke-width": 1.4, "stroke-dasharray": "7 6" });
+for (const l of LINES) add(g, "path", { d: "M" + l.map((n) => { const p = place(STAR[n]); return `${p.x.toFixed(1)} ${p.y.toFixed(1)}`; }).join("L"), fill: "none", stroke: CREAM, "stroke-width": 1.15, "stroke-opacity": 0.8 });
+for (const [ra, dec, mag] of Object.values(STAR)) { const p = place([ra, dec]); if (p.alt < 0) continue; const r = 1.7 + (4.4 - mag) * 1.12; add(g, "circle", { cx: p.x, cy: p.y, r: r + 2.6, fill: DEEP }); add(g, "circle", { cx: p.x, cy: p.y, r, fill: CREAM }); }
+const say = (n, text, dx, dy, set = {}) => { const p = Array.isArray(n) ? place(n) : place(STAR[n]); add(s, "text", { x: p.x + dx, y: p.y + dy, "font-family": "Bodoni Moda", "font-size": 19, "font-style": "italic", fill: CREAM, stroke: DEEP, "stroke-width": 5, "paint-order": "stroke", "stroke-linejoin": "round", ...set }, text); };
+say("sirius", "Sirius", 15, 5); say("betelgeuse", "Betelgeuse", -14, -8, { "text-anchor": "end" }); say("rigel", "Rigel", 13, 18); say("capella", "Capella", 12, -10); say("aldebaran", "Aldebaran", 14, 6); say("procyon", "Procyon", -13, 20, { "text-anchor": "end" }); say("castor", "Castor", -12, -8, { "text-anchor": "end" }); say("pollux", "Pollux", -12, 18, { "text-anchor": "end" }); say("regulus", "Regulus", -14, 18, { "text-anchor": "end" }); say("polaris", "Polaris", 12, -8); say("vega", "Vega", 12, -8); say("deneb", "Deneb", 13, 5); say("arcturus", "Arcturus", -10, -12, { "text-anchor": "end" }); say("algol", "Algol", 12, 14); say("alcyone", "Pleiades", 12, 5);
+for (const [n, c, tint] of [["Jupiter", [7.3, 22.4], GOLD], ["Mars", [10.5, 11.2], "#ff5a3c"], ["Saturn", [0.55, 1.2], GOLD]]) { const p = place(c); add(s, "circle", { cx: p.x, cy: p.y, r: 11, fill: DEEP }); add(s, "circle", { cx: p.x, cy: p.y, r: 8, fill: tint }); say(c, n, n === "Saturn" ? -16 : 16, 6, { "text-anchor": n === "Saturn" ? "end" : "start", fill: tint, "font-style": "normal", "font-weight": 600 }); }
+for (const [t, a] of [["North", 0], ["East", 270], ["South", 180], ["West", 90]]) add(s, "text", { x: 0, y: -(R + 12), "text-anchor": "middle", "font-family": "Bodoni Moda", "font-size": 19, "font-weight": 700, fill: "#1c28c9", stroke: CREAM, "stroke-width": 12, "paint-order": "stroke", transform: `translate(${CX} ${CY}) rotate(${a})${a === 180 ? ` rotate(180 0 ${-(R + 18)})` : ""}` }, t);
+// How high each of tonight's five stands, dusk to dawn.
+const X = (h) => 48 + ((h - 17) / 14) * 372, Y = (alt) => 836 - (alt / 90) * 300;
+for (const h of [18, 21, 24, 27, 30]) { add(s, "path", { d: `M${X(h)} ${Y(82)}V836`, stroke: CREAM, "stroke-opacity": 0.3, "stroke-width": 0.8 }); add(s, "text", { x: X(h), y: 858, "text-anchor": "middle", "font-size": 13, fill: CREAM }, `${String(h % 24).padStart(2, "0")}`); }
+add(s, "rect", { x: X(26), y: Y(82), width: X(31) - X(26), height: 836 - Y(82), fill: CREAM, "fill-opacity": 0.12 }); add(s, "text", { x: X(28.5), y: Y(82) + 18, "text-anchor": "middle", "font-size": 13, fill: CREAM }, "cloud");
+for (const [n, c, tint] of [["Orion", [5.6, -1.2], CREAM], ["Jupiter", [7.3, 22.4], GOLD], ["Mars", [10.5, 11.2], "#ff5a3c"], ["Pleiades", [3.79, 24.1], CREAM]]) {
+  const p = []; for (let h = 17; h <= 31; h += 0.5) { const a = place(c, NOW + (h - 24)).alt; if (a > 0) p.push([X(h), Y(a)]); }
+  add(s, "path", { d: curve(p), fill: "none", stroke: tint, "stroke-width": 2.2 }); const top = p.reduce((m, q) => (q[1] < m[1] ? q : m)); add(s, "text", { x: top[0], y: top[1] - 8, "text-anchor": "middle", "font-family": "Bodoni Moda", "font-style": "italic", "font-size": 16, fill: tint }, n);
+}
+add(s, "path", { d: "M44 836H424", stroke: CREAM, "stroke-width": 1.4 });
+</script>

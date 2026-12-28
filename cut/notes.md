@@ -1,110 +1,95 @@
 # Cut
 
-A film of twenty seconds that is drawn while it plays: one cloth in the dark, in line, as an engraver would draw it. The
-lines are the cloth's own threads, and how wide they are makes the light. Each kick of the score strikes the cloth.
+A film of twenty seconds that is drawn while it plays, in WebGL2, and cut to its own score. It says: everyone can make a
+product now, and most of them blur into noise; what is remembered starts with a living form, and a living form moves when
+you do.
 
-`npm run cut` serves it at http://localhost:5390/. `?frame=346` stands on a frame, and `?bare` leaves the picture alone.
+`npm run cut` serves it at http://localhost:5390/. `?frame=141` stands on a frame, and `?bare` leaves the picture alone.
 On delineate's page it plays in `[data-cut-stage]`, where its still waits (`embed.ts`); the page's line is measured from
 that hook, so keep it.
 
 ## Direction
 
-- **One thread is red.** It is the first thing we see, the first weft in the loom, one line in the sheet, the line of her
-  profile, and the last thing left. It is the only colour, so the eye can follow it. The film is that thread's.
-- **One lamp**, high and to one side, falling in a pool. What it does not reach is black.
-- **Two values.** A place is thread or it is dark. There is no grey, and no bloom, grain, blur or vignette: an effect would
-  only soften the line. If a picture is weak, its form or its light is at fault.
-- **Tension hides, rest shows.** Pressed against taut cloth she is a hand. Under still cloth she is a face. Then she is gone.
-- **No words.** The cloth says it later and better.
-- **One movement.** There are three cuts, each on a kick, at 160, 240 and 310. Everything else turns into what follows it,
-  the end into the beginning too.
+- **Light is the leading part.** Each product is a small pane that gives light. One becomes millions, a sea of light. It
+  blurs, its colours cancel into grey, and it goes out. In the dark one true light opens, passes through a form, and comes
+  out as every colour there is. It fills the sky. Then it looks at you.
+- **Colour tells the same story**: many and bright; all of them at once; grey; black; white; then the whole spectrum,
+  alive. Frames 214 to 239 are the only grey in the film, and it means something.
+- **Pictures tell it, and six lines help**: In 2026, which turns into In 2027. Everyone can build a SaaS. BUT. noise.
+  Living, Form. moves when you do. If a picture can say it, take the word out.
+- **Loud, then quiet.** A full picture is followed by one with a single thing in it.
+- **Nothing is laid on top.** No grain, vignette, chromatic fringe or blur added afterwards. Light that spills, depth,
+  refraction and speed are welcome where the scene itself makes them.
+- **It is all one movement.** The windows drain into the eye, the noise is those windows, the six marks are grains of that
+  noise, the horizon is the marks lying down, the sky was the light in the eye, and the end is the beginning.
 
 ## Timing sheet
 
-144 BPM and 24 frames a second, so a beat is 10 frames and a bar 40: twelve bars, 480 frames, 20.000 seconds. Frames are
-counted from 0, bars from 1.
+144 BPM and 24 frames a second, so a beat is 10 frames and a bar 40: twelve bars, 480 frames, 20.000 seconds. Every beat has
+a kick except in bar 9 (320 to 359). Bar 10, at 360, drops lower and opens into a hall. `film/score.ts` holds all of the
+score that the picture needs.
 
-| Bars | Frames | Picture | What happens |
+| Frames | Words | Picture | File |
 |---|---|---|---|
-| 1, 2 | 0 to 79 | The thread | A hair of red in the dark. Each kick plucks it, and it is drawn in every place it passes through at once. We come nearer, and it is a rope of two plies whose fibres can be counted. It never leaves its place on the screen. |
-| 3 | 80 to 119 | The threads | White ones shoot across it from the right: 4 on the first kick, 16 on the second, 64 on the third. We swing over the red one and round. On the way the cloth weaves itself up to it. |
-| 4 | 120 to 159 | The loom | The threads part at each kick, half up and half down, changing places each time, with the red one between them. We move in. |
-| 5, 6 | 160 to 239 | The sheet | *Cut.* A blow on the left runs to the right edge in one beat, and the score's figure touches the cloth between the blows. In bar 6 the lamp sinks and we go down among the waves. |
-| 7 | 240 to 279 | The dark cloth | *Cut.* Stretched and raked by the lamp, it is nearly black. Each blow is a blade of light running behind it. At 260 five points touch it, and are gone. |
-| 8 | 280 to 309 | The hand | At 290 it comes out of the dark and goes on pressing. The blow at 300 goes round it. |
-| 8, 9 | 310 to 344 | The fall | *Cut.* The last kick has taken the hand and thrown the cloth up. It comes down blank, and at about 326 there is a face in it. From 322 it trembles with the beating of the score's two drones, slower and slower. |
-| 9 | 345 to 359 | She | The drones stop, and everything is still. Then one breath: the cloth over her lips goes in, and her breast begins to rise. |
-| 10 | 360 to 365 | The floor | The kick is back, and what she lay on goes. She goes down whole, the cloth after her, and we after both. |
-| 10, 11 | 366 to 439 | The sky | We come out under a cloth as large as the weather and go on falling. The blows roll away to the horizon. The red thread hangs from it, so small that the sky is measured by it. |
-| 12 | 440 to 479 | The unravelling | The red thread is pulled toward us, and row by row the sky goes with it, to one last line of light and then to none. At 479 the thread lies where frame 0 finds it. |
-
-The score is "Deep". The kick lands on every beat but bar 9's. A figure of eleven sixteenths against its sixteen lies
-differently in every bar. In bar 9 the two drones beat slower until nothing moves (frame 344.8). In bar 10 the ground drops
-from G sharp to E and the hall opens. `film/score.ts` holds all of it that the picture needs.
+| 0–19 | In 2026 | A white page, black type with a body; the last digit is a wheel, and it clicks on the kick. | `year-page.ts` |
+| 20–39 | In 2027 | The 7 lands and it is night. The figures are immense and lit from within; we go through the 0. | `year-night.ts` |
+| 40–99 | Everyone can build a SaaS | One prompt box that never moves, while on every kick the world round it is another product. | `everyone.ts` |
+| 100–159 | | Enter. One shining window; a wall; a street on black water; a city; a galaxy of windows. | `flood*.ts` |
+| 160–179 | BUT | One word, the whole frame, two flat colours. | `flood-but.ts` |
+| 180–209 | | An eye, very close. The windows stream into the pupil, and we after them. | `eye*.ts` |
+| 210–239 | noise | They are too small to be anything, and their colours cancel. On the kick all that is not the word drops away: raked sand, in one low light. On the next it runs out. | `noise.ts`, `noise-word.ts` |
+| 240–299 | | Six grains did not go out. One on each kick grows into a mark you would know again. | `noise-marks.ts` |
+| 300–319 | | They lie down as one still line. | `light.ts` |
+| 320–339 | Living | Everything stops. The line stands up and is a slit of light, and there is a room because of it. | `light-room.ts` |
+| 340–359 | Form | A bud of cut glass turns in the light and breaks it into its colours. | `light-glass.ts` |
+| 360–399 | | It bursts. The spectrum fills everything: a sky, with a flock in it. | `light-burst.ts`, `light-sky.ts`, `light-flock.ts` |
+| 400–439 | moves when you do. | The sky was the light in the eye. It turns to the viewer's pointer; with none it finds you by itself. | `eye*.ts` |
+| 440–479 | | The iris is the bowl of delineate's d, and the wheel begins again. | `mark.ts` |
 
 ## Where things are
 
-`film/` plays the film, and is all that a reader loads:
+`film/` is all that a reader loads:
 
-- `film.ts`: from a frame to its picture: cloth, camera, lamp. The film is here.
-- `burin.ts`: from a picture to the drawing, in WebGL2. Its head says how, step by step.
-- `show.ts`: 24 pictures a second, sound, sight, size. `sound.ts` is the score, and the clock. `stock.ts` and `unpack.ts`
-  fetch the reels and unpack them in a worker. `reel.ts` reads them, and says which a frame needs.
-- `score.ts` is the timing, `space.ts` the geometry.
+- `stage.ts` films a scene: linear light in half floats, the shutter open over several moments (true motion blur, and
+  smooth edges for nothing), a little spill of what is above white, and a curve that rolls colours off without bleaching them.
+- `film.ts` says which scene plays when and gets them ready. `show.ts` plays: 24 pictures a second, sound, sight, size, the
+  pointer. `sound.ts` is the score, and the clock. `score.ts` is the timing. `words.ts` sets a word as a distance field.
+- A scene is `(gl) => Promise<Scene>`, driven by the frame alone, so any frame can be drawn at any time. Only the eye's gaze
+  also lives in the viewer's own time.
+- `windows/` holds the twelve products. Each is a real page in `src/`, and `bake.ts` turns them into `small.webp` (all of
+  them), `large/*.avif` and `made.ts` (their colours). `node cut/film/windows/bake.ts <name>` bakes one again.
 
-`make/` works out the cloth, on our side only:
-
-- `cloth.ts`: a net that hardly stretches, shears easily and holds a fold (XPBD, many small steps).
-- `beat.ts` strikes the sheet. `press.ts` puts a hand behind it (`hand.ts`). `drape.ts` lays the veil on a head
-  (`head.ts`) and lets it fall. `weather.ts` hangs the sky.
-- `make.ts` runs them and packs them into `reels/` with `pack.ts`: `npm run cut:make [-- sheet,hand,veil,fall,sky]`. It takes
-  about four minutes and gives the same bytes every time.
-- `stills.ts` lays frames side by side for judging: `node cut/make/stills.ts out.webp 310-338/4 --width 640`.
-
-`bar.ts` and `bar.css` are the controls, on both pages. `score/` is the music and its source.
-
-## How it is drawn
-
-- **The light is worked out on the cloth, not on the screen**, one value to a node. So a line swells along its own thread,
-  and does not crawl when the cloth moves.
-- **In the dark lines die by turns.** Every other one runs out to a point first, then every other of the rest, so that those
-  left still hold the form. In the light the gaps close the same way, but every fourth stays open, as fine as it can be:
-  nothing burns to bare paper.
-- **Lines are never closer than 3.4 pixels, and 4.6 in a picture of 920 rows or more.** Closer, they beat against the pixel
-  grid and rings show in the greys. So where they would be, every other one is let go and the rest take up its light. The
-  count of lines follows the size of the picture, and a small picture is a drawing with fewer lines.
-- **The veil falls backwards.** It is laid and settled first, then the air takes it up, and that is played in reverse. So it
-  lands exactly as it was laid.
-- **The sky is a strip of cloth 1.2 metres wide.** It is laid out by distance: level overhead, then each step longer than the
-  last, and as much broader, but no higher.
-- **The red thread's last place is worked out on the plate** from frame 0's own camera, so the loop closes by construction.
+`look.ts` lays frames side by side and says what each cost: `node cut/look.ts whole out.webp 0-479/12`, or a scene's own name
+in place of `whole`. `bar.ts` and `bar.css` are the controls, on both pages. `score/` is the music and its source.
 
 ## What it costs
 
-- About 4 MB: 3.3 of cloth, 0.65 of score, 0.03 of code. Bars 1 to 4 need no cloth, so the film begins at once and the reels
-  come in while it plays. If one is late, the film and its music wait for it together.
-- A picture takes 2 to 11 ms on an M5 Max at 2560 by 1440, of the 41.7 there are. Before the first one the hardest frame is
-  drawn unseen and timed, and the size is chosen by that. If three pictures running cost too much, the size falls: at the
-  next cut, or at once if a frame would be late.
-- Paused, out of sight or in a hidden tab, nothing runs. With less motion asked for, the film rests on her face until it is
-  started. Without WebGL2 there is her still.
+- About 2.7 MB: 1.6 of windows, 0.65 of score, the rest code and type. All of it is made ready before the first frame, so
+  nothing is made while the film runs.
+- A picture may take 14 ms at 2560 by 1440 on an M5 Max, all its moments counted, of the 41.7 there are. Before the first one
+  the hardest frames are drawn unseen and timed, and the film starts at the size that allows. From then on only missed
+  pictures count: two in a second and it is drawn smaller at once; none for a while, and at the next cut it is larger again.
+  The card's own timer is no guide, since it counts what other programs did meanwhile.
+- When the film stands, its picture is drawn once more at the best there is.
+- Paused, out of sight or in a hidden tab, nothing runs; only the eye, when paused on, still looks for as long as the pointer
+  moves. With less motion asked for, the film rests on the street until it is started. Without WebGL2 there is its still.
 
 ## What the work taught
 
-- **Judge the form in clay** (`--clay`), then in line. No line mends a weak form.
-- **Do not drop a veil on a head.** It pulls taut and shows a skull. The marbles show linen that somebody arranged.
-- **A taut sheet over a face is a beak.** A hand has five highest places, so it reads. It needs cloth that gives, pressed on
-  by the air, and only a few centimetres of height: in a tent the slope takes the light and the hand is lost.
-- **A hand is told from a glove by its inequalities**: no two fingers alike, no two gaps the same.
-- **Folds that run away from us meet in one point**, and a sky becomes a curtain. They have to cross the frame.
-- **Dashes in the dark are confetti.** Lines that die one after another, each to a point, are shade.
-- **A simulation trembles.** Threads that rub on each other settle it, and the reels are smaller. But let the cloth find its
-  folds first: rubbed from the start, it has none.
-- **Measure shimmer against the truth.** Draw a frame at four times the size, average it down, and compare: brightness patch
-  by patch for moire, and the change in the error between two frames for flicker.
+- **Work the light out; do not paint it.** What looked cheap before was flat rectangles, a photograph, and filters over both.
+  Area lights with their true fall-off, reflections of the actual scene, and glass that absorbs and disperses by wavelength
+  look costly because they are true.
+- **Keep strong colours above 1 in linear light** and let the stage roll them off. A colour that is dimmed to be safe goes grey.
+- **Out of focus is points on a lens**, a different one for each moment, focused on one distance.
+- **A grey made of colours is better than grey.** The noise is the windows' own twelve colours, in shares that sum to none.
+- **A solid first, grains only when it falls.** Points never close up into a surface: they leave holes and a furry edge. The
+  word is a ray-traced solid, and becomes grains exactly where it gives way.
+- **An interface that is looked at must be designed, not indicated.** Each window is a page with real content, set by hand.
+- **The page is part of the picture.** While the film is a white page (`paper` in `film.ts`), what lies round it and on it is
+  paper and ink too; on the kick at 20 all of the window is night.
+- **Thin bright lines need more moments, not more brightness**; `taken().most` caps what one moment may give.
 
 ## Credits
 
-The score "Deep" is ours, made with Surge XT and Setloom; every sound in it is synthesised. The simulation follows Macklin
-and others, "Small Steps in Physics Simulation" (2019). The line owes most to Claude Mellan's *Sudarium of Saint Veronica*
-(1649), and the veil to Sanmartino, Corradini and Strazza. No photograph, scan, stock or generated picture is used.
+The score "Deep" is ours, made with Surge XT and Setloom; every sound in it is synthesised. The type is General Sans
+(Fontshare). The products are invented, and no photograph, scan, stock or generated picture is used.

@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Graft: draw type by its weights</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,100..800&family=Playfair+Display:wght@400..900&display=block">
+<!-- The ampersand is Playfair Display's (OFL), from Claus Eggers Sorensen; graft.json holds its six weights as cubics. -->
+<style>
+  :root { --red: #ff3b14; --ink: #170402; --pale: #fff4ec; }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1600px; height: 900px; overflow: hidden; background: var(--red); color: var(--ink); font: 400 11.5px/1.45 "Martian Mono"; font-stretch: 80%; letter-spacing: -.01em; }
+  svg { position: absolute; inset: 0; width: 1600px; height: 900px; }
+  .top { position: absolute; left: 32px; right: 32px; top: 24px; display: grid; grid-template-columns: 188px 260px 1fr auto; align-items: baseline; }
+  .top b { font: 900 25px/1 "Playfair Display"; letter-spacing: -.03em; }
+  .top b i { font-style: normal; color: var(--pale); }
+  .proof { position: absolute; left: 1156px; top: 97px; width: 444px; overflow: hidden; font-family: "Playfair Display"; font-weight: 782; line-height: .98; letter-spacing: -.022em; white-space: nowrap; }
+  .proof p { border-top: 1.2px solid var(--ink); padding: 9px 0 13px; }
+  .proof span { display: block; font: 400 10.5px/1 "Martian Mono"; font-stretch: 80%; letter-spacing: 0; margin-bottom: 7px; }
+</style>
+<svg id="s" viewBox="0 0 1600 900"></svg>
+<header class="top"><b>Graft<i>.</i></b><span>Corvid Display</span><span>ampersand</span><span>Saved 14:06</span></header>
+<section class="proof" id="proof"></section>
+<script type="module">
+import { add } from "./kit.js";
+const RED = "#ff3b14", INK = "#170402", PALE = "#fff4ec", s = document.getElementById("s");
+const { advance, rings } = await (await fetch("graft.json")).json();
+const NOW = 782, SIZE = 1.01, LEFT = 118, BASE = 812;
+const mix = (w) => { const k = Math.min(4, Math.floor((w - 400) / 100)), t = (w - 400) / 100 - k; return rings.map((r) => r.weights[k].map((n, i) => n.map((p, j) => p.map((v, c) => v + (r.weights[k + 1][i][j][c] - v) * t)))); };
+const wide = (w) => { const k = Math.min(4, Math.floor((w - 400) / 100)); return advance[k] + (advance[k + 1] - advance[k]) * ((w - 400) / 100 - k); };
+const n = (v) => +v.toFixed(2);
+const shape = (r, X, Y) => r.map((ring) => ring.map((q, k) => { const to = ring[(k + 1) % ring.length][0]; return `${k ? "" : `M${n(X(q[0][0]))} ${n(Y(q[0][1]))}`}C${n(X(q[1][0]))} ${n(Y(q[1][1]))} ${n(X(q[2][0]))} ${n(Y(q[2][1]))} ${n(X(to[0]))} ${n(Y(to[1]))}`; }).join("") + "Z").join("");
+const put = (size, left, base) => [(x) => left + x * size, (y) => base - y * size];
+const mono = (x, y, text, set = {}) => add(s, "text", { x, y, "font-size": 10.5, fill: INK, ...set }, text);
+
+// The lines the letter stands between.
+const [X, Y] = put(SIZE, LEFT, BASE), right = X(wide(NOW));
+for (const [y, name] of [[708, "cap"], [514, "x"], [0, "base"], [-236, "desc"]]) {
+  if (Y(y) > 890) continue;
+  add(s, "path", { d: `M32 ${Y(y)}H1102`, stroke: INK, "stroke-width": y ? 0.8 : 1.6 });
+  mono(32, Y(y) - 6, name); mono(74, Y(y) - 6, y);
+}
+for (const x of [LEFT, right]) add(s, "path", { d: `M${x} 74V868`, stroke: INK, "stroke-width": 0.8 });
+
+const letter = mix(NOW);
+add(s, "path", { d: shape(letter, X, Y), fill: INK, "fill-rule": "nonzero" });
+// The other weights, laid over it where it is centred.
+for (const w of [400, 450, 500, 550, 600, 650, 700, 750, 850, 900]) {
+  const [x] = put(SIZE, LEFT + ((wide(NOW) - wide(w)) * SIZE) / 2, BASE);
+  add(s, "path", { d: shape(mix(w), x, Y), fill: "none", stroke: w > NOW ? INK : RED, "stroke-width": w % 100 ? 0.7 : 1.15, "stroke-opacity": w % 100 ? 0.7 : 1 });
+}
+add(s, "path", { d: shape(letter, X, Y), fill: "none", stroke: PALE, "stroke-width": 1.7 });
+letter.forEach((ring, r) => ring.forEach((q, k) => {
+  const back = ring[(k + ring.length - 1) % ring.length][2], here = q[0], far = (p) => Math.hypot(p[0] - here[0], p[1] - here[1]) > 7;
+  for (const h of [back, q[1]]) if (far(h)) {
+    add(s, "path", { d: `M${X(here[0])} ${Y(here[1])}L${X(h[0])} ${Y(h[1])}`, stroke: PALE, "stroke-width": 1 });
+    add(s, "circle", { cx: X(h[0]), cy: Y(h[1]), r: 2.7, fill: PALE });
+  }
+}));
+letter.forEach((ring, r) => ring.forEach((q, k) => {
+  const [x, y] = [X(q[0][0]), Y(q[0][1])];
+  if (rings[r].corner[k]) add(s, "rect", { x: x - 3.9, y: y - 3.9, width: 7.8, height: 7.8, fill: RED, stroke: PALE, "stroke-width": 1.7 });
+  else add(s, "circle", { cx: x, cy: y, r: 4.1, fill: RED, stroke: PALE, "stroke-width": 1.7 });
+}));
+window.nodes = letter.flatMap((r) => r.map((q) => q[0].map(Math.round)));
+
+// The weight: each of the six stands on the line where its weight is, and the seventh is the one in hand.
+// The node in hand, and what it stands on.
+{
+  const [r, k] = [0, letter[0].findIndex((q) => q[0][0] === Math.min(...letter[0].map((p) => p[0][0])))], q = letter[r][k][0], [x, y] = [X(q[0]), Y(q[1])];
+  add(s, "circle", { cx: x, cy: y, r: 11, fill: PALE });
+  add(s, "circle", { cx: x, cy: y, r: 5, fill: RED });
+  add(s, "rect", { x: x - 104, y: y - 12, width: 82, height: 24, rx: 12, fill: PALE });
+  mono(x - 63, y + 4, `${Math.round(q[0])}, ${Math.round(q[1])}`, { "text-anchor": "middle" });
+}
+const [x0, x1] = [letter, letter].map((l, k) => (k ? Math.max : Math.min)(...l.flatMap((r) => r.map((q) => q[0][0]))));
+mono(LEFT + 6, 866, Math.round(x0)); mono(right - 6, 866, Math.round(wide(NOW) - x1), { "text-anchor": "end" }); mono((LEFT + right) / 2, 866, Math.round(wide(NOW)), { "text-anchor": "middle" });
+const at = (w) => 1172 + ((w - 400) / 500) * 380;
+add(s, "path", { d: `M${at(400)} 822H${at(900)}`, stroke: INK, "stroke-width": 1.2 });
+[400, 500, 600, 700, 800, 900].forEach((w, k) => {
+  const small = 0.058, [x, y] = put(small, at(w) - (wide(w) * small) / 2, 802);
+  add(s, "path", { d: shape(mix(w), x, y), fill: INK });
+  add(s, "path", { d: `M${at(w)} 817v10`, stroke: INK, "stroke-width": 1.2 });
+  mono(at(w), 845, w, { "text-anchor": "middle" });
+});
+add(s, "circle", { cx: at(NOW), cy: 822, r: 11, fill: PALE });
+add(s, "circle", { cx: at(NOW), cy: 822, r: 4, fill: RED });
+document.getElementById("proof").innerHTML = [["Rye & Salt", 164], ["Dusk & Company, Hatters", 76], ["Wren & Daughter mend clocks", 42], ["Smoke & mirrors, bread & butter, odds & ends", 25], ["Pins & needles, thunder & lightning, now & then, hide & seek, nuts & bolts, cloak & dagger", 15]].map(([t, z]) => `<p style="font-size:${z}px"><span>${z}</span>${t.replace("&", "&amp;")}</p>`).join("");
+</script>

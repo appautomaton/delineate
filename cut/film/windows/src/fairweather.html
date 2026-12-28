@@ -1,0 +1,94 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fairweather: when to hang out the washing</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800&display=block">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1600px; height: 900px; overflow: hidden; background: #58b4f0; color: #fff; font: 600 15px/1.3 Gabarito; }
+  canvas, svg { position: absolute; inset: 0; width: 1600px; height: 900px; }
+  h1 { position: absolute; left: 44px; top: 34px; font: 800 76px/.92 Gabarito; letter-spacing: -.045em; }
+  .top { position: absolute; right: 44px; top: 40px; text-align: right; font-size: 17px; line-height: 1.3; }
+</style>
+<canvas id="sky" width="2560" height="1440"></canvas>
+<svg id="s" viewBox="0 0 1600 900"></svg>
+<canvas id="wash" width="2560" height="1440"></canvas>
+<svg id="over" viewBox="0 0 1600 900"></svg>
+<h1>Out at ten,<br>in by four.</h1>
+<p class="top">Fairweather<br>14 Mill Lane, Thursday</p>
+<script type="module">
+import { add, curve, shade } from "./kit.js";
+// The day runs from left to right: the sky over each hour is the sky at that hour.
+shade(sky, `float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+float f(vec2 p) { float s = 0., a = .5; for (int k = 0; k < 7; k++) { s += a * n(p); p = mat2(1.6, -1.2, 1.2, 1.6) * p; a *= .5; } return s; }
+vec3 hex(int c) { return vec3(c >> 16 & 255, c >> 8 & 255, c & 255) / 255.; }
+float mass(vec2 p, float rain) { float base = smoothstep(.74, .5, p.y) ; return f(p * vec2(2.6, 4.2) + vec2(3.7, 1.) + .5 * f(p * 5.)) - .54 + rain * .5; }
+void main() { vec2 p = at / size; float rain = smoothstep(.76, 1.02, p.x + (f(p * 3.) - .5) * .2); vec3 top = mix(mix(hex(0x4aa8f0), hex(0x1f86e8), smoothstep(0., .5, p.x)), hex(0x3c5f9e), smoothstep(.68, 1., p.x)), low = mix(mix(hex(0xffe3c2), hex(0xaee4ff), smoothstep(0., .34, p.x)), hex(0x8fa9cf), smoothstep(.72, 1., p.x));
+  vec3 c = mix(top, low, smoothstep(.0, .86, p.y)); vec2 q = p * vec2(1.7777, 1.); float d = mass(q, rain * .55), k = smoothstep(.0, .2, d); float lit = mass(q + vec2(-.035, -.05), rain * .55); float s = clamp((d - lit) * 2.4 + .62, 0., 1.);
+  vec3 cloud = mix(mix(hex(0x9fc4ea), hex(0x54689a), rain), mix(hex(0xffffff), hex(0xaab9da), rain), s); c = mix(c, cloud, k * .94 * smoothstep(.98, .55, p.y));
+  colour = vec4(c, 1.); }`);
+const s = document.getElementById("s"), X = (h) => 44 + ((h - 7) / 12) * 1512;
+// How well things dry, hour by hour: sun and wind, less what the air already holds.
+const dry = (h) => Math.max(0.05, Math.exp(-(((h - 13) / 3.1) ** 2)) * (h > 16 ? Math.max(0.05, 1 - (h - 16) * 0.75) : 1)), wind = (h) => 5 + 9 * Math.exp(-(((h - 13.6) / 3.4) ** 2)) + (h > 16 ? (h - 16) * 5 : 0);
+const hill = (k, lift, tint) => { const p = []; for (let h = 6; h <= 20; h += 0.5) p.push([X(h), 872 - lift - k * 92 * dry(h) - 9 * Math.sin(h * 1.1 + lift)]); add(s, "path", { d: `${curve(p)}V900H0Z`, fill: tint }); return p; };
+hill(1.1, 46, "#7fd08a"); hill(0.82, 22, "#3fae66"); hill(0.5, -4, "#1c8450");
+for (let h = 8; h <= 18; h++) add(s, "text", { x: X(h), y: 880, "text-anchor": "middle", "font-size": 20, "font-weight": 700, fill: "#fff" }, h);
+// Rain, when it comes.
+for (let k = 0; k < 150; k++) { const x = X(16.7) + ((k * 0.618) % 1) * 330, y = 270 + ((k * 0.367) % 1) * 560, l = 16 + ((k * 0.77) % 1) * 22; add(s, "path", { d: `M${x} ${y}l${-l * 0.32} ${l}`, stroke: "#dcebff", "stroke-opacity": 0.6 * Math.min(1, (x - X(16.6)) / 90), "stroke-width": 1.6, "stroke-linecap": "round" }); }
+// The line, sagging under what hangs on it.
+const over = document.getElementById("over"), rope = (x) => 296 + 44 * (1 - ((x - 760) / 860) ** 2) + 4 * Math.sin(x / 71);
+add(s, "path", { d: curve(Array.from({ length: 60 }, (_, k) => [k * 28 - 20, rope(k * 28 - 20)])), stroke: "#17406e", "stroke-width": 3.2, fill: "none" });
+// The washing: each piece a sheet of small triangles, hung, leaning and folded by the wind of its hour, and cut out of it
+// by its own pattern, in metres from the middle of its top. Colours are light here, and go to the screen's at the end.
+const M = 199, [TEE, JEANS, SHEET, DRESS, TOWEL, SOCK] = [0, 1, 2, 3, 4, 5];
+const WASH = [[TEE, 0.98, 0.78, 0.27, "#ff4f9e", "#ff4f9e"], [JEANS, 0.5, 1.12, 0.2, "#1b3f9e", "#ffab4a"], [SHEET, 1.3, 1.42, 0.61, "#ffffff", "#ffffff"], [DRESS, 0.96, 1.26, 0.13, "#f0202c", "#ffffff"], [TEE, 0.98, 0.78, 0.27, "#fffaf0", "#1f58e0"], [TOWEL, 0.68, 1.2, 0.31, "#ff8a12", "#fff3dc"], [SOCK, 0.19, 0.44, 0.05, "#12a87c", "#ffe14a"], [SOCK, 0.19, 0.44, 0.05, "#12a87c", "#ffe14a"], [SOCK, 0.19, 0.44, 0.05, "#7a4bf0", "#ffd0e4"]];
+const gl = wash.getContext("webgl2", { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }), prog = gl.createProgram();
+for (const [type, text] of [[gl.VERTEX_SHADER, `in vec2 at; in vec3 normal; in vec2 place; out vec3 n; out vec2 m; void main() { n = normal; m = place; gl_Position = vec4(at / vec2(800., -450.) + vec2(-1., 1.), 0., 1.); }`], [gl.FRAGMENT_SHADER, `in vec3 n; in vec2 m; out vec4 colour; uniform int kind; uniform vec2 dim; uniform vec3 dye, dye2; uniform float id;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float noise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+float edge(float d) { return clamp(.5 - d / max(fwidth(d), 1e-5), 0., 1.); } float band(float d, float w) { return edge(abs(d) - w); } float oval(vec2 p, vec2 r) { return (length(p / r) - 1.) * min(r.x, r.y); } float block(vec2 p, vec2 b) { vec2 q = abs(p) - b; return max(q.x, q.y); }
+float limb(vec2 p, vec2 a, vec2 b, float w0, float w1) { vec2 v = p - a, l = b - a; float t = clamp(dot(v, l) / dot(l, l), 0., 1.); return max(length(v - l * t) - mix(w0, w1, t), dot(v - l, l) / length(l)); }
+void main() { vec2 a = vec2(abs(m.x), m.y); float d, fold = 0., seam = 0., inner = 0.; vec3 c = dye;
+  if (kind == ${SHEET}) { d = block(m - vec2(0, dim.y * .5), dim * vec2(.5) - .004); seam = band(m.y - .055, .0035) + band(m.y - dim.y + .035, .003); fold = exp(-abs(m.x) * 190.) + exp(-abs(m.y - dim.y * .34) * 190.) + exp(-abs(m.y - dim.y * .67) * 190.); }
+  else if (kind == ${TOWEL}) { d = block(m - vec2(0, dim.y * .5), dim * vec2(.5) - .004); float s = fract(m.x / .136 + .5); c = mix(dye2, dye, edge(abs(s - .5) * .136 - .036)); float t = min(abs(m.y - .1), abs(m.y - dim.y + .1)); c = mix(c, dye2, edge(t - .02)); c *= .94 + .1 * noise(m * 300.); d = max(d, m.y - dim.y + .004 + .012 * step(.5, fract(m.x * 90.)) ); }
+  else if (kind == ${TEE}) { float body = max(block(a - vec2(0., .4), vec2(.268, .37)), .036 - .15 * a.x - m.y), arm = limb(a, vec2(.225, .1), vec2(.4, .33), .096, .084), neck = oval(m - vec2(0., .03), vec2(.1, .1)), nape = oval(m - vec2(0., .03), vec2(.102, .036)); d = max(min(body, arm), .036 - .15 * a.x - m.y); d = max(d, -nape); inner = edge(neck);
+    bool bars = distance(dye, dye2) > .1; float s = fract(m.y / .07); if (bars) c = mix(dye, dye2, edge(abs(s - .5) * .07 - .0165) * step(.13, m.y)); if (inner < .5 && neck < .021) c = bars ? dye2 : dye * .82; seam = band(m.y - .748, .003) + band(dot(a - vec2(.4, .33), normalize(vec2(.175, .23))) + .022, .003) * step(.27, a.x) + band(a.x - .262 + .03 * smoothstep(.3, .08, m.y), .003) * step(m.y, .26) + band(neck - .021, .002); }
+  else if (kind == ${JEANS}) { float w = mix(.205, .245, smoothstep(0., .3, m.y)) - .05 * smoothstep(.4, 1.1, m.y); float gap = .02 + .03 * smoothstep(.3, 1.1, m.y); d = max(a.x - w, max(-m.y + .002, m.y - 1.1)); d = max(d, min(gap - a.x, 0.) > -1. && m.y > .3 ? gap * smoothstep(.3, .36, m.y) - a.x : -1.); c *= .86 + .22 * noise(m * vec2(420., 60.)) + .16 * smoothstep(.12, 0., abs(a.x - .12)) * smoothstep(.2, .7, m.y);
+    float stitch = band(m.y - .048, .0022) + band(m.y - .012, .0018) + band(length(a - vec2(.235, .02)) - .115, .002) * step(.052, m.y) + band(m.x - .022, .0016) * step(.05, m.y) * step(m.y, .2) + band(length(m - vec2(-.012, .2)) - .034, .0016) * step(.2, m.y) * step(-.012, m.x) + band(m.y - 1.075, .0022); c = mix(c, dye2, min(stitch, 1.) * .85); float loops = min(abs(a.x - .1), abs(a.x - .19)) - .008; c = mix(c, dye * .75, edge(max(loops, m.y - .055))); c = mix(c, dye2, edge(length(m - vec2(.006, .028)) - .009)); }
+  else if (kind == ${DRESS}) { float w = m.y < .42 ? mix(.178, .134, smoothstep(.13, .42, m.y)) : .134 + .3 * pow((m.y - .42) / .82, .86); d = max(a.x - w, max(.125 + .05 * cos(a.x * 17.) - m.y, m.y - 1.24)); d = min(d, max(abs(a.x - .118) - .017, max(-m.y, m.y - .16))); vec2 q = m / .074; q.x += .5 * mod(floor(q.y), 2.); c = mix(dye, dye2, edge((length(fract(q) - .5) - .26) * .074)); c = mix(c, dye * .8, band(m.y - .42, .014)); seam = band(m.y - 1.205, .003) + band(m.y - .15 - .05 * cos(a.x * 17.), .002); }
+  else { float leg = block(m - vec2(-.012, .14), vec2(.046, .145)), foot = limb(m, vec2(-.006, .285), vec2(.05, .375), .052, .042), toe = length(m - vec2(.05, .37)) - .043; d = min(min(leg, foot), toe); c = mix(dye, dye2, max(edge(m.y - .04), max(edge(toe), band(fract(m.y / .056) - .5, .2) * step(m.y, .26) * step(.04, m.y)))); c *= .95 + .1 * step(.5, fract(m.x * 130.)); }
+  float cover = edge(d); if (cover <= 0.) discard; vec3 q = normalize(n + vec3((noise(m * vec2(26., 8.) + id) - .5) * .16 + fold * .1, (noise(m * vec2(9., 24.) + id) - .5) * .14 + fold * .1, 0.)); if (inner > .5) { q = normalize(vec3(-q.xy * .5, 1.)); }
+  vec3 L = normalize(vec3(-.62, .5, .6)); float l = clamp(dot(q, L) * 1.02 - .02, 0., 1.), up = q.y * .5 + .5, turn = 1. - q.z; vec3 lit = mix(vec3(.31, .46, .74), vec3(.5, .68, 1.), up) * .68 + vec3(1.14, 1.05, .9) * l * .84; if (inner > .5) lit *= .5;
+  // Cloth lets light through where the sun is behind a fold, and gives its own colour to its shade.
+  vec3 back = mix(c, c * c, .35); vec3 k = back * lit + c * c * vec3(1., .92, .74) * .2 * smoothstep(.1, -.6, dot(q, vec3(-.7, .2, -.1))) ; k *= 1. - .16 * min(seam, 1.); k *= .97 + .05 * noise(m * vec2(900., 260.)); k *= 1. - .3 * smoothstep(.05, 0., m.y) * float(kind != ${SOCK});
+  k = mix(k * 12.92, 1.055 * pow(max(k, 1e-4), vec3(1. / 2.4)) - .055, step(.0031, k)); colour = vec4(min(k, 1.) * cover, cover); }`]]) {
+  const t = gl.createShader(type); gl.shaderSource(t, `#version 300 es\nprecision highp float; precision highp int;\n${text}`); gl.compileShader(t); if (!gl.getShaderParameter(t, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(t)); gl.attachShader(prog, t);
+}
+gl.linkProgram(prog); gl.useProgram(prog); gl.viewport(0, 0, 2560, 1440); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+const linear = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }), at = (name) => gl.getUniformLocation(prog, name), N = 90;
+let from = 64; const mids = [];
+WASH.forEach(([kind, wide, deep, peg, dye, dye2], id) => {
+  const cx = from + (wide * M) / 2, v = wind(7 + (cx - 44) / 126), small = kind === SOCK, n = kind === SHEET ? 4.4 : kind === TOWEL ? 3.2 : 2.6; from += wide * M + (small ? 5 : 15); mids.push(cx);
+  // Where a place of the cloth is: it sags between its pegs, and what lies outside them hangs down.
+  const spot = (x, y) => {
+    const t = Math.max(0, y / deep), u = x / wide + 0.5, out = Math.max(0, Math.abs(x) - peg), way = Math.sign(x), hold = Math.min(1, t * 5);
+    const lean = v * (small ? 0.013 : 0.0125) * deep * t ** 1.4, sag = kind === SHEET || kind === TOWEL ? 0.05 * wide * Math.max(0, 1 - (x / peg) ** 2) * (1 - t) : 0.012 * (1 - t);
+    const fold = (Math.sin(u * n * 6.28 + id * 2.1 + t * 1.3 + 0.9 * Math.sin(u * 5 + id)) + 0.6 * Math.sin(u * n * 10.3 + id * 4.7 - t * 2.6) + 0.32 * Math.sin(u * n * 19 + id + t * 3) * t) * (0.008 + 0.038 * t) * hold * (small ? 0.4 : 1), wave = 0.018 * v * 0.12 * t * Math.sin(t * 6 - u * 3.4 + id * 1.9);
+    const swag = 0.012 * Math.exp(-t * 3.4) * Math.sin((t * 1.6 + ((x / (peg || 1)) ** 2) * 0.22) * 26) * (kind === SHEET || kind === TOWEL ? 1 : 0);
+    return [cx + (x - way * out * 0.3 + lean + fold * 0.55) * M, rope(cx + Math.max(-peg, Math.min(peg, x)) * M) + 1 + (y + sag + out * (kind === DRESS ? 0 : 0.42) - lean * 0.22 * t + wave + fold * 0.24 * t) * M, (fold + wave + swag) * M];
+  };
+  const data = [], X0 = -wide / 2 - 0.02, W0 = wide + 0.04, H0 = deep + 0.03;
+  const corner = (i, j) => { const x = X0 + (W0 * i) / N, y = -0.01 + (H0 * j) / N, e = 0.006, p = spot(x, y), a = spot(x + e, y), b = spot(x - e, y), c = spot(x, y + e), d = spot(x, y - e), du = a.map((q, k) => q - b[k]), dv = c.map((q, k) => q - d[k]); const nx = du[1] * dv[2] - du[2] * dv[1], ny = du[2] * dv[0] - du[0] * dv[2], nz = du[0] * dv[1] - du[1] * dv[0], l = Math.hypot(nx, ny, nz); return [p[0], p[1], nx / l, -ny / l, nz / l, x, y]; };
+  const grid = Array.from({ length: (N + 1) ** 2 }, (_, k) => corner(k % (N + 1), Math.floor(k / (N + 1))));
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * (N + 1) + i; for (const k of [o, o + 1, o + N + 1, o + N + 1, o + 1, o + N + 2]) data.push(...grid[k]); }
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+  [["at", 2, 0], ["normal", 3, 8], ["place", 2, 20]].forEach(([name, size, off]) => { const l = gl.getAttribLocation(prog, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 28, off); });
+  gl.uniform1i(at("kind"), kind); gl.uniform2f(at("dim"), wide, deep); gl.uniform3fv(at("dye"), linear(dye)); gl.uniform3fv(at("dye2"), linear(dye2)); gl.uniform1f(at("id"), id * 7.3);
+  gl.drawArrays(gl.TRIANGLES, 0, N * N * 6);
+  // Two pegs of beech, each with its spring.
+  for (const x of small ? [0] : [-peg, peg]) { const [px, py] = spot(x, 0.012), g = add(over, "g", { transform: `translate(${px} ${py}) rotate(${Math.sin(px) * 5})` }); add(g, "path", { d: "M-4.6-15.5Q-4.6-18-2.6-18H2.6Q4.6-18 4.6-15.5L3.9 12Q3.7 14.5 1.6 14.5H-1.6Q-3.7 14.5-3.9 12Z", fill: "#e9b96c" }); add(g, "path", { d: "M-4.6-15.5Q-4.6-18-2.6-18H-1.4L-1 14.5H-1.6Q-3.7 14.5-3.9 12Z", fill: "#ffdc9c" }); add(g, "path", { d: "M-4.8-3.4H4.8M-4.6-.8H4.6", stroke: "#75808f", "stroke-width": 1.5 }); }
+});
+// What the hours mean for each thing on the line.
+const tag = (x, y, a, b, ink = "#0c3566") => { add(over, "text", { x, y, "text-anchor": "middle", "font-size": 21, "font-weight": 700, fill: ink }, a); add(over, "text", { x, y: y + 21, "text-anchor": "middle", "font-size": 16.5, "font-weight": 500, fill: ink }, b); };
+tag(mids[1] + 28, 616, "Jeans", "5 h 20"); tag(mids[2] + 34, 678, "Sheets", "2 h 10"); tag(mids[3] + 36, 650, "The red dress", "1 h 40"); tag(mids[5] + 34, 634, "Towels", "3 h 30");
+add(over, "text", { x: X(12.35), y: 772, "text-anchor": "middle", "font-size": 19, "font-weight": 700, fill: "#0b5a37" }, "Best from 11 to 14"); add(over, "text", { x: X(12.35), y: 818, "text-anchor": "middle", "font-size": 16.5, "font-weight": 500, fill: "#e6ffe9" }, "Wind 14 mph from the west, air 41% damp");
+tag(X(17.75), 540, "Rain", "from 16:40", "#fff");
+</script>

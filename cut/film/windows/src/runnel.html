@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Runnel: where the money goes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Instrument+Sans:wght@400;500;600&display=block">
+<style>
+  :root { --mint: #c4f0cd; --ink: #053a2c; }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1600px; height: 900px; overflow: hidden; background: var(--mint); color: var(--ink); font: 500 14px/1.4 "Instrument Sans"; }
+  svg { position: absolute; inset: 0; width: 1600px; height: 900px; }
+  h1 { position: absolute; left: 40px; top: 84px; font: 400 108px/.8 Gloock; letter-spacing: -.045em; }
+  .top { position: absolute; left: 42px; top: 34px; font: 400 23px/1 Gloock; letter-spacing: -.02em; }
+  .say { position: absolute; left: 392px; top: 40px; width: 190px; font-size: 15px; }
+</style>
+<svg id="s" viewBox="0 0 1600 900"></svg>
+<p class="top">Runnel</p><h1>March</h1>
+<p class="say">Every line is twenty pounds. The tax is put by before you see it.</p>
+<script type="module">
+import { add, curve } from "./kit.js";
+const s = document.getElementById("s"), INK = "#053a2c", LINE = 20, STEP = 1.78;
+const IN = [["Wages", 3780], ["Translation", 1460], ["The back room, let", 700], ["Sold: one piano", 260]];
+const OUT = [["Rent", 1880, "#0a5c46"], ["Put by for tax", 720, "#0fa36b"], ["Food", 760, "#ff5a36"], ["The children", 640, "#ffb114"], ["Trains", 260, "#2350e0"], ["Saved", 1140, "#7a2f8f"], ["Singing lessons", 240, "#ff7fb0"], ["Nobody knows", 560, "#103b2e"]];
+const total = IN.reduce((n, x) => n + x[1], 0), count = total / LINE;
+const lay = (rows, gap, y0) => { let y = y0; return rows.map(([name, m]) => { const at = y; y += (m / LINE) * STEP + gap; return at; }); };
+const high = count * STEP, leftY = lay(IN, 25, 236), midY = 450 - high / 2 + 14, rightY = lay(OUT, 29, 448 - (high + 29 * (OUT.length - 1)) / 2);
+// Which money goes where: every income gives to every cost its share, the tax only from the translations.
+const lines = []; const left = OUT.map(([, m]) => m / LINE), have = IN.map(([, m]) => m / LINE);
+have.forEach((n, i) => { for (let k = 0; k < n; k++) { let o = i === 1 && left[1] > 0 && k % 2 === 0 ? 1 : -1; if (o < 0) { let best = -1; left.forEach((v, j) => { const w = j === 1 ? -1 : v / (OUT[j][1] / LINE) + 0.0001 * ((k * 7 + j * 3) % 11); if (v > 0 && w > best) (best = w), (o = j); }); if (o < 0) o = 1; } left[o]--; lines.push({ i, o }); } });
+for (let i = 0, at = 0; i < IN.length; i++) { const some = lines.filter((l) => l.i === i).sort((a, b) => a.o - b.o); some.forEach((l, k) => { l.y0 = leftY[i] + k * STEP; l.y1 = midY + at++ * STEP; }); }
+OUT.forEach((_, o) => lines.filter((l) => l.o === o).sort((a, b) => a.y1 - b.y1).forEach((l, k) => (l.y2 = rightY[o] + k * STEP)));
+const [X0, X1, X2] = [252, 640, 1296];
+// A line is as thick up and down wherever it runs, so its band keeps its weave on every slope. The broad bands go over
+// the thin ones, and each clears its own way, so you can follow one across the rest.
+const y2 = (v) => v.toFixed(2), top = (a, b, c) => `M${X0} ${y2(a)}C${X0 + 190} ${y2(a)} ${X1 - 200} ${y2(b)} ${X1} ${y2(b)}C${X1 + 330} ${y2(b)} ${X2 - 330} ${y2(c)} ${X2} ${y2(c)}`, under = (a, b, c) => `L${X2} ${y2(c)}C${X2 - 330} ${y2(c)} ${X1 + 330} ${y2(b)} ${X1} ${y2(b)}C${X1 - 200} ${y2(b)} ${X0 + 190} ${y2(a)} ${X0} ${y2(a)}Z`;
+const strip = (a, b, more, set) => add(s, "path", { d: top(a.y0 - more, a.y1 - more, a.y2 - more) + under(b.y0 + 1.3 + more, b.y1 + 1.3 + more, b.y2 + 1.3 + more), ...set });
+const bands = IN.flatMap((_, i) => OUT.map((_, o) => lines.filter((l) => l.i === i && l.o === o).sort((a, b) => a.y0 - b.y0))).filter((b) => b.length).sort((a, b) => a.length - b.length);
+add(add(add(s, "defs"), "clipPath", { id: "cross" }), "rect", { x: X1 + 60, y: 0, width: X2 - X1 - 160, height: 900 });
+for (const band of bands) { const [first, last] = [band[0], band.at(-1)]; strip(first, last, 0, { fill: "#c4f0cd", stroke: "#c4f0cd", "stroke-width": 3.4, "clip-path": "url(#cross)" }); for (const l of band) strip(l, l, 0, { fill: OUT[l.o][2] }); }
+const say = (x, y, text, size, set = {}) => add(s, "text", { x, y, "font-family": "Gloock", "font-size": size, "letter-spacing": "-.02em", fill: INK, ...set }, text), pounds = (m) => `£${m.toLocaleString("en")}`;
+IN.forEach(([name, m], i) => { const y = leftY[i] + ((m / LINE) * STEP) / 2; say(X0 - 16, y + 1, name, 19, { "text-anchor": "end", "font-family": "Instrument Sans", "font-size": 14.5, "font-weight": 500, "letter-spacing": 0 }); say(X0 - 16, y + 22, pounds(m), 21, { "text-anchor": "end" }); });
+OUT.forEach(([name, m, tint], o) => { const y = rightY[o] + ((m / LINE) * STEP) / 2, size = Math.max(25, 17 + (m / 1880) * 50); say(X2 + 18, y + size * 0.2, pounds(m), size); say(X2 + 18, y + size * 0.2 + 19, name, 15, { "font-family": "Instrument Sans", "font-size": 14.5, "font-weight": 500, "letter-spacing": 0 }); });
+add(s, "text", { x: X1, y: midY - 16, "text-anchor": "middle", "font-family": "Gloock", "font-size": 30, "letter-spacing": "-.02em", fill: INK }, pounds(total));
+</script>

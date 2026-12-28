@@ -1,13 +1,14 @@
-/* Cut's controls, on its own page and on delineate's: words, and a thread. They lie on the film, in the film's own two
-   colours, and are gone while it plays and the reader is still. */
+/* Cut's controls, on its own page and on delineate's: words, and a thread. They lie on the film, light on its dark and ink on
+   its white page, and are gone while it plays and the reader is still. */
 
-.cut-film { position: relative; background: #060606; color: #EFE9DF; overflow: hidden; }
+.cut-film { --ground: 6 6 6; --mark: 239 233 223; position: relative; background: rgb(var(--ground)); color: rgb(var(--mark)); overflow: hidden; }
+.cut-film.is-paper { --ground: 247 246 242; --mark: 18 19 22; }
 .cut-film canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
 .cut-bar {
   position: absolute; inset: auto 0 0; z-index: 2; display: flex; align-items: center; gap: 1.25rem;
   padding: clamp(2rem, 6vw, 4.5rem) clamp(1rem, 2.2vw, 1.9rem) clamp(.7rem, 1.5vw, 1.2rem);
   font: 500 .875rem/1 var(--sans, "General Sans", system-ui, sans-serif);
-  background: linear-gradient(to top, rgb(6 6 6 / .94) 30%, rgb(6 6 6 / .72) 55%, rgb(6 6 6 / 0)); transition: opacity .35s ease;
+  background: linear-gradient(to top, rgb(var(--ground) / .9) 20%, rgb(var(--ground) / .55) 55%, rgb(var(--ground) / 0)); transition: opacity .35s ease;
 }
 .cut-film.is-playing:not(.is-awake, :has(:focus-visible)) .cut-bar { opacity: 0; }
 .cut-film.is-playing:not(.is-awake) canvas { cursor: none; }
@@ -18,9 +19,9 @@
 .cut-bar :is(button, a):hover { text-decoration-color: currentColor; }
 .cut-bar button:first-child { min-width: 2.75rem; text-align: left; }
 .cut-bar button:nth-child(2) { min-width: 4.4rem; text-align: left; }
-.cut-film :focus-visible { outline: 1px solid #EFE9DF; outline-offset: 4px; }
+.cut-film :focus-visible { outline: 1px solid; outline-offset: 4px; }
 .cut-thread { flex: 1; min-width: 2rem; height: 2rem; position: relative; cursor: pointer; touch-action: none; }
-.cut-thread::before, .cut-thread i { content: ""; position: absolute; inset: calc(50% - .5px) 0 auto; height: 1px; background: rgb(239 233 223 / .4); }
+.cut-thread::before, .cut-thread i { content: ""; position: absolute; inset: calc(50% - .5px) 0 auto; height: 1px; background: rgb(var(--mark) / .4); }
 .cut-thread i { height: 1.5px; background: #D9391F; transform-origin: 0 50%; transform: scaleX(var(--run, 0)); }
 .cut-bar.is-waiting .cut-thread::before { animation: cut-wait 1.2s ease-in-out infinite alternate; }
 @keyframes cut-wait { to { opacity: .25; } }

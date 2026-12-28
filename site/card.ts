@@ -148,12 +148,12 @@ export const CARDS: Card[] = [
   },
   {
     page: "cut/",
-    render: "cut/?frame=346&bare",
+    render: "cut/?frame=141&bare",
     title: "Cut · delineate",
-    description: "Twenty seconds of one cloth in the dark, drawn in its own threads while you watch.",
-    alt: "Cut: a sleeping face under a veil, drawn in white lines on black, with one red thread along her profile.",
+    description: "Now that everyone can build a SaaS, what is worth making? Twenty seconds, drawn live in WebGL2 and cut to its own techno.",
+    alt: "Cut: a street of windows at night, hundreds of them, each a different product in its own colours, mirrored in black water.",
     async prepare(page) {
-      await page.waitForFunction("window.__cut?.state.drawn === 346");
+      await page.waitForFunction("window.__cut?.state.drawn === 141");
     },
   },
   {
