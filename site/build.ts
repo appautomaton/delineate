@@ -11,7 +11,8 @@
 // portraits/paprika-girl/, and Assembly at assembly/ (its sheet, show.js, is what this page shows of it). Monoline
 // has no page of its own here: its card (monoline/show.js and card.css) lives in the row of works. The studies,
 // small pieces the page does not show and the footer lists, each go at their own path with their own page: Rain at
-// rain/, Glass at glass/. Flotsam is the page for every address that leads nowhere: 404.html, which GitHub Pages serves for those,
+// rain/, Glass at glass/, Sideshow at sideshow/. Flotsam is the page for every address that leads nowhere: 404.html,
+// which GitHub Pages serves for those,
 // with its scripts under flotsam/.
 
 import { execFileSync } from "node:child_process";
@@ -22,6 +23,7 @@ import { build as buildFlotsam } from "../flotsam/build.ts";
 import { build as buildGlass } from "../glass/build.ts";
 import { build as buildMonoline } from "../monoline/build.ts";
 import { build as buildRain } from "../rain/build.ts";
+import { build as buildSideshow } from "../sideshow/build.ts";
 import { DIST as GARDEN, build as buildGarden } from "../garden/build.ts";
 import { WORLDS, componentApart, kit } from "../footers/component.ts";
 import { TOOTH } from "../footers/crayon/hand.ts";
@@ -120,7 +122,8 @@ buildFlotsam(fileURLToPath(DIST));
 buildMonoline(fileURLToPath(DIST), { page: false });
 buildRain(fileURLToPath(new URL("rain/", DIST)));
 buildGlass(fileURLToPath(new URL("glass/", DIST)));
-for (const path of ["garden/index.html", "garden/gallery/index.html", "footers/index.html", "portraits/paprika-girl/index.html", "rain/index.html", "glass/index.html"]) {
+buildSideshow(fileURLToPath(new URL("sideshow/", DIST)));
+for (const path of ["garden/index.html", "garden/gallery/index.html", "footers/index.html", "portraits/paprika-girl/index.html", "rain/index.html", "glass/index.html", "sideshow/index.html"]) {
   const html = readFileSync(new URL(path, DIST), "utf8"), up = "../".repeat(path.split("/").length - 1);
   write(path, html.replace("</head>", `<link rel="icon" href="${up}favicon.svg" type="image/svg+xml">\n</head>`));
 }
