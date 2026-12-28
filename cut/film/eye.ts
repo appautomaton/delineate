@@ -95,7 +95,7 @@ void main() {
   vec3 dn = uTurn * n, bn = uTurn * ball; if (white < .999) out_ += min(seen(from(vAt, reflect(-v, dn)), 3.4 * smoothstep(EDGE - 1.5, EDGE - .5, rad)), uMost) * mirror(max(dot(dn, v), 0.)) * (1. - smoothstep(0., .45, white)) * uMirror;
   // On the dome the world is sharp. On the white it lies on a thicker film, and of the slit there is one soft bent light.
   vec3 near = from(vAt, reflect(-v, bn)); float f = mirror(max(dot(bn, v), 0.)), turn = atan(near.x, near.z) + 1.30, tall = asin(clamp(near.y, -1., 1.)) + .22, slit = exp(-turn * turn * 190.) * smoothstep(.62, .34, abs(tall)) * uSlit;
-  out_ += (min(min(seen(near, uBroken), 2.) * f * uMild, vec3(uMild)) * smoothstep(9.5, 6.5, rad) + vec3(1., .97, .92) * slit * .20) * white * uMirror;
+  out_ += (min(min(seen(near, uBroken), 2.) * f * uMild, vec3(uMild)) * smoothstep(9.5, 6.5, rad) + vec3(1., .97, .92) * slit * .20 * smoothstep(9., 6.8, rad)) * white * uMirror;
   if (uAlone > 0.) { // The rest of the eye goes into the dark, from the outside in, and its threads stay: a ring as round as a letter's.
     vec2 at = vAt.xy - uTurn[2].xy * SET; float in2 = RING - length(at);
     // And of the ring the mark's bracket stays.
