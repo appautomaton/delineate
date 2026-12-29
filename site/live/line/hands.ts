@@ -1,8 +1,8 @@
-// The eight hands the line is drawn in, each the medium of the work it passes: one ribbon, one fragment shader.
+// The nine hands the line is drawn in, each the medium of the work it passes: one ribbon, one fragment shader.
 
 import { NOISE } from "../gl.ts";
 
-export const HANDS = { crayon: 0, stem: 1, thread: 2, burin: 3, letters: 4, glass: 5, paper: 6, beads: 7 } as const;
+export const HANDS = { crayon: 0, stem: 1, thread: 2, burin: 3, letters: 4, glass: 5, paper: 6, beads: 7, nib: 8 } as const;
 export type HandName = keyof typeof HANDS;
 
 /** How far the ribbon reaches to each side of the line, in px: room for shadows, leaves and hatching. */
@@ -16,7 +16,7 @@ export const LINE_VERTEX = `#version 300 es
 precision highp float;
 layout(location=0) in vec4 aPlace;   // x y, direction
 layout(location=1) in vec4 aRun;     // side, arc length, arc length within the hand, the hand's length
-layout(location=2) in vec4 aHand;    // which hand, whether stitched, tone, mitre
+layout(location=2) in vec4 aHand;    // which hand, whether stitched or how wide, tone, mitre
 uniform vec2 uView, uFrom;
 out vec2 vAt, vNormal; out float vSide; out vec4 vRun; flat out vec2 vHand;
 void main() {
@@ -144,6 +144,11 @@ vec4 beads(float s, float v, float at, float room) {
   return over(c, lay(vec3(.16, .13, .10), smoothstep(2.6, -2.2, under) * .34 * strung));
 }
 
+vec4 nib(float along, float v, float k, float wide) {                                 // one stroke of a broad pen, pressed and let go
+  float press = .5 - .5 * cos(along / 104. + .9 * sin(along / 390.));
+  return lay(mix(vec3(.078, .263, .173), vec3(.34, .61, .46), uNight), edge(abs(v) - mix(.5, wide, press * press) * k));
+}
+
 void main() {
   float s = vRun.x, along = vRun.y, length_ = vRun.z, v = vSide; if (s > uHead) discard;
   float k = smoothstep(0., 58., along) * smoothstep(0., 58., length_ - along) * (.35 + .65 * smoothstep(0., 16., uHead - s));
@@ -155,6 +160,7 @@ void main() {
     case ${HANDS.letters}: colour = letters(along, v, k); break;
     case ${HANDS.glass}: colour = glass(s, v, k); break;
     case ${HANDS.beads}: colour = beads(s, v, along, length_); break;
+    case ${HANDS.nib}: colour = nib(along, v, k, vHand.y); break;
     default: colour = paper(s, v, k, vRun.w);
   }
 }`;

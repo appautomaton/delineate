@@ -45,11 +45,43 @@ at headline size. Everything else is drawn between them.
 ## Renocrypt
 
 A grotesque of its own, from Thin to Black and from sans to slab, with a written italic: one family in two fonts
-(`faces/renocrypt/`, `faces/renocrypt-italic/`). `faces/renocrypt/notes.md` is its brief. No page is set in it, so the site does
-not carry it: `type.ts` compiles the first set in `faces/index.ts` alone. The bench shows it at `?face=renocrypt`.
+(`faces/renocrypt/`, `faces/renocrypt-italic/`). `faces/renocrypt/notes.md` is its brief. No page is set in it, so the site carries no font of it:
+`type.ts` compiles the first set in `faces/index.ts` alone. The card on delineate's page shows it from its outlines, and the
+bench at `?face=renocrypt`.
 
 The day a page wants it, `type.ts` is where to compile both at their `web` target, under one family name, the italic as
 `font-style: italic`. The serif is `font-variation-settings: "SERF" 100`, or anything from 0.
+
+## The card
+
+`card/` is Ductus on delineate's page: one word, set as large as a card takes it, whose letters swell under a hand and grow
+their serifs a little after; a click turns it to its italic. It is a poster and not a specimen: no captions, no controls, no
+other letters. It has no page of its own. `node ductus/card/build.ts` builds it alone into `ductus/dist/card/`, and
+`node tools/serve.ts ductus/dist/card` serves it there, with `?night` for the night's colours.
+
+- **`shown.ts`** is all that is said about what it shows: a list of sides, each with its face, its lines and two colours by
+  day and by night. **To add a family, add a side**, or two where it has an italic, and the card turns through them in order.
+  Its face must be in `faces/index.ts`, have a `wght` axis, and be drawn alike at every weight; where it has `SERF`, that
+  answers the hand as well. Choose lines of about the same length, five letters or so: the longest, pressed, sets the size.
+  Then say in `site/page.html` what is now on the card.
+- **`bake.ts`** takes only the letters those lines need, from the drawings, when the site is built, so the card is never behind
+  them. It adds a weight between two others wherever a letter would stray; Renocrypt is taken at five, with and without
+  serifs, and stays within 1.6 thousandths of an em of its drawing. `pack.ts` makes text of the numbers, 6 KB packed for both sides.
+- **`word.ts`** runs a word between those places, letter by letter, sets it with its own advances and kerning, and traces it,
+  whole or as far as a hand has written it. **`press.ts`** is how letters answer, and **`card.ts`** the turn, what the card
+  does when left alone, and when it draws.
+
+What holds for it:
+
+- **It is a canvas in 2D.** The page already has as many WebGL contexts as a phone keeps, and a word is one path to fill.
+- **One side is cut by the other, never faded or bent into it.** A roman `n` and an italic one are different drawings, and
+  halfway between them is no letter. The edge leans as the italic does.
+- **The lines step from corner to corner.** The first stands to the left and the last to the right (`Word.across`). Both to the left,
+  they left a third of a wide card empty and all its weight on one side.
+- **Letters are whole.** Cut by the foot of the card the word could be an eighth larger, but the italic `y` loses the tail it is
+  worth showing for.
+- **The paper side is deeper than the page's paper.** At nearly the same colour it looked like a stain on the page.
+- **Asked for less motion, it stands still** as one picture of the family, from thin to black and from sans to slab.
 
 ## Rules
 

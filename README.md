@@ -35,6 +35,7 @@ a 3. On the project's page the 3s turn over as you scroll and show the e on thei
 | **Patch** | Six annual embroidered patches (`2026`–`2031`) stitched in WebGL2 directly from homologous standalone `<svg>` blueprints across six Merrow silhouettes and four woven textiles (twill, wool felt, cotton duck, and ripstop). Sweep across any badge to peel the stitches back to the vector drawing, or click to inspect and export `.svg`. | [`patch/`](patch) | [embroidered-micrographic](.agents/skills/embroidered-micrographic) |
 | **Zoom** | A picture book with no last page. Across a lake one window is lit; in the room a cup of tea is still warm; in the cup there is a sea. Six worlds, painted stroke by stroke in code, each inside the one before, and the lake again in the last drop of rain. | [`zoom/`](zoom) | [infinite-zoom](.agents/skills/infinite-zoom) |
 | **Cabinet** | Six openings cut into one sheet of paper, each with something to take hold of: a jewel beetle that lets out its wings, beads that fall and knock, a map that opens in one pull, a match to strike, a screen of brass pins that keeps the shape of a hand, and a painted top whose colours mix as it spins. One sun lights them all, and nothing runs until it is touched. | [`cabinet/`](cabinet) | [living-cabinet](.agents/skills/living-cabinet) |
+| **Ductus** | The letters everything here is set in, drawn in code stroke by stroke and compiled into fonts of its own. The card shows Renocrypt, the newest family: a letter swells from a hairline to black under your hand, its serifs come out after it and stay a while, and a click turns the card over to the italic. | [`ductus/`](ductus) | |
 
 And the studies, smaller pieces that delineate's page lists in its footer rather than shows:
 
@@ -151,7 +152,7 @@ mesh/        Mesh Gradient: four WebGL2 optical mesh studies, OKLab palettes, be
 patch/       Patch: six homologous SVG-to-WebGL2 embroidered patches, specimen sheet, modal, and landing card
 zoom/        Zoom: six painted worlds, each inside the last, the brush they are painted with, the fall, and landing card
 cabinet/     Cabinet: six openings and the things in them, the light, the flat prints, and landing card
-ductus/      delineate's type: the serif and the sans every page is set in, and Renocrypt, drawn stroke by stroke, their compiler, and the bench
+ductus/      delineate's type: the serif and the sans every page is set in, and Renocrypt, drawn stroke by stroke, their compiler, the bench, and the card on the page
 sideshow/    Sideshow: seven posters drawn from one WebGL2 context, their reel, and the bill beside it
 site/        delineate's own page
 tools/       the small static server the dev tools share

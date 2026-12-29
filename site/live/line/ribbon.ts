@@ -12,12 +12,14 @@ export type Stretch = {
   to: number;
   // Thread: sewn down in stitches, or lying loose from where it comes up through the cloth.
   stitched?: boolean;
+  // Nib: half its width where it is pressed hardest, in px.
+  wide?: number;
   // Paper: where it folds and shows its other side.
   folds?: number[];
 };
 
 const UNIFORMS = ["uView", "uFrom", "uHead", "uPixel", "uNight", "uInk", "uType", "uCells"] as const;
-// x y, direction | side, arc length, within the hand, the hand's length | hand, stitched, tone, mitre
+// x y, direction | side, arc length, within the hand, the hand's length | hand, stitched or how wide, tone, mitre
 const FLOATS = 12;
 // How far one hand runs on under the next, each fading as the other comes.
 const LAP = 26;
@@ -105,7 +107,7 @@ export class Ribbon {
   /** Lays the line down: the ribs of its path, and the stretches it is drawn in. */
   lay(ribs: readonly Rib[], stretches: readonly Stretch[]): void {
     const data: number[] = [];
-    this.#runs = stretches.map(({ hand, from, to, stitched, folds }) => {
+    this.#runs = stretches.map(({ hand, from, to, stitched, wide, folds }) => {
       const first = data.length / FLOATS;
       const [start, end] = [from - LAP, to + LAP];
       let [high, low] = [Infinity, -Infinity];
@@ -114,7 +116,7 @@ export class Ribbon {
         const tone = folds ? folds.filter((s) => s <= q.s).length % 2 : Math.abs(q.s - from);
         high = Math.min(high, q.y);
         low = Math.max(low, q.y);
-        for (const side of [-1, 1]) data.push(q.x, q.y, q.tx, q.ty, side, q.s, q.s - start, end - start, HANDS[hand], stitched ? 1 : 0, tone, q.mitre);
+        for (const side of [-1, 1]) data.push(q.x, q.y, q.tx, q.ty, side, q.s, q.s - start, end - start, HANDS[hand], wide ?? (stitched ? 1 : 0), tone, q.mitre);
       }
       return { first, count: data.length / FLOATS - first, high: high - HALF * 2, low: low + HALF * 2 };
     });

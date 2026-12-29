@@ -10,7 +10,7 @@ region maps, which are media and stay local.
 
 - **`page.html`**: the page, with `{{NAME}}` holes for what is drawn. In order: the opening, a headline beside a
   crayon bouquet that draws itself, comes off the paper under the pointer, and parts as the page scrolls; Cut, a film of twenty seconds, resting as a
-  still of its street of windows until played; Moments and Mesh Gradient, side by side in a low row; Assembly and Cabinet, alternating left and right across the
+  still of its street of windows until played; Moments and Mesh Gradient, side by side in a low row; Assembly, Cabinet and Ductus, alternating left and right across the
   sheet; the small works (Patch, Zoom, Characters, Collage, Portraits, Monoline), three to a row, or two on a narrow screen; Garden, plants from six gardens round its
   words, growing as the bed crosses the screen directly above the horizon; and at the foot of the page, the real
   Footers component itself as `delineate`'s own footer — opening on
@@ -26,7 +26,8 @@ region maps, which are media and stay local.
   its own: Cut at `cut/`, the Garden at `garden/` (built by `garden/build.ts`, its paths relative to the page),
   the Footers demo at `footers/`, Patch at `patch/`, Zoom at `zoom/`, Characters at `characters/`, Collage at `collage/`, Paprika Girl's separation
   page at `portraits/paprika-girl/`, Assembly at `assembly/`, Moments at `moments/`, Mesh Gradient at `mesh/`, and
-  the studies the footer lists under Studies: Rain at `rain/`, Glass at `glass/` and Sideshow at `sideshow/`. Each wears the site's tab mark,
+  the studies the footer lists under Studies: Rain at `rain/`, Glass at `glass/` and Sideshow at `sideshow/`. Ductus and
+  Monoline open no page: only their cards are written, into `ductus/` and `monoline/`. Each page wears the site's tab mark,
   since a page with no icon of its own has the browser ask for a `/favicon.ico` the site does not have.
 - **`live/`**: what runs on the page itself, in WebGL2, compiled into `assets/live/`.
   - `live/bouquet/`: the opening's flowers. `flowers.ts` says how each kind is made and `grow.ts` where each stands;
@@ -35,7 +36,7 @@ region maps, which are media and stay local.
   - `live/line/`: the one line that leaves the opening's call, passes every work in that work's own medium, and ends as
     the rule under Garden, unbroken at every width. `route.ts` says where it goes, measured from the works, and keeps to
     the margins where they are stacked; it reads the small works as a page is read, from left to right, and is brought back
-    in one long stroke to begin the next row. `hands.ts` is its eight media in one shader; `show.ts` follows the scroll, and
+    in one long stroke to begin the next row. `hands.ts` is its nine media in one shader; `show.ts` follows the scroll, and
     says when the line comes up to a work.
   - `live/works.ts`: who is awake (see below). A work is an element with `data-work` and an entry in the page's script.
   - `live/pace.ts`: how often anything may draw (see below).
@@ -53,7 +54,7 @@ region maps, which are media and stay local.
 
 What answers the reader is drawn at 60 frames a second, whatever the screen can do, and film cadences at 24 or 12. The
 bolt in the bar is high performance: off by default and remembered, it sets `data-pace="full"` on the root, which every
-loop on the page reads (the bouquet, the line, the tilt, and the cards of Moments, Mesh Gradient, Patch and Zoom), and
+loop on the page reads (the bouquet, the line, the tilt, and the cards of Moments, Mesh Gradient, Ductus, Patch and Zoom), and
 each then draws on every refresh. A loop moves by elapsed time, never by frames, or it would run fast there. Scrolling
 is the browser's own and is never held back.
 
@@ -61,7 +62,7 @@ is the browser's own and is never held back.
 
 - **The line wakes the works.** Until it comes up to one, a work is a faint print on the paper (`.awaits`). There it soaks
   in from the place the line touched, and its card's `touch()` is called, where it has one: Patch is sewn from its drawing,
-  the tiles of Moments swing on the thread, the things in the Cabinet notice in turn. What the reader has seen before the
+  the tiles of Moments swing on the thread, the things in the Cabinet notice in turn, the word on Ductus's card is written. What the reader has seen before the
   line sets out stays as it is, and a work kept waiting 1.5 s, or pointed at, wakes without it.
 - **One work moves at a time.** It is the one nearest the middle of the window, or the one under the pointer; the others are
   told to `rest()`, and slow to a stop where they are. Those side by side in a row have the page in turn, six seconds each. Portraits moves only with the scroll and stands aside.
@@ -83,7 +84,8 @@ is the browser's own and is never held back.
   deal of nothing. Now a few are out at a time, dealt at random, with one place bare for the next.
 - **The words go by the width of their column.** Under fifteen rem a small work says its first sentence only; the rest is in
   `.more`, there in the markup for search engines and AI, and shown where there is room. Write a first sentence that stands alone.
-- On a phone the film keeps its shape, and Assembly and Cabinet are between four by three and a little taller than square.
+- On a phone the film keeps its shape, Ductus is seven by five, as its word is when it fills the card, and Assembly and
+  Cabinet are between four by three and a little taller than square.
 - A card fills the height the page gives it: the rule is in its own stylesheet.
 
 ## For search engines and AI

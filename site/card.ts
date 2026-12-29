@@ -41,7 +41,7 @@ export const CARDS: Card[] = [
           .headline { font-size: 80px; }
           .opening .works { max-width: 30rem; margin: 1.75rem 0 0; font: 500 .75rem/1.9 var(--sans); letter-spacing: .1em; text-transform: uppercase; text-wrap: balance; color: var(--soft); }`,
       });
-      await page.evaluate(`document.querySelector(".headline").insertAdjacentHTML("afterend", '<p class="works">Cut&nbsp;· Moments&nbsp;· Mesh&nbsp;· Assembly&nbsp;· Cabinet&nbsp;· Patch&nbsp;· Zoom&nbsp;· Characters&nbsp;· Collage&nbsp;· Portraits&nbsp;· Garden&nbsp;· Footers</p>')`);
+      await page.evaluate(`document.querySelector(".headline").insertAdjacentHTML("afterend", '<p class="works">Cut&nbsp;· Moments&nbsp;· Mesh&nbsp;· Assembly&nbsp;· Cabinet&nbsp;· Ductus&nbsp;· Patch&nbsp;· Zoom&nbsp;· Characters&nbsp;· Collage&nbsp;· Portraits&nbsp;· Garden&nbsp;· Footers</p>')`);
       await page.waitForFunction("document.querySelector('.headline.is-drawn') && document.querySelector('.bouquet.is-drawn')");
       await settle(page, 1600); // the headline's wash settles under its strokes
     },

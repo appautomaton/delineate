@@ -97,7 +97,7 @@ export function mountLine(font: Promise<string>, met: (name: string, x: number, 
     const [low, ...others] = rows([...work.querySelectorAll<HTMLElement>(".small > .work")]);
     const places: Places = {
       width, margin: parseFloat(getComputedStyle(work).getPropertyValue("padding-left")), stacked: !beside.matches,
-      call: box(find(".call")), cut: art("cut"), low, assembly: art("assembly"), cabinet: art("cabinet"),
+      call: box(find(".call")), cut: art("cut"), low, assembly: art("assembly"), cabinet: art("cabinet"), ductus: art("ductus"),
       rows: others, garden: box(find("#garden > span")),
     };
     run = new Run(route(places), run?.head ?? 0);

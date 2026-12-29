@@ -14,9 +14,10 @@
 // page shows of it), Moments at moments/ (its card, moments/card.js, deals all twenty controls on this page,
 // a few at a time), Mesh Gradient at mesh/, Cabinet at cabinet/ (its card, cabinet/card.js, is four of its openings,
 // and a still of each is kept in cabinet/still/), Patch at patch/, and Zoom at zoom/ (their cards, patch/card.js and
-// zoom/card.js, are the first of the small works). Monoline has no page of its own here: its card (monoline/show.js and
-// card.css) is the last of them. The studies, small pieces the page does not show and the footer lists, each go at their own path with
-// their own page: Rain at rain/, Glass at glass/ and Sideshow at sideshow/. Flotsam is the page for every address that leads nowhere:
+// zoom/card.js, are the first of the small works). Ductus and Monoline have no page of their own here: Ductus's card
+// (ductus/card.js, card.css and the letters it shows, taken from their drawings) comes before the small works, and
+// Monoline's (monoline/show.js and card.css) is the last of them. The studies, small pieces the page does not show and the
+// footer lists, each go at their own path with their own page: Rain at rain/, Glass at glass/ and Sideshow at sideshow/. Flotsam is the page for every address that leads nowhere:
 // 404.html, which GitHub Pages serves for those, with its scripts under flotsam/.
 
 import { execFileSync } from "node:child_process";
@@ -36,6 +37,7 @@ import { paintStills } from "../sideshow/stills.ts";
 import { build as buildRain } from "../rain/build.ts";
 import { build as buildZoom } from "../zoom/build.ts";
 import { DIST as GARDEN, build as buildGarden } from "../garden/build.ts";
+import { build as buildDuctus } from "../ductus/card/build.ts";
 import { writeType } from "../ductus/type.ts";
 import { stamp } from "../tools/stamp.ts";
 import { componentApart } from "../footers/component.ts";
@@ -137,6 +139,7 @@ buildMesh(fileURLToPath(new URL("mesh/", DIST)));
 buildPatch(fileURLToPath(new URL("patch/", DIST)));
 buildZoom(fileURLToPath(new URL("zoom/", DIST)));
 buildCabinet(fileURLToPath(new URL("cabinet/", DIST)));
+buildDuctus(fileURLToPath(DIST), { page: false });
 for (const path of ["garden/index.html", "garden/gallery/index.html", "footers/index.html", "portraits/paprika-girl/index.html", "rain/index.html", "glass/index.html", "sideshow/index.html", "moments/index.html", "mesh/index.html"]) {
   const html = readFileSync(new URL(path, DIST), "utf8"), up = "../".repeat(path.split("/").length - 1);
   write(path, html.replace("</head>", `<link rel="icon" href="${up}favicon.svg" type="image/svg+xml">\n</head>`));
