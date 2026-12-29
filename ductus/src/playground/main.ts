@@ -484,8 +484,12 @@ document.addEventListener('pointerdown', (e) => {
 
 // ---------------------------------------------------------------- forms
 
-/** What each form is shown by. */
-const SAMPLES: Record<string, string> = { kern: 'AV', liga: 'ffi', tnum: '11', pnum: '11', zero: '0', ss01: 'g', ss02: 'a', case: '(H)', strokes: 'k' };
+/** What each form is shown by; a stylistic set, by the first character the face swaps in it. */
+const SAMPLES: Record<string, string> = { kern: 'AV', liga: 'ffi', tnum: '11', pnum: '11', zero: '0', case: '(H)', strokes: 'k' };
+for (const { tag, single } of LEAD.face.features ?? []) {
+  const code = tag.startsWith('ss') && LEAD.face.glyphs.find((g) => g.name === Object.keys(single ?? {})[0])?.unicode;
+  if (code) SAMPLES[tag] = String.fromCodePoint(code);
+}
 const FORMS = ['kern', ...new Set(VOICES.flatMap((v) => (v.face.features ?? []).map((f) => f.tag))), 'strokes'];
 const nameOf = (tag: string) => {
   if (tag === 'kern') return 'Kerning';
