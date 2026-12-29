@@ -1,6 +1,6 @@
 // Ductus on delineate's page: a card that shows the faces drawn here, one word to a side. Its letters answer a hand as if
-// pressed (press.ts), and a click turns it to its next side, a straight edge going across it at the italic's own angle. Left
-// alone, a slow press goes along the word by itself, and the card turns when it comes to the end.
+// pressed (press.ts). Left alone, a slow press goes along the word by itself, and when it comes to the end the card turns to its
+// next side, a straight edge going across it at the italic's own angle. A click is the page's: it opens the type page.
 //
 // It is one canvas, drawn only while something moves and can be seen: sixty times a second under a hand or while it turns,
 // thirty when it moves by itself, and on every refresh where the page is set to its full pace. A reader who asks for less
@@ -26,8 +26,6 @@ const PAST = 2;
 /** How long after a hand has gone the card waits before it moves by itself, and how long it takes to come to rest, in seconds. */
 const LINGER = 3;
 const SLOW = 0.7;
-/** How far a pressed hand may slip and still have clicked, in px. */
-const DRAWN = 14;
 // What a refresh may come early by, in ms, without its frame being left out.
 const EARLY = 3.5;
 
@@ -98,7 +96,6 @@ export function mountCard(host: HTMLElement): TypeCard {
 
   let hand = false;
   let [hx, hy, wx, wy] = [0, 0, 0, 0]; // where it is, in the canvas's pixels, and where it was when last drawn
-  let drawn = 0; // how far it has gone while pressed down, in the page's
   let went = -Infinity; // when it left
   let written = Infinity; // how long the word has been being written, in seconds
   let at = -PAST; // where the press that goes by itself is, in letters from the first,
@@ -175,7 +172,6 @@ export function mountCard(host: HTMLElement): TypeCard {
 
   const feel = (e: PointerEvent) => {
     const k = width / canvas.clientWidth, [x, y] = [e.offsetX * k, e.offsetY * k];
-    drawn = e.type === "pointermove" && e.buttons ? drawn + Math.hypot(x - hx, y - hy) / k : 0;
     [hx, hy] = [x, y];
     if (!hand) [wx, wy, hand] = [hx, hy, true];
     wake();
@@ -185,20 +181,7 @@ export function mountCard(host: HTMLElement): TypeCard {
     [hand, went, at, way] = [false, performance.now(), -PAST, 1];
     wake();
   };
-  // A hand drawn across the letters pressed down is not a click.
-  const click = (e: MouseEvent) => {
-    if (drawn < DRAWN) turn(e.offsetX < canvas.clientWidth / 2 ? 1 : -1);
-  };
-  const key = (e: KeyboardEvent) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    e.preventDefault();
-    if (e.repeat) return;
-    if (!hand) leave();
-    turn(1);
-  };
   const undo = new AbortController(), { signal } = undo;
-  host.addEventListener("click", click, { signal });
-  host.addEventListener("keydown", key, { signal });
   if (!calm) {
     for (const type of ["pointerenter", "pointerdown", "pointermove"] as const) host.addEventListener(type, feel, { signal });
     host.addEventListener("pointerleave", leave, { signal });

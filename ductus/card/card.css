@@ -2,6 +2,6 @@
 
 .type-card {
   position: relative; display: block; width: 100%; height: 100%; overflow: hidden;
-  cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .type-card > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

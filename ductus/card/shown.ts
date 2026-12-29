@@ -1,4 +1,4 @@
-// What the card shows, side after side: a click turns it to the next, and from the last back to the first. A family is one
+// What the card shows, side after side: left alone it turns to the next, and from the last back to the first. A family is one
 // more entry here, or two where it has an italic. bake.ts takes the letters it needs from the same list.
 
 export type Side = {

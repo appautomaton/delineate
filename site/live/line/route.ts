@@ -2,8 +2,8 @@
 // the last title, in one piece. Everything is measured from the works themselves, so it follows whatever size and shape
 // they are laid out in: beside their words, or stacked, when it keeps to the margins.
 //
-// The first six works have a way of their own: round the film, over Moments and Mesh Gradient, which share a row, and round
-// the sheet, the cabinet and the type card. The other small ones stand in rows too, two or three to each, and the line reads them as a page
+// The first five works have a way of their own: round the film, over Moments and Mesh Gradient, which share a row, and round
+// the sheet and the cabinet. The other small ones stand in rows too, one to four in each, and the line reads them as a page
 // is read: across the top of each work from left to right, down the right-hand margin, and back over the bare paper to the
 // start of the next row.
 
@@ -23,7 +23,6 @@ export type Places = {
   low: Row; // Moments and Mesh Gradient
   assembly: Box;
   cabinet: Box;
-  ductus: Box;
   rows: readonly Row[];
   garden: Box; // the words of its title
 };
@@ -36,9 +35,9 @@ const grown = (o: Box, d: number): Box => ({ x: o.x - d, y: o.y - d, r: o.r + d,
 // How near the line comes to a work before it has reached it, in px.
 const NEAR = 40;
 
-// Each small work has its stretch of the line in its own medium: Patch is sewn, Zoom engraved, Characters set in letters,
+// Each small work has its stretch of the line in its own medium: Ductus is written with a broad nib, Patch is sewn, Zoom engraved, Characters set in letters,
 // Collage cut from stamp paper, Portraits drawn, and Monoline in leaf.
-const HANDS: Record<string, Stretch["hand"]> = { patch: "thread", zoom: "burin", characters: "letters", collage: "paper", portraits: "crayon", monoline: "stem" };
+const HANDS: Record<string, Stretch["hand"]> = { ductus: "nib", patch: "thread", zoom: "burin", characters: "letters", collage: "paper", portraits: "crayon", monoline: "stem" };
 // Letters would hang upside down on the way back, and folded paper lies flat on its work: these end where the work does.
 const STOPS = new Set<Stretch["hand"]>(["letters", "paper"]);
 // How many times the paper folds across its work.
@@ -53,29 +52,28 @@ export function route(places: Places): Route {
   const rise = stacked ? 13 : 24; // how far over a small work the line passes
 
   const path = new Path(places.call.r + 5, places.call.b + 2);
-  down(path, places, sheet, lane.right, rows[0].top - rise - 70);
+  down(path, places, sheet, lane, rows[0].top - rise - 70);
   const strung = along(path, rows, lane, rise, garden.b - 60);
   home(path, garden, v);
 
   const walk = path.walk();
-  const { burin, thread, glass, crayon, beads, nib } = walk.marks;
+  const { burin, thread, glass, crayon, beads } = walk.marks;
   const hands: Stretch[] = [
     { hand: "crayon", from: 0, to: burin },
     { hand: "burin", from: burin, to: thread },
     { hand: "thread", from: thread, to: glass },
     { hand: "glass", from: glass, to: crayon },
     { hand: "crayon", from: crayon, to: beads },
-    { hand: "beads", from: beads, to: nib },
-    { hand: "nib", from: nib, to: walk.length, wide: Math.min(6.6, (places.ductus.x - lane.left) * 0.45) },
+    { hand: "beads", from: beads, to: walk.length },
   ];
   for (const { hand, mark, folds } of strung) {
     const from = walk.marks[mark];
     hands.at(-1)!.to = from;
-    hands.push({ hand, from, to: walk.length, stitched: hand === "thread", ...(folds && { folds: folds.map((f) => walk.marks[f]) }) });
+    hands.push({ hand, from, to: walk.length, stitched: hand === "thread", ...(hand === "nib" && { wide: Math.min(6.6, rise * 0.3) }), ...(folds && { folds: folds.map((f) => walk.marks[f]) }) });
   }
 
-  const { cut, low, assembly, cabinet, ductus } = places;
-  const works = [...Object.entries({ cut, assembly, cabinet, ductus }).map(([name, box]) => ({ name, box })), ...[low, ...rows].flatMap((row) => row.works)];
+  const { cut, low, assembly, cabinet } = places;
+  const works = [...Object.entries({ cut, assembly, cabinet }).map(([name, box]) => ({ name, box })), ...[low, ...rows].flatMap((row) => row.works)];
   const touches = works.map(({ name, box }): Touch => {
     const o = grown(box, NEAR);
     const { s, x, y } = walk.steps.find((p) => p.x > o.x && p.x < o.r && p.y > o.y && p.y < o.b) ?? walk.steps.at(-1)!;
@@ -84,10 +82,10 @@ export function route(places: Places): Route {
   return { walk, stretches: hands, touches: touches.sort((a, b) => a.s - b.s) };
 }
 
-// The first six: crayon, a graver round the film, a thread the controls hang from, blown glass over the plates and down the
-// right-hand side at `right`, crayon again round the sheet, beads along the openings of the cabinet, let down at the left, and
-// a broad nib round the type card and back to the left, as far down as `end`.
-function down(path: Path, { width, stacked, margin, call, low, ...works }: Places, sheet: Box, right: number, end: number): void {
+// The first five: crayon, a graver round the film, a thread the controls hang from, blown glass over the plates and down the
+// right-hand side, crayon again round the sheet, and beads along the openings of the cabinet, let down at the left as
+// far as `end`.
+function down(path: Path, { width, stacked, margin, call, low, ...works }: Places, sheet: Box, { left, right }: { left: number; right: number }, end: number): void {
   const [{ box: moments }, { box: mesh }] = low.works;
   const v = width / 100;
   const inset = margin * 0.45;
@@ -134,12 +132,11 @@ function down(path: Path, { width, stacked, margin, call, low, ...works }: Place
 
   path.mark("crayon");
   const cabinet = grown(works.cabinet, stacked ? inset : 17);
-  const ductus = grown(works.ductus, stacked ? inset : 18);
   if (stacked) {
     path
       .corners([[sheet.r, sheet.y], [sheet.x, sheet.y], [sheet.x, sheet.b], [sheet.r, sheet.b], [sheet.r, sheet.b + 90]], 22)
       .mark("beads")
-      .corners([[cabinet.r, cabinet.y], [cabinet.x, cabinet.y], [cabinet.x, cabinet.b + 50]], 26);
+      .corners([[cabinet.r, cabinet.y], [cabinet.x, cabinet.y], [cabinet.x, Math.max(end, cabinet.b + 30)]], 26);
   } else {
     path
       .curve(right, past + (sheet.y - past) * 0.8, sheet.r + 14 * v, sheet.y, sheet.r - 20, sheet.y)
@@ -148,10 +145,8 @@ function down(path: Path, { width, stacked, margin, call, low, ...works }: Place
       .mark("beads")
       .curve(cabinet.r + 2.6 * v, sheet.b + 6, cabinet.r + 2.6 * v, cabinet.y, cabinet.r - 7 * v, cabinet.y)
       .corners([[cabinet.x, cabinet.y], [cabinet.x, cabinet.y + cabinet.h * 0.7]], 34)
-      .curve(cabinet.x, cabinet.y + cabinet.h * 0.98, ductus.x, cabinet.y + cabinet.h * 0.72, ductus.x, ductus.y - 56);
+      .curve(cabinet.x, cabinet.y + cabinet.h * 0.98, left, cabinet.y + cabinet.h * 0.86, left, Math.max(end, cabinet.b + 30));
   }
-  // There is room for a corner under the card, however near the first row stands.
-  path.mark("nib").corners([[ductus.x, ductus.y], [ductus.r, ductus.y], [ductus.r, ductus.b], [ductus.x, ductus.b], [ductus.x, Math.max(end, ductus.b + 30)]], 26);
 }
 
 // Along the rows. Each hand takes over in the bare paper before its work, and where the last work of a row has a hand that

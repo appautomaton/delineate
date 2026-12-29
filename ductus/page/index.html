@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ductus · delineate</title>
+<meta name="description" content="Delineate, Renocrypt and AppAutomaton: three type families drawn in code stroke by stroke, and what each can do as a variable font, moving under your hand.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>
+  (() => {
+    const root = document.documentElement;
+    root.dataset.theme = "day";
+    try {
+      const asked = new URLSearchParams(location.search).get("light"), saved = localStorage.getItem("delineate-theme");
+      root.dataset.theme = [asked, saved].find((v) => v === "day" || v === "night") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day");
+      if (localStorage.getItem("delineate-pace") === "full") root.dataset.pace = "full";
+    } catch {}
+  })();
+</script>
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+<link rel="preload" href="../type/delineate.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../type/renocrypt.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../type/type.css">
+<link rel="stylesheet" href="../type/delineate.css">
+<link rel="stylesheet" href="../type/renocrypt.css">
+<link rel="stylesheet" href="page/page.css">
+<script type="module" src="page/main.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="home" href="../">delineate</a>
+  <h1>Ductus</h1>
+  <nav aria-label="Ductus">
+    <button type="button" data-light>Night</button>
+    <a href="https://github.com/appautomaton/delineate/tree/main/ductus">Source</a>
+  </nav>
+</header>
+
+<main>
+  <nav class="names" aria-label="The families" data-names>
+    <a class="navy" href="#delineate" aria-label="Delineate"><span class="name" data-name="delineate"><span>Delin</span><span>eate</span></span><small>A sans and a serif cut by one chisel</small></a>
+    <a class="green" href="#renocrypt" aria-label="Renocrypt"><span class="name" data-name="renocrypt"><span>Reno</span><span>crypt</span></span><small>From hairline to black</small></a>
+    <a class="sheet" href="#appautomaton" aria-label="AppAutomaton"><span class="name" data-name="appautomaton"><span class="sans">App</span><span>Automaton</span></span><small>The pair this site is set in</small></a>
+  </nav>
+
+  <article class="family delineate" id="delineate" aria-labelledby="delineate-h">
+    <section class="plate navy" data-plate="serif">
+      <header class="lead"><h2 id="delineate-h">Delineate</h2><p>For reports, slides and anything a company signs. The sans is light and quiet in a paragraph. The serif is bold and sharp, and stands on flat slabs. They are one font.</p></header>
+      <p class="big" data-text>Quiet figures,<br>large claims</p>
+      <div class="rail" data-rail="Serif" data-ends="Sans, Serif" data-stops="0, 50, 100"></div>
+      <div class="say"><h3>One axis from sans to serif</h3><p>The serifs grow out of the ends of the strokes. The g has one storey in the sans and two in the serif, and no drawing lies between those, so the font changes it halfway.</p><output></output></div>
+    </section>
+
+    <section class="plate paper" data-plate="space">
+      <div class="space">
+        <p class="one" data-one aria-hidden="true">a</p>
+        <div class="field" data-field aria-hidden="true"></div>
+      </div>
+      <div class="pick" role="group" aria-label="Letter" data-pick="agReQ&amp;5"></div>
+      <div class="say"><h3>Six drawings, and everything between them</h3><p>The six letters in full ink are drawn. The font works out all the others, at any weight and any serif. A dot marks a place where this letter bent on the way and was given a drawing of its own. Point anywhere in the field.</p><output></output></div>
+    </section>
+
+    <section class="plate navy" data-plate="written">
+      <div class="written"><svg data-written role="img" aria-label="A letter written stroke by stroke"></svg><div><svg data-near aria-hidden="true"></svg><p class="about" data-about></p></div></div>
+      <div class="pick" role="group" aria-label="Letter" data-pick="Q&amp;Rfge"></div>
+      <div class="rail" data-rail="Written" data-ends="Set down, Finished"></div>
+      <div class="say"><h3>Written, then cut</h3><p>A ductus is the order and direction of the strokes in a letter. Every letter here is kept that way, as whole strokes that overlap, and the outline is what they leave.</p><output></output></div>
+    </section>
+
+    <section class="plate paper" data-plate="hand">
+      <p class="big italic" data-text>In a fine,<br>firm hand</p>
+      <div class="rail" data-rail="Serif" data-ends="Sans, Serif" data-stops="0, 50, 100"></div>
+      <div class="say"><h3>An italic that picks up a pen</h3><p>On the sans it leans 12° and stays itself. On the serif it is written: the a has one storey, the f goes below the line, and the last strokes turn up.</p><output></output></div>
+    </section>
+
+    <section class="plate sheet report" aria-label="Delineate in a report">
+      <h3>The white between letters is drawn too</h3>
+      <p class="stand">Two stems stand apart by a share of the white inside the letter. That share is set four times, for small letters and capitals, sans and serif. Every other letter is measured against those.</p>
+      <figure>
+        {{WHITES}}
+        <figcaption>The white between two letters as a share of the white inside one, from stem to stem, at Regular.</figcaption>
+      </figure>
+      <div class="text">
+        <p>Spacing decides whether a page looks calm. Set the letters too close and the stems bunch into dark bars. Set them too far apart and a word falls into pieces. The eye wants the white inside an n and the white beside it to keep one beat.</p>
+        <p>The serif needs more room than the sans, because its slabs stand in the gap and use some of it up. Capitals are wider inside than small letters, so they take a smaller share. Nobody places the other letters by hand: each one is measured against the n or the H until the beat holds.</p>
+      </div>
+      <table>
+        <caption>Stems and whites of the n, in thousandths of an em</caption>
+        <thead><tr><td></td><th scope="col">Stem, sans</th><th scope="col">Stem, serif</th><th scope="col">White, sans</th><th scope="col">White, serif</th></tr></thead>
+        <tbody>{{STEMS}}</tbody>
+      </table>
+    </section>
+  </article>
+
+  <article class="family renocrypt" id="renocrypt" aria-labelledby="renocrypt-h">
+    <section class="plate green" data-plate="weight">
+      <header class="lead"><h2 id="renocrypt-h">Renocrypt</h2><p>A grotesque for people who read a lot and are read closely. Plain at a glance. On a second look the capitals keep the uneven widths of an inscription, and the R kicks.</p></header>
+      <p class="big" data-text><span>Thin ice,</span><br><span>black coffee</span></p>
+      <div class="rail" data-rail="Weight" data-ends="Thin, Black" data-stops="0, 25, 37.5, 50, 75, 100"></div>
+      <div class="say"><h3>Hairline to black</h3><p>A stroke grows about its own middle, to both sides at once, so a letter gets heavier without leaning or shifting. What stands on a line can only grow inward, and the letter answers by getting wider.</p><output></output></div>
+    </section>
+
+    <section class="plate paper" data-plate="slab">
+      <p class="case" data-case role="img" aria-label="Every character of Renocrypt">{{CASE}}</p>
+      <div class="say"><h3>A slab is one more stroke</h3><p>At 0 it lies hidden inside the end it stands on. At 100 it is flat, square and nearly as thick as the letter’s thin strokes. The skeleton under it never moves.</p><output></output></div>
+    </section>
+
+    <section class="plate green" data-plate="cut">
+      <p class="big cut" role="img" aria-label="Key &amp; value, cut from roman to italic"><span data-roman aria-hidden="true">Key &amp; value</span><i data-italic aria-hidden="true">Key &amp; value</i></p>
+      <div class="rail" data-rail="Cut" data-ends="Roman, Italic"></div>
+      <div class="say"><h3>Roman and italic are two fonts</h3><p>Halfway between the two forms of a or y there is no letter, so no axis runs from one to the other. The italic is written: v comes up in one even curve, y is a u with a tail, and &amp; is the word et. The cut leans as the italic does.</p><output></output></div>
+    </section>
+
+    <section class="plate paper" data-plate="figures">
+      <dl class="figures" data-figures>{{FIGURES}}</dl>
+      <p class="line" data-line>(A–Z) back &amp; forth at 10:00</p>
+      <div class="switches" role="group" aria-label="Features" data-switches></div>
+      <div class="say"><h3>Other forms, already inside</h3><p>These are OpenType features. A style sheet asks for one by its tag, and the letter is swapped for another of the same family.</p><output></output></div>
+    </section>
+  </article>
+
+  <article class="family appautomaton" id="appautomaton" aria-labelledby="appautomaton-h">
+    <section class="plate sheet" data-plate="size">
+      <header class="lead"><h2 id="appautomaton-h">AppAutomaton</h2><p>A serif for names and headlines, a sans for reading and labels. Every page of this site is set in the two of them, including these words.</p></header>
+      <div class="sizes"><p class="f0" data-enlarged>Eyesight</p><p class="f1" data-enlarged>Eyesight</p><p class="f0 true" data-true>Eyesight</p><p class="f1 true" data-true>Eyesight</p></div>
+      <div class="rail" data-rail="Size" data-ends="16 px, 96 px" data-stops="0, 100"></div>
+      <div class="say"><h3>A drawing for every size</h3><p>Below, the word at its true size. Above, the same drawing enlarged. As it gets small the letters open, thin strokes thicken and everything stands further apart. The browser chooses the drawing by itself.</p><output></output></div>
+    </section>
+
+    <section class="plate night" data-plate="grade">
+      <div class="twice">
+        <div><h4>Weight</h4><p data-weight>{{PASSAGE}}</p></div>
+        <div><h4>Grade</h4><p data-grade>{{PASSAGE}}</p></div>
+      </div>
+      <div class="rail" data-rail="Grade" data-ends="Lighter, Darker" data-stops="0, 50, 100"></div>
+      <div class="say"><h3>Darker, and nothing moves</h3><p>Weight makes every letter wider, so the lines break again. Grade thickens the strokes and leaves the widths alone. By night this site sets it to −40, because light letters on a dark page look heavier than they are.</p><output></output></div>
+    </section>
+
+    <section class="plate sheet" data-plate="kern">
+      <p class="big kern" data-kern role="img" aria-label="Toy Avatar">Toy Avatar</p>
+      <div class="rail" data-rail="Kerning" data-ends="None, As measured"></div>
+      <div class="say"><h3>{{PAIRS}} pairs, none typed</h3><p>Kerning closes the holes that shapes leave between them. It is measured from the outlines, and it changes with weight and size. The strips show what it takes away. The largest here is given in thousandths of an em.</p><output></output></div>
+    </section>
+
+    <section class="plate sheet files" aria-labelledby="files-h">
+      <h3 id="files-h">Six files hold all of it</h3>
+      <div class="wide"><table>
+        <thead><tr><th scope="col">Family</th><th scope="col">Varies in</th><th scope="col">Glyphs</th><th scope="col">Kerning pairs</th><th scope="col">WOFF2</th></tr></thead>
+        <tbody>{{FILES}}</tbody>
+      </table></div>
+      <p>The drawings are TypeScript. The compiler that turns them into variable fonts is in the same folder and uses no package. <a href="https://github.com/appautomaton/delineate/tree/main/ductus">Read the source</a></p>
+    </section>
+  </article>
+</main>
+</body>
+</html>

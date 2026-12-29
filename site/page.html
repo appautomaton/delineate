@@ -301,7 +301,7 @@
   .field canvas { position: absolute; inset: 0; width: 100%; height: 100%; mask-image: radial-gradient(closest-side, #000 62%, transparent); }
 
   /* The works. A large one is sixteen by nine beside its words, left and right in turn. A small one stands over its words
-     and shares its row: two to a row on a narrow screen, three on a wide one, every other a little lower, so the line has
+     and shares its row: two to a row on a narrow screen, three or four on a wide one, every other a little lower, so the line has
      a way down between them. All in a row are equally high (--art), and between any two rows lies the same breath of bare
      paper (--beat). On a screen too narrow for words beside a work the large ones lie under theirs. */
   #work { --beat: clamp(5.5rem, 16svh, 11rem); --beside: clamp(1.75rem, 4vw, 3rem); --between: clamp(1.125rem, 4.4vw, 4rem); --step: clamp(1.75rem, 5svh, 3.5rem);
@@ -332,13 +332,19 @@
   @media (max-width: 39.99rem) {
     .show > .assembly-host { aspect-ratio: 4 / 3; }
     .show > .cabinet-host { aspect-ratio: 1 / 1.12; }
-    .show > .ductus-host { aspect-ratio: 7 / 5; }
     .small h2 { font-size: min(1.375rem, 5.6vw); }
     .small p { margin-top: .6rem; font-size: .8125rem; line-height: 1.55; }
     .small .take { gap: .8rem 1rem; margin-top: 1rem; font-size: .625rem; }
   }
+  /* Seven to go round: on a narrow screen the type card, whose word needs the width, has both columns of its row. */
+  @media (max-width: 47.99rem) {
+    .small--three > :first-child { grid-column: 1 / -1; --art: calc((100vw - 2 * var(--margin)) * .6); }
+    .small--three > .work:nth-child(2n) { padding-top: 0; }
+    .small--three > .work:nth-child(3) { padding-top: var(--step); }
+  }
   @media (min-width: 48rem) {
-    .small:not(.small--low) { --cols: 3; --art: calc(var(--col) * .84); }
+    .small--three { --cols: 3; --art: calc(var(--col) * .84); }
+    .small--four { --cols: 4; --art: calc(var(--col) * 1.06); --between: clamp(1.125rem, 3.2vw, 3rem); }
   }
   @media (min-width: 64rem) {
     .show { --art: calc((100vw - 2 * var(--margin) - var(--beside)) * 1.8 / 2.8 * 9 / 16); grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); }
@@ -375,7 +381,10 @@
   @media (max-width: 40rem) { #pen svg { width: 56px; height: 56px; } }
 
   .cabinet-host:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
-  .ductus-host > :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 0; }
+  /* The type page grows out of the card it was opened from. */
+  @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+  .ductus-host, .ductus-host > [data-ductus] { display: block; height: 100%; }
+  .ductus-host:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 0; }
   /* Patch: one dealt embroidered badge resting at a slight angle on this page's paper, peeling to <svg> under the pointer. */
   .patch-host { display: block; width: 100%; height: 100%; text-decoration: none; border-radius: .5rem; }
   .patch-host > [data-patch-card] { width: 100%; height: 100%; }
@@ -572,16 +581,15 @@
         <a class="cabinet-host" data-work="cabinet" href="cabinet/" aria-label="Open Cabinet"><div data-cabinet-card aria-hidden="true"></div></a>
       </article>
 
-      <article class="work show show--turned" aria-labelledby="ductus">
-        <div class="piece-text">
-          <h2 id="ductus"><span>Ductus</span></h2>
-          <p>The letters you are reading, drawn in code stroke by stroke. On the card is Delineate, the newest: under your hand it swells from a hairline to bold and grows its serifs. A click turns it over to its italic, and the next to Renocrypt.</p>
-          <div class="take"><a class="link" href="https://github.com/appautomaton/delineate/tree/main/ductus">Source</a></div>
-        </div>
-        <div class="ductus-host" data-work="ductus"><div data-ductus role="button" tabindex="0" aria-label="Turn the card over"></div></div>
-      </article>
-
-      <div class="small">
+      <div class="small small--three">
+        <article class="work" aria-labelledby="ductus">
+          <div class="piece-text">
+            <h2 id="ductus"><span>Ductus</span></h2>
+            <p>The letters everything here is set in, drawn in code stroke by stroke.<span class="more"> Three families, each one a variable font. Open it to see what they can do, moving under your hand.</span></p>
+            <div class="take"><a class="link" href="ductus/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/ductus">Source</a></div>
+          </div>
+          <div class="work-art" data-work="ductus"><a class="ductus-host" href="ductus/" aria-label="Open Ductus" draggable="false"><div data-ductus aria-hidden="true"></div></a></div>
+        </article>
         <article class="work" aria-labelledby="patch">
           <div class="piece-text">
             <h2 id="patch"><span>Patch</span></h2>
@@ -598,6 +606,9 @@
           </div>
           <div class="work-art" data-work="zoom"><a class="zoom-host" href="zoom/" aria-label="Open Zoom"><div data-zoom-card aria-hidden="true"></div></a></div>
         </article>
+      </div>
+
+      <div class="small small--four">
         <article class="work" aria-labelledby="characters">
           <div class="piece-text">
             <h2 id="characters"><span>Characters</span></h2>
@@ -809,6 +820,7 @@
     const [{ mountCard }] = await Promise.all([import("./ductus/card.js"), loadStyle("ductus/card.css")]);
     return () => mountCard(document.querySelector("[data-ductus]"));
   } });
+  document.querySelector(".ductus-host").addEventListener("click", (e) => (e.currentTarget.style.viewTransitionName = "type-card"));
   // Patch keeps the badge it was dealt, and Zoom its place in the fall, when they are let go and made again.
   let year;
   works.add("patch", { gpu: true, load: async () => {

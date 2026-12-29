@@ -1,6 +1,6 @@
 // Builds the type card into a folder laid out as a site's root: its modules under ductus/, compiled from TypeScript a module
 // to a file, with its letters, taken from the drawings (bake.ts), and its stylesheet. A host page needs ductus/card.js and
-// ductus/card.css, as delineate's does. The card has no page on the site; built alone it comes with a bare one, to look at.
+// ductus/card.css, as delineate's does. Built alone it comes with a bare page, to look at.
 //
 //   node ductus/card/build.ts [<out>]        (writes ductus/dist/card; node tools/serve.ts ductus/dist/card serves it)
 
@@ -34,10 +34,9 @@ const PAGE = `<!doctype html>
 <style>
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #F8F7F2; }
   [data-theme="night"] body { background: #111A24; }
-  #art { width: min(90vw, 56rem); aspect-ratio: 16 / 9; }
-  @media (max-width: 40rem) { #art { aspect-ratio: 7 / 5; } }
+  #art { width: min(90vw, 56rem); aspect-ratio: 1 / .84; max-width: 26rem; }
 </style>
-<div id="art"><div id="card" role="button" tabindex="0" aria-label="Turn the card over"></div></div>
+<div id="art"><div id="card"></div></div>
 <script type="module">
   import { mountCard } from "./ductus/card.js";
   if (location.search.includes("night")) document.documentElement.dataset.theme = "night";

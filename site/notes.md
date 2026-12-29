@@ -10,8 +10,8 @@ region maps, which are media and stay local.
 
 - **`page.html`**: the page, with `{{NAME}}` holes for what is drawn. In order: the opening, a headline beside a
   crayon bouquet that draws itself, comes off the paper under the pointer, and parts as the page scrolls; Cut, a film of twenty seconds, resting as a
-  still of its street of windows until played; Moments and Mesh Gradient, side by side in a low row; Assembly, Cabinet and Ductus, alternating left and right across the
-  sheet; the small works (Patch, Zoom, Characters, Collage, Portraits, Monoline), three to a row, or two on a narrow screen; Garden, plants from six gardens round its
+  still of its street of windows until played; Moments and Mesh Gradient, side by side in a low row; Assembly and Cabinet, left and right across the
+  sheet; the small works, Ductus, Patch and Zoom in a row of three and Characters, Collage, Portraits and Monoline in a row of four, or two to a row on a narrow screen; Garden, plants from six gardens round its
   words, growing as the bed crosses the screen directly above the horizon; and at the foot of the page, the real
   Footers component itself as `delineate`'s own footer — opening on
   the Crayon world as its first pill (on the page's own paper) and switching across all seven worlds. Both the
@@ -26,8 +26,8 @@ region maps, which are media and stay local.
   its own: Cut at `cut/`, the Garden at `garden/` (built by `garden/build.ts`, its paths relative to the page),
   the Footers demo at `footers/`, Patch at `patch/`, Zoom at `zoom/`, Characters at `characters/`, Collage at `collage/`, Paprika Girl's separation
   page at `portraits/paprika-girl/`, Assembly at `assembly/`, Moments at `moments/`, Mesh Gradient at `mesh/`, and
-  the studies the footer lists under Studies: Rain at `rain/`, Glass at `glass/` and Sideshow at `sideshow/`. Ductus and
-  Monoline open no page: only their cards are written, into `ductus/` and `monoline/`. Each page wears the site's tab mark,
+  the studies the footer lists under Studies: Rain at `rain/`, Glass at `glass/` and Sideshow at `sideshow/`. Ductus is at `ductus/`, its
+  card's files beside its page's. Monoline opens no page: only its card is written, into `monoline/`. Each page wears the site's tab mark,
   since a page with no icon of its own has the browser ask for a `/favicon.ico` the site does not have.
 - **`live/`**: what runs on the page itself, in WebGL2, compiled into `assets/live/`.
   - `live/bouquet/`: the opening's flowers. `flowers.ts` says how each kind is made and `grow.ts` where each stands;
@@ -43,7 +43,8 @@ region maps, which are media and stay local.
 - **`headline.ts`**: the headline, written in the Footers' crayon along the strokes of the page's own serif (`ductus/setting.ts`),
   letter by letter, stems first and serifs last. `.headline` sets the same words under it, unseen, at the same weight,
   tracking and leading; change one and change the other.
-- **`type/`**: the two fonts and `type.css`, compiled from `ductus/`. Every page of the site takes its type from there.
+- **`type/`**: the two fonts and `type.css`, compiled from `ductus/`. Every page of the site takes its type from there. Beside them
+  are Delineate and Renocrypt, each with a stylesheet of its own, for the type page and any other that asks.
 - **`icons.ts`**: the icons, drawn with the Footers' crayon (`footers/crayon/`), and the tab's mark, flat, since at
   sixteen pixels the grain is only noise.
 - **`portrait.ts`**, **`raster.ts`**: the first splits a layered portrait into one standalone SVG per plane, each keeping
@@ -75,8 +76,8 @@ is the browser's own and is never held back.
 ## One measure
 
 - **A large work is sixteen by nine beside its words; the small ones stand over theirs and share a row.** Two to a row on a
-  narrow screen, three from 48rem on, every other a step lower, so the line has a way down between them. A small work never
-  has a row to itself, on a phone either.
+  narrow screen, three or four from 48rem on, every other a step lower, so the line has a way down between them. The row of four
+  has the works that stand upright. There are seven, so on a phone one has a row to itself: Ductus, whose word needs the width.
 - **All in a row are equally high (`--art`),** and between any two rows lies `--beat` of bare paper. Nothing else on the page
   sets a height of its own above the foot, except the Garden's bed.
 - **A work is as large as what it shows.** Moments and Mesh Gradient show small things, and have a low row to themselves,
@@ -84,7 +85,7 @@ is the browser's own and is never held back.
   deal of nothing. Now a few are out at a time, dealt at random, with one place bare for the next.
 - **The words go by the width of their column.** Under fifteen rem a small work says its first sentence only; the rest is in
   `.more`, there in the markup for search engines and AI, and shown where there is room. Write a first sentence that stands alone.
-- On a phone the film keeps its shape, Ductus is seven by five, as its word is when it fills the card, and Assembly and
+- On a phone the film keeps its shape, and Assembly and
   Cabinet are between four by three and a little taller than square.
 - A card fills the height the page gives it: the rule is in its own stylesheet.
 

@@ -215,6 +215,16 @@ export const CARDS: Card[] = [
     },
   },
   {
+    // Asking for less motion, the names stand still, each going from thin to its boldest as it is read.
+    page: "ductus/",
+    render: "ductus/?light=day",
+    alt: "Ductus: the names of three type families, Delineate on navy, Renocrypt on green and AppAutomaton on paper, each set in itself and going from thin to bold.",
+    async prepare(page) {
+      await page.addStyleTag({ content: ".bar nav { visibility: hidden !important; }" });
+      await settle(page, 600);
+    },
+  },
+  {
     // Sideshow's first screen is its bill, every company in its own face, beside the first of its posters.
     page: "sideshow/",
     render: "sideshow/",

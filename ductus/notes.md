@@ -10,6 +10,9 @@ and what draws by hand can write with the same strokes: the landing page's headl
   `"AppAutomaton Sans"`, each one file for every weight from 300 to 700 and for every size. The one copy lies at `type/` on
   the site; the path finds it from a work's folder there and from the root where a work is served alone. A build asks
   for it with `writeType(out)`, a dev server may serve `type()` under `/type` (`type.ts`).
+- **Another family.** `type/delineate.css` and `type/renocrypt.css` each name a roman and an italic under one family name, for every
+  weight they have. The serif is `font-variation-settings: "SERF" 100`, or anything from 0. The site carries them
+  (`writeFamilies(out)`), and a page that does not ask for one fetches nothing of it. The type page (below) is set in all of them.
 - **The strokes.** `setLine(FACES.serif, "words", { size, at, tracking })` (`setting.ts`) sets a line as the browser does,
   kerned, and gives each letter's outline and its strokes in the order they are made, each as its two sides.
 
@@ -45,25 +48,20 @@ at headline size. Everything else is drawn between them.
 ## Renocrypt
 
 A grotesque of its own, from Thin to Black and from sans to slab, with a written italic: one family in two fonts
-(`faces/renocrypt/`, `faces/renocrypt-italic/`). `faces/renocrypt/notes.md` is its brief. No page is set in it, so the site carries no font of it:
-`type.ts` compiles the first set in `faces/index.ts` alone. The card on delineate's page shows it from its outlines, and the
-bench at `?face=renocrypt`.
-
-The day a page wants it, `type.ts` is where to compile both at their `web` target, under one family name, the italic as
-`font-style: italic`. The serif is `font-variation-settings: "SERF" 100`, or anything from 0.
+(`faces/renocrypt/`, `faces/renocrypt-italic/`). `faces/renocrypt/notes.md` is its brief. A page takes it with `type/renocrypt.css`, and the bench shows it at `?face=renocrypt`.
 
 ## Delineate
 
 A sans and a serif cut by one chisel, from Thin to Bold, with an italic that is calm on the sans and written on the serif: one family in two
-fonts (`faces/delineate/`, `faces/delineate-italic/`), and `faces/delineate/notes.md` is its brief. It is taken up in the same way as
-Renocrypt the day a page wants it. Its `g`, and the italic's `a`, `æ` and `f`, change their drawing halfway along `SERF`. A feature says so with
+fonts (`faces/delineate/`, `faces/delineate-italic/`), and `faces/delineate/notes.md` is its brief. A page takes
+it with `type/delineate.css`. Its `g`, and the italic's `a`, `æ` and `f`, change their drawing halfway along `SERF`. A feature says so with
 `when` (`src/face.ts`), and the compiler writes it as a feature variation, so a page has nothing to switch on.
 
 ## The card
 
 `card/` is Ductus on delineate's page: one word, set as large as a card takes it, whose letters swell under a hand and grow
-their serifs a little after; a click turns it to its italic, and on to the next family. It is a poster and not a specimen: no captions, no controls, no
-other letters. It has no page of its own. `node ductus/card/build.ts` builds it alone into `ductus/dist/card/`, and
+their serifs a little after; left alone it turns to its italic, and on to the next family. It is a poster and not a specimen: no captions, no controls, no
+other letters. A click opens the type page. `node ductus/card/build.ts` builds it alone into `ductus/dist/card/`, and
 `node tools/serve.ts ductus/dist/card` serves it there, with `?night` for the night's colours.
 
 - **`shown.ts`** is all that is said about what it shows: a list of sides, each with its face, its lines and two colours by
@@ -93,6 +91,31 @@ What holds for it:
   worth showing for.
 - **The paper side is deeper than the page's paper.** At nearly the same colour it looked like a stain on the page.
 - **Asked for less motion, it stands still** as one picture of the family, from thin to black and from sans to slab.
+
+## The type page
+
+`page/` is Ductus at `ductus/` on the site: the families' names, each set in itself, and then a plate of colour for each thing
+their fonts can do. The letters are the picture, and they are the web fonts themselves, moved along their own axes.
+`node ductus/page/build.ts` builds it alone into `ductus/dist/page/`, and `node tools/serve.ts ductus/dist/page` serves it at
+`/ductus/`.
+
+- **One plate shows one thing, and one thing is shown once**, in the family that shows it best: the way from sans to serif, the
+  field of weight and serif, a letter written stroke by stroke, the italic and a report in Delineate; weight, the slab, the cut from roman to
+  italic and the features in Renocrypt; size, grade and kerning in AppAutomaton. A new family brings the plates it has a reason for,
+  not a set of all of them.
+- **The words are the demonstration.** "Quiet figures, large claims" goes from the light sans to the bold serif, and "Thin ice, black
+  coffee" trades one weight for the other. Choose words that mean what the axis does, and have the letters that change most in them.
+- **A plate moves by itself, and a hand takes over.** The rail is as wide as the letters, so a mouse anywhere over a plate points along
+  it, and it is a slider for a finger or a keyboard (`plate.ts`). One plate moves at a time, the one nearest the middle of the window.
+  Asked for less motion, none moves until a hand does it.
+- **What is written small at the right is the setting itself**, as a style sheet would give it.
+- **What it says of the letters is read from the drawings** when the page is built (`bake.ts`): the strokes, the places where a letter
+  has a drawing of its own, the whites in the report, the counts and the sizes of the files. Type none of them in.
+- **Ochre is the white between two letters**, in the report and in the kerning, and in the field and the strokes it is what the
+  drawing was made on. It has no other use.
+- **Kerning is lost between letters that are set apart**, each with its own axes, as in the names. The kerning plate measures where the
+  browser puts each letter with it and without, and moves them between.
+- A letter written is shown at weight 620 on the serif, where the notches are largest, and the pane beside it is the same drawing five times as near.
 
 ## Rules
 
