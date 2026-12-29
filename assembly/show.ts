@@ -28,8 +28,12 @@ function styles(...hrefs: string[]) {
 }
 const sheetMarkup = async () => (await fetch(new URL("./show.html", import.meta.url))).text();
 
-export async function mount(stage: HTMLElement): Promise<void> {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return still(stage);
+/** Lays the sheet in `stage`, and sets the hands to work. `rest` has them stop where they are, mid-stroke, and go on from there. */
+export async function mount(stage: HTMLElement): Promise<{ rest(on: boolean): void }> {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    await still(stage);
+    return { rest() {} };
+  }
   styles("./hand/hand.css", "./show.css");
   const markup = await sheetMarkup();
   await document.fonts.ready;
@@ -46,9 +50,12 @@ export async function mount(stage: HTMLElement): Promise<void> {
   // Work only while the sheet can be seen: a new build waits for it, and off screen, or in a tab put aside, the
   // clock sleeps, so the hands stop where they are, mid-stroke, and pick up there.
   let seen: () => void = () => {};
-  let visible = false, near = false, holding = false;
-  const rest = () => (near && !document.hidden && !holding ? clock.wake() : clock.sleep());
+  let visible = false, near = false, holding = false, resting = false;
+  const rest = () => (near && !document.hidden && !holding && !(resting && clock.rate < 0.02) ? clock.wake() : clock.sleep());
   clock.each(() => {
+    // Told to rest they slow down first, and they get up to speed again as gently.
+    clock.rate += ((resting ? 0 : 1) - clock.rate) * 0.07;
+    if (resting && clock.rate < 0.02) rest();
     const scrolling = (((window as { __delineateScrollUntil?: number }).__delineateScrollUntil ?? 0) > performance.now());
     clock.fps = scrolling ? 24 : 60;
   });
@@ -73,19 +80,28 @@ export async function mount(stage: HTMLElement): Promise<void> {
       }, ms);
     });
 
-  for (;;) {
-    await inView();
-    sheet.classList.remove("is-clearing");
-    sheet.innerHTML = markup;
-    const crew = new Crew(sheet, hands, marks, clock, space);
-    crew.start();
-    await crew.finished;
-    // The finished sheet holds a while at 0 fps, then clears for the next.
-    await holdStill(4500);
-    await inView();
-    sheet.classList.add("is-clearing");
-    await holdStill(700);
-  }
+  const work = async (): Promise<never> => {
+    for (;;) {
+      await inView();
+      sheet.classList.remove("is-clearing");
+      sheet.innerHTML = markup;
+      const crew = new Crew(sheet, hands, marks, clock, space);
+      crew.start();
+      await crew.finished;
+      // The finished sheet holds a while at 0 fps, then clears for the next.
+      await holdStill(4500);
+      await inView();
+      sheet.classList.add("is-clearing");
+      await holdStill(700);
+    }
+  };
+  void work();
+  return {
+    rest(on) {
+      resting = on;
+      rest();
+    },
+  };
 }
 
 // Without motion, the finished sheet, drawn.

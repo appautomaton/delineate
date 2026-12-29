@@ -11,11 +11,11 @@
 // goes the work each section opens: Cut at cut/ (its still, drawn at four widths, holds its place on this page), the Garden at garden/, the Footers' demo at footers/, Characters at
 // characters/, Collage at collage/ (its card, which this page also shows, and the drawings npm run collage:draw makes),
 // Paprika Girl's separation page at portraits/paprika-girl/, Assembly at assembly/ (its sheet, show.js, is what this
-// page shows of it), Moments at moments/ (its card, moments/card.js, is a single-row rotating preview of all twenty
-// controls on this page), Mesh Gradient at mesh/, Cabinet at cabinet/ (its card, cabinet/card.js, is four of its openings,
+// page shows of it), Moments at moments/ (its card, moments/card.js, deals all twenty controls on this page,
+// a few at a time), Mesh Gradient at mesh/, Cabinet at cabinet/ (its card, cabinet/card.js, is four of its openings,
 // and a still of each is kept in cabinet/still/), Patch at patch/, and Zoom at zoom/ (their cards, patch/card.js and
-// zoom/card.js, lead the horizontal row of works). Monoline has no page of its own here: its card (monoline/show.js and
-// card.css) lives in the row of works. The studies, small pieces the page does not show and the footer lists, each go at their own path with
+// zoom/card.js, are the first of the small works). Monoline has no page of its own here: its card (monoline/show.js and
+// card.css) is the last of them. The studies, small pieces the page does not show and the footer lists, each go at their own path with
 // their own page: Rain at rain/, Glass at glass/ and Sideshow at sideshow/. Flotsam is the page for every address that leads nowhere:
 // 404.html, which GitHub Pages serves for those, with its scripts under flotsam/.
 
@@ -37,6 +37,7 @@ import { build as buildRain } from "../rain/build.ts";
 import { build as buildZoom } from "../zoom/build.ts";
 import { DIST as GARDEN, build as buildGarden } from "../garden/build.ts";
 import { writeType } from "../ductus/type.ts";
+import { stamp } from "../tools/stamp.ts";
 import { componentApart } from "../footers/component.ts";
 import { TOOTH } from "../footers/crayon/hand.ts";
 import { fill } from "../footers/lib/template.ts";
@@ -174,10 +175,37 @@ function share(card: Card): void {
   write(path, html.replace("</head>", `${tags.join("\n")}\n</head>`));
 }
 CARDS.forEach(share);
+
+// What a search engine or an AI is told outright, beyond the words of the page: that this is a collection, and what is in
+// it, each work with its name, its description and where it opens, all read from the page itself; and the list of pages.
+const plain = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+const works = [...template.matchAll(/<article class="[^"]*\b(?:work|garden)\b[^"]*"[\s\S]*?<\/article>/g)].map(([article]) => {
+  const [name, description] = [article.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)?.[1], article.match(/<p>([\s\S]*?)<\/p>/)?.[1]];
+  const url = article.match(/<a class="link" href="([^"]+)">(?:Open|Source)</)?.[1];
+  if (!name || !description || !url) throw new Error(`site/page.html: a work without a name, a description or a link:\n${article.slice(0, 200)}`);
+  return { "@type": "CreativeWork", name: plain(name), description: plain(description), url: new URL(url, SITE).href };
+});
+const about = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "delineate",
+  url: SITE,
+  description: readFileSync(new URL("index.html", DIST), "utf8").match(/<meta name="description" content="([^"]*)"/)?.[1],
+  image: `${SITE}card.jpg`,
+  inLanguage: "en",
+  mainEntity: { "@type": "ItemList", itemListElement: works.map((item, i) => ({ "@type": "ListItem", position: i + 1, item })) },
+};
+write("index.html", readFileSync(new URL("index.html", DIST), "utf8").replace("</head>", `<script type="application/ld+json">${JSON.stringify(about).replace(/</g, "\\u003c")}</script>\n</head>`));
+const pages = [...new Set([...CARDS.map((card) => card.page), "garden/gallery/", "rain/", "glass/"])];
+write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((page) => `<url><loc>${SITE}${page}</loc></url>`).join("\n")}\n</urlset>\n`);
+write("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);
 await paintBouquet(DIST);
 await paintCabinet(DIST);
 await paintCut(DIST);
 await paintStills(fileURLToPath(new URL("sideshow/", DIST)));
 await renderCards(DIST);
+
+// Last, when nothing more is written: every script and stylesheet by this build's version.
+stamp(fileURLToPath(DIST));
 
 console.log(`wrote site/dist: index.html ${Math.floor(Buffer.byteLength(page) / 1024)} KB, ${layers.length} portrait planes, and ${CARDS.length} cards`);

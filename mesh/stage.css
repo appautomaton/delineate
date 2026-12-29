@@ -1,6 +1,6 @@
 /* Mesh Gradient optical canvas containers & sub-pixel-locked editorial overlays inside each tile.
-   Set in delineate's sans (ductus/), with real 1px .plume-rule hairlines,
-   uncollapsed 2-column Swiss poster layout (collapse <= 145px), and vertical/horizontal Lantern DOF labels. */
+   Set in delineate's sans (ductus/), with real .plume-rule rules,
+   poster headlines a tenth of their sheet's width, and vertical/horizontal Lantern DOF labels. */
 
 .tile-canvas {
   overflow: hidden;
@@ -41,7 +41,7 @@
   overflow: hidden;
 }
 
-/* === Plate III (03) — Plume: Swiss triptych in one sans with 1px hairline rules === */
+/* === Plate III (03) — Plume: Swiss triptych in one sans === */
 .overlay-plume {
   position: absolute;
   inset: 0;
@@ -53,7 +53,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: clamp(7px, 6.4cqw, 22px) clamp(7px, 6.2cqw, 20px);
+  padding: clamp(9px, 1.65%, 24px);
   color: #161618;
   --plume-wght: 560;
   --plume-note-wght: 460;
@@ -74,103 +74,77 @@ body[data-light="night"] .plume-sheet[data-sheet="1"] {
   --plume-note-wght: 410;
 }
 
+/* A poster is held up by its headline: that is large, and the two small texts are small but plain to read. */
 .plume-head {
   margin: 0;
   font-family: var(--m-sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
-  font-size: clamp(9.5px, 5.5cqw, 16.5px);
-  line-height: 1.16;
+  font-size: clamp(10px, 10.3cqw, 34px);
+  line-height: 1.08;
   font-weight: var(--plume-wght, 560);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.028em;
   white-space: pre-line;
 }
 
-/* Real 1px Swiss hairline rule replacing raw ASCII underscores */
+/* A rule as thick as the letters' thin strokes, in place of a dash. */
 .plume-rule {
   display: inline-block;
-  width: 2.2em;
-  height: 1px;
+  width: 1.2em;
+  height: 2px;
+  height: round(up, 0.07em, 1px);
   background: currentColor;
-  vertical-align: 0.28em;
-  margin: 0 0.15em;
-}
-
-.plume-top-split {
-  display: grid;
-  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.12fr);
-  gap: clamp(4px, 3.8cqw, 14px);
-  align-items: start;
+  vertical-align: 0.27em;
+  margin: 0 0.12em;
 }
 
 .plume-spec {
   margin: 0;
   font-family: var(--m-sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
-  font-size: clamp(5.2px, 2.15cqw, 7.5px);
-  line-height: 1.44;
-  font-weight: 500;
-  letter-spacing: 0.03em;
+  font-size: clamp(8px, 4.2cqw, 13px);
+  line-height: 1.36;
+  font-weight: 540;
+  letter-spacing: 0.035em;
   text-transform: uppercase;
-  opacity: 0.78;
+  opacity: 0.82;
   white-space: pre-line;
 }
 
 .plume-note {
   margin: 0;
   font-family: var(--m-sans, "AppAutomaton Sans", ui-sans-serif, system-ui, sans-serif);
-  font-size: clamp(6px, 2.55cqw, 8.6px);
-  line-height: 1.4;
+  font-size: clamp(9.5px, 4.9cqw, 15.5px);
+  line-height: 1.32;
   font-weight: var(--plume-note-wght, 460);
-  letter-spacing: -0.005em;
-  opacity: 0.74;
+  letter-spacing: -0.008em;
+  opacity: 0.86;
   white-space: pre-line;
-}
-
-.plume-sheet[data-sheet="1"] .plume-note {
-  margin-top: clamp(8px, 12cqh, 46px);
-  margin-left: auto;
-  max-width: 60%;
   text-align: right;
 }
 
-.plume-dual {
-  margin-top: clamp(8px, 11cqh, 42px);
-  margin-left: auto;
-  width: 78%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(4px, 3.6cqw, 12px);
-  align-items: start;
+.plume-sheet[data-sheet="1"] .plume-head {
+  margin-top: 3.4cqh;
 }
 
-.plume-dual .plume-note {
-  text-align: right;
+.plume-sheet[data-sheet="1"] .plume-note,
+.plume-sheet[data-sheet="2"] .plume-note {
+  margin-top: 5.4cqh;
 }
 
-/* Hold crisp 2-column Swiss poster grid across all desktop & tablet widths; only collapse <= 145px (mobile) */
-@container (max-width: 145px) {
-  .plume-sheet {
-    padding: 7px 6px;
-  }
-  .plume-top-split {
-    grid-template-columns: 1fr;
-    gap: 5px;
-  }
-  .plume-head {
-    font-size: clamp(7px, 6.4cqw, 8px);
-    letter-spacing: -0.02em;
-    line-height: 1.22;
-  }
-  .plume-spec {
-    font-size: 5px;
-    letter-spacing: 0.015em;
-    line-height: 1.36;
-  }
-  .plume-dual {
-    width: 100%;
-    grid-template-columns: 1fr;
-    margin-top: 8px;
-  }
-  .plume-note {
+.plume-sheet[data-sheet="2"] .plume-spec {
+  margin: 5.4cqh 0 0 24%;
+}
+
+/* On a phone the three stand so small that only their headlines can be read, so only those are there. */
+@container (max-width: 170px) {
+  .plume-sheet .plume-spec,
+  .plume-sheet .plume-note {
     display: none;
+  }
+  .plume-sheet[data-sheet] .plume-head {
+    margin-top: 0;
+    line-height: 1.14;
+  }
+  .plume-rule {
+    width: 0.9em;
   }
 }
 

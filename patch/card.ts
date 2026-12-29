@@ -1,4 +1,4 @@
-// Lightweight single-badge specimen card for delineate's .lineup section.
+// Lightweight single-badge specimen card for delineate's own page.
 //
 // Bakes ONE dealt badge into a 1x1 720x520 tile (4.28 MiB VRAM total), rests directly on the
 // host page's --paper (#F8F7F2 Day / #111A24 Night) at a slight stochastic tilt, sweeps a vertical
@@ -28,6 +28,17 @@ export interface PatchCardOptions {
   year?: string;
 }
 
+export interface PatchCard {
+  /** The badge it was dealt, to be asked for again. */
+  readonly year: string;
+  /** Sews it: the drawing first, and the stitches over it from one side to the other. */
+  touch(): void;
+  destroy(): void;
+}
+
+// How long it takes to sew, in seconds.
+const SEWN = 1.9;
+
 function readHostNight(): boolean {
   return (
     document.documentElement.dataset.theme === "night" ||
@@ -35,7 +46,7 @@ function readHostNight(): boolean {
   );
 }
 
-export function mountCard(host: HTMLElement, opts: PatchCardOptions = {}): () => void {
+export function mountCard(host: HTMLElement, opts: PatchCardOptions = {}): PatchCard {
   const reducedMotion =
     typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -57,7 +68,7 @@ export function mountCard(host: HTMLElement, opts: PatchCardOptions = {}): () =>
 
   const svgPose = document.createElement("div");
   svgPose.className = "patch-card-svg-pose";
-  svgPose.innerHTML = buildBadgeSvgMarkup(badge, "blueprint", "lineup-patch");
+  svgPose.innerHTML = buildBadgeSvgMarkup(badge, "blueprint", "front-patch");
   svgClip.append(svgPose);
 
   const canvas = document.createElement("canvas");
@@ -82,12 +93,13 @@ export function mountCard(host: HTMLElement, opts: PatchCardOptions = {}): () =>
     svgClip.style.visibility = "visible";
     svgClip.style.clipPath = "none";
     svgPose.style.transform = `rotate(${restAngleDeg.toFixed(2)}deg) scale(${baseZoom.toFixed(3)})`;
-    return () => host.replaceChildren();
+    return { year: badge.meta.year, touch() {}, destroy: () => host.replaceChildren() };
   }
 
   let destroyed = false;
   let inView = true;
   let hovered = false;
+  let sewing = -1; // seconds since the needle set out, or -1
   let cssW = 1;
   let cssH = 1;
   let rafId = 0;
@@ -191,7 +203,13 @@ export function mountCard(host: HTMLElement, opts: PatchCardOptions = {}): () =>
 
     let moving = false;
     if (nightSpring.step(dt)) moving = true;
-    if (splitSpring.step(dt)) moving = true;
+    if (sewing >= 0) {
+      sewing = Math.min(SEWN, sewing + dt);
+      const t = sewing / SEWN;
+      splitSpring.snap(1 - t * t * (3 - 2 * t));
+      if (t === 1) sewing = -1;
+      moving = true;
+    } else if (splitSpring.step(dt)) moving = true;
     if (dySpring.step(dt)) moving = true;
     if (angleSpring.step(dt)) moving = true;
     if (lightX.step(dt)) moving = true;
@@ -234,6 +252,7 @@ export function mountCard(host: HTMLElement, opts: PatchCardOptions = {}): () =>
     const tx = clamp((e.clientX - r.left) / r.width, 0, 1);
     const ty = clamp((e.clientY - r.top) / r.height, 0, 1);
     hovered = true;
+    sewing = -1;
     splitSpring.target = tx;
     dySpring.target = -2.5;
     angleSpring.target = restAngleDeg * 0.82;
@@ -292,17 +311,27 @@ export function mountCard(host: HTMLElement, opts: PatchCardOptions = {}): () =>
   measure();
   renderFrame();
 
-  return () => {
-    destroyed = true;
-    stopLoop();
-    ro.disconnect();
-    io.disconnect();
-    mo.disconnect();
-    document.removeEventListener("visibilitychange", onVisibility);
-    targetEl.removeEventListener("pointerenter", onPointerMove);
-    targetEl.removeEventListener("pointermove", onPointerMove);
-    targetEl.removeEventListener("pointerleave", onPointerLeave);
-    renderer.dispose();
-    host.replaceChildren();
+  return {
+    year: badge.meta.year,
+    touch() {
+      if (reducedMotion || hovered) return;
+      sewing = 0;
+      splitSpring.snap(1);
+      renderFrame();
+      wake();
+    },
+    destroy() {
+      destroyed = true;
+      stopLoop();
+      ro.disconnect();
+      io.disconnect();
+      mo.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      targetEl.removeEventListener("pointerenter", onPointerMove);
+      targetEl.removeEventListener("pointermove", onPointerMove);
+      targetEl.removeEventListener("pointerleave", onPointerLeave);
+      renderer.dispose();
+      host.replaceChildren();
+    },
   };
 }

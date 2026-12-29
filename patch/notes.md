@@ -12,7 +12,7 @@
   badge using `gl.scissor` + `gl.viewport` from `ResizeObserver`-cached rects (`0`
   `getBoundingClientRect()` calls inside `requestAnimationFrame` or `scroll`). On `delineate`'s
   landing page (`patch/card.ts`), `PatchAtlasRenderer` allocates a compact `1 × 1` `720 × 520`
-  single-badge tile (`4.28 MiB` VRAM total) leading `.lineup`.
+  single-badge tile (`4.28 MiB` VRAM total) opening the pairs of small works; `touch()` sews it from its drawing.
 - **One-Time `2×` Supersampled Startup Bake**: At initialization, all 6 badges are rasterized into
   reusable temporary Canvas2D layers (composited via `"lighter"` for zero premultiplied-alpha loss
   and zero `getImageData()` readback), processed through `2×` (`1440×1040`) Sobel subpixel seeding,

@@ -150,7 +150,7 @@ export const PALETTES: Record<PlateId, readonly OpticalPalette[]> = {
     },
   ],
 
-  // Plate II: [washPrimary, washSecondary, bloomWarm, emissionAmber, emissionTeal]
+  // Plate II: [the wash, the cool colour beside it, the warm one at the foot, and the two that give light on the dark sheet]
   plume: [
     {
       id: "thermal",
@@ -162,20 +162,21 @@ export const PALETTES: Record<PlateId, readonly OpticalPalette[]> = {
     {
       id: "mineral",
       name: "Mineral",
-      swatch: "#5da6b8",
-      day: stops("#5DA6B8", "#B6DBC4", "#EED0AC", "#E08046", "#3AA692"),
-      night: stops("#5EB8CA", "#84DBB8", "#EAC08E", "#F09454", "#40C8AE"),
+      swatch: "#82cab7",
+      day: stops("#7CC8B4", "#E8A6B2", "#F1D8B4", "#2EC896", "#E88652"),
+      night: stops("#74CDB6", "#EC94A8", "#F0CC9C", "#34D8A2", "#F2945C"),
     },
     {
       id: "orchid",
       name: "Orchid",
       swatch: "#ec7cb8",
-      day: stops("#EC7CB8", "#B2E4FE", "#FACCAA", "#E2BC2E", "#8462EE"),
-      night: stops("#F272B8", "#7CD0FE", "#F8BA8C", "#F0CE40", "#9874FF"),
+      day: stops("#EC7CB8", "#AEE4FF", "#FBD0B0", "#9664F5", "#F2C838"),
+      night: stops("#F272B8", "#7CD0FE", "#F8BA8C", "#A276FF", "#F4D048"),
     },
   ],
 
-  // Plate III: [skyLight, skyDeep, filmCyan, filmCobalt, filmMagenta]
+  // Plate III: [the studio's light, its dark, and the three colours of the glass]. Each palette is a glass of its own
+  // kind: see GLASSES in crystal.ts.
   prism: [
     {
       id: "dichroic",

@@ -508,6 +508,8 @@ export class PatchAtlasRenderer {
     gl.deleteTexture(this.#texAuxAtlas);
     gl.deleteTexture(this.#texMetaAtlas);
     gl.deleteVertexArray(this.#vao);
+    // A browser keeps only so many contexts; one that is merely dropped is not given back for a long while.
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 
   #bindTex(unit: number, tex: WebGLTexture): void {

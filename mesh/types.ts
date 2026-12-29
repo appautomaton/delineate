@@ -11,7 +11,7 @@ export type PlateId = (typeof PLATES)[number];
 
 export const VEIL_SHAPES = ["squircle", "circle", "reuleaux", "pentagon"] as const;
 export const PLUME_SHEETS = ["wash", "bloom", "emission"] as const;
-export const PRISM_SHAPES = ["spool", "dome", "diamond", "tetra", "slit"] as const;
+export const PRISM_SHAPES = ["spool", "dome", "diamond", "tetra"] as const;
 
 /** Optional selective-compilation options for MeshRenderer (per-tile multi-canvas efficiency). */
 export type RendererOptions = {
@@ -77,6 +77,10 @@ export type PlateFrame = {
   cornerRadius?: number;
   /** Optional active palette index (0 | 1 | 2). */
   paletteIndex?: number;
+  /** Prism: how near each solid is to being the one that stands there, 0..1. Without it, from fromIndex to toIndex. */
+  standing?: readonly number[];
+  /** Prism: how much of each palette's glass it is made of, summing to 1. Without it, the one of paletteIndex. */
+  glass?: readonly number[];
 };
 
 export type OpticalPalette = {
@@ -225,15 +229,28 @@ export function getLanternSlotRects(scroll: number, w: number, h: number): Lante
     return rects;
   }
 
-  // Horizontal cyclic layout (wide stages)
-  const cardH = Math.max(
+  return rowRects(scroll, safeW, safeH, Math.max(
     LANTERN_LAYOUT.minCardH,
     Math.min(
       safeH * LANTERN_LAYOUT.heightRatioH,
       safeW * LANTERN_LAYOUT.heightRatioW,
       LANTERN_LAYOUT.maxCardH,
     ),
-  );
+  ));
+}
+
+/** On the front page's card: vessel `scroll` in the middle, swaying a little, and its neighbours looking in from the sides. */
+export function getLanternCardRects(scroll: number, time: number, w: number, h: number): LanternSlotRect[] {
+  return rowRects(scroll + 0.02 * Math.sin(time * 0.45), w, h, Math.min(h * 0.52, w * 0.46));
+}
+
+/** The vessels side by side, each cardH high, going round. */
+function rowRects(scroll: number, safeW: number, safeH: number, cardH: number): LanternSlotRect[] {
+  const count = LANTERN_SPECS.length;
+  const baseIdx = Math.floor(scroll);
+  const frac = scroll - baseIdx;
+  const wrappedIdx = ((baseIdx % count) + count) % count;
+  const wrappedScroll = ((scroll % count) + count) % count;
   const gap = cardH * LANTERN_LAYOUT.gapRatio;
 
   const widths: number[] = new Array(count);

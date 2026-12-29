@@ -1,158 +1,125 @@
-// A card grows in front of its reader, breathes, and when its time is up, is taken back.
+// A card grows as a line is opened: every stem sets out from the foot of the vessel at one speed, a
+// bundle turns its corners together, and what stands on a line opens as the line passes it, in order.
+// The hero opens slowly from the moment its stem arrives and is the last to be done; then it lets one
+// petal fall. Growing has one number, `front`, how far the lines have come, and a card is a picture of
+// it, so taking a card back is the same journey made the other way, faster.
 //
-// The glass and the ground come first, and the water rises to its line. Then one front climbs from
-// the vessel's foot, and every mark is made as the front reaches it: a line is drawn from its lower
-// end, as a stem grows, so a broken stem lights up piece by piece, dot by dot, like a line on a
-// metro map; a leaf opens from its base when the stem has reached it, on a spring. Flowers wait
-// until their stem is in, then open. When all is grown, the bouquet sways about the middle of the
-// mouth, the back layer a little out of step with the front. Taken back, it goes the other way: from
-// the top down, every line drawn back into the stem it came from, every flower closed.
-//
-// Nothing here knows what a protea is. Motion is read from the marks themselves, so any card drawn
-// with the pen moves the same way.
+// Each plant is drawn on its own. While it grows it is drawn afresh; once whole it is kept as a picture
+// and only laid down, so a frame costs what is moving and no more.
 
-// Grown inside a second, whatever its height: the front takes the same time up a tall arrangement as
-// a short one, and the last flower opens on a spring that settles in 0.4s.
-const FRONT = 360;      // ms the front takes from the foot to the highest mark
-const START = 150;      // ms before the front sets out: the glass is in and the water nearly up
-const BLOOM = 40;       // ms a flower waits after the front has passed its foot
-const SWAY = 0.55;      // degrees either way
-const GROWN = ["submerged", "inside", "bouquet-back", "bouquet"];
-const MARKS = "polyline, polygon, circle, ellipse, path";
+import { type Arrangement, H, HORIZON, vase, W, type Stand } from "./arrange.ts";
+import { ink } from "./palette.ts";
+import type { Mark } from "./pen.ts";
+import { finish, press } from "./press.ts";
 
-export type Run = { animations: Animation[]; end: number };
+const SPEED = 0.64;       // how far the front goes in a millisecond, in card units: a pace, the same on every card
+const AWAY = 280, STOP = 620;  // ms in which it gathers speed, and in which it comes to rest
+const LAST = 260;         // how far the front goes between the last of the others being done and the hero
+const FALL = 620;         // and while the petal falls
 
-/**
- * Grows a card. With `intro` false the vessel is taken as already standing (it has just become this
- * one), so nothing of it arrives and the front sets out at once.
- */
-export function grow(svg: SVGSVGElement, { intro = true } = {}): Run {
-  const foot = Number(svg.dataset.foot);
-  const start = intro ? START : 0;
-  const [px, py] = (svg.dataset.pivot ?? "0 0").split(" ").map(Number);
-  const animations: Animation[] = [];
-  const play = (el: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions) =>
-    animations.push(el.animate(keyframes, { fill: "backwards", easing: "cubic-bezier(.3,.7,.3,1)", ...options }));
-  const layer = (name: string) => svg.querySelector<SVGGElement>(`[data-layer="${name}"]`);
+type Layer = { marks: Mark[]; begins: number; ends: number; kept?: HTMLCanvasElement };
+export type Scene = {
+  stand: Stand;
+  vase: ReturnType<typeof vase>;
+  plants: Layer[];
+  /** The front at which all is done, and how long it takes to come there. */
+  length: number;
+  ms: number;
+};
 
-  if (intro) {
-    // The vessel and its ground arrive.
-    for (const name of ["glass-back", "glass-front"]) {
-      const g = layer(name);
-      if (g) play(g, [{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 240 });
+export function scene(a: Arrangement): Scene {
+  const others = Math.max(...a.planted.filter((p) => p.part !== "hero").map((p) => finish(p.marks)));
+  const plants = a.planted.map(({ part, marks, arrives, fallen }): Layer => {
+    if (part === "hero") {
+      const slow = Math.max(1, (others + LAST - arrives) / (finish(marks) - arrives));
+      for (const m of marks) {
+        if (m.at < arrives) continue;
+        m.at = arrives + (m.at - arrives) * slow;
+        if (m.kind === "run") m.rate /= slow;
+        else m.span *= slow;
+      }
+      const done = finish(marks);
+      for (const m of fallen) if (m.kind === "shape") Object.assign(m, { at: done, span: FALL });
+      marks = [...marks, ...fallen];
     }
-    layer("ground")?.querySelectorAll("*").forEach((el, i) => play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 60 + i * 12 }));
-
-    // The water rises from the bottom; the light on its surface comes as it settles.
-    const water = layer("water")?.querySelector("rect");
-    if (water) {
-      water.style.transformBox = "fill-box";
-      water.style.transformOrigin = "50% 100%";
-      play(water, [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 300, delay: 40, easing: "cubic-bezier(.5,0,.2,1)" });
-    }
-    const surface = layer("surface");
-    if (surface) play(surface, [{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 260 });
-  }
-
-  // The front: its speed is set by how high the arrangement stands, so every arrangement takes FRONT.
-  const marks = GROWN.flatMap((name) =>
-    [...(layer(name)?.querySelectorAll<SVGGraphicsElement>(MARKS) ?? [])].map((el) => ({ el, box: el.getBBox(), flower: name.startsWith("bouquet") })));
-  const highest = Math.min(foot - 1, ...marks.map(({ box }) => box.y));
-  const speed = (foot - highest) / FRONT; // card units a millisecond
-  let end = start;
-  for (const { el, box, flower } of marks) {
-    const reached = start + (foot - (box.y + box.height)) / speed + jitter(box.x) * 30;
-    if (el instanceof SVGPolylineElement) {
-      const from = stroke(el);
-      const duration = Math.max(40, Math.max(box.height, box.width * 0.6) / speed);
-      play(el, [{ strokeDashoffset: from, opacity: 0 }, { opacity: 1, offset: 0.02 }, { strokeDashoffset: 0, opacity: 1 }],
-        { duration, delay: reached, easing: "linear" });
-      end = Math.max(end, reached + duration);
-    } else {
-      // A filled mark opens from its base: a leaf from where it meets the stem, a flower from its foot.
-      const delay = reached + (flower ? BLOOM : 0);
-      origin(el);
-      play(el, [{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: OPEN.duration, delay, easing: OPEN.easing });
-      play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 100, delay });
-      end = Math.max(end, delay + OPEN.duration);
-    }
-  }
-
-  // Then it breathes: the bouquet sways about the mouth, the back a beat behind the front.
-  for (const [name, lag, amount] of [["bouquet", 0, 1], ["bouquet-back", 900, 0.7]] as const) {
-    const g = layer(name);
-    if (!g) continue;
-    g.style.transformBox = "view-box";
-    g.style.transformOrigin = `${px}px ${py}px`;
-    const a = SWAY * amount;
-    // A whole swing from rest and back to it, so it sets out from where the bouquet stands.
-    const swing = [0, -a, 0, a, 0].map((deg) => ({ transform: `rotate(${deg}deg)`, easing: "ease-in-out" }));
-    animations.push(g.animate(swing, { duration: 12800, delay: end + lag, iterations: Infinity }));
-  }
-  return { animations, end };
-}
-
-/** Takes the bouquet back, top first; resolves when it is gone. */
-export function withdraw(svg: SVGSVGElement, run: Run, duration = 300): Promise<void> {
-  // the sway stops where it is, and everything else is let go as drawn
-  for (const a of run.animations) a.cancel();
-  const marks: [SVGGraphicsElement, DOMRect][] = [];
-  for (const name of GROWN) svg.querySelectorAll<SVGGraphicsElement>(`[data-layer="${name}"] :is(${MARKS})`).forEach((el) => marks.push([el, el.getBBox()]));
-  if (!marks.length) return Promise.resolve();
-  const top = Math.min(...marks.map(([, b]) => b.y)), bottom = Math.max(...marks.map(([, b]) => b.y + b.height));
-  const span = Math.max(1, bottom - top), each = duration * 0.35;
-  const done = marks.map(([el, box]) => {
-    const delay = ((box.y - top) / span) * (duration - each);
-    const options: KeyframeAnimationOptions = { duration: each, delay, fill: "forwards", easing: "cubic-bezier(.5,0,.75,0)" };
-    if (el instanceof SVGPolylineElement) {
-      const from = stroke(el);
-      return el.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: from, opacity: 0 }], options).finished;
-    }
-    origin(el);
-    return el.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(0)", opacity: 0 }], options).finished;
+    return { marks, begins: marks.reduce((t, m) => Math.min(t, m.at), Infinity), ends: finish(marks) };
   });
-  return Promise.all(done).then(() => undefined);
+  const length = Math.max(...plants.map((p) => p.ends));
+  return { stand: a.stand, vase: vase(a.stand, a.planted.flatMap((p) => p.standing)), plants, length, ms: length / SPEED + (AWAY + STOP) / 2 };
 }
 
-/** Every animation stopped and every mark left as drawn. */
-export function stop(run: Run): void {
-  for (const a of run.animations) a.cancel();
+/** Where the front is at a moment of the growing: away gently, at one pace, and gently to a stand. */
+export function frontAt(s: Scene, ms: number): number {
+  const left = s.ms - ms;
+  if (left <= 0) return s.length;
+  if (ms < AWAY) return (SPEED * ms * ms) / (2 * AWAY);
+  if (left < STOP) return s.length - (SPEED * left * left) / (2 * STOP);
+  return SPEED * (ms - AWAY / 2);
 }
 
-/** Sets a line up to be drawn from its lower end, where its stem comes from; returns the offset that hides it. */
-function stroke(el: SVGPolylineElement): number {
-  const len = el.getTotalLength();
-  const first = el.points[0], last = el.points[el.points.length - 1];
-  el.style.strokeDasharray = `${len} ${len}`;
-  return first.y >= last.y ? len : -len;
+/** The card with its front at `front`. `shown` picks layers, for judging one alone; `rise` shows that much of the vessel. */
+export function draw(c: CanvasRenderingContext2D, s: Scene, front: number, { rise = 1, shown = () => true }: { rise?: number; shown?: (layer: string) => boolean } = {}): void {
+  const { stand: { setting }, vase: v } = s, size = c.canvas.width / W;
+  const part = (name: string, marks: Mark[], at = Infinity) => shown(name) && press(c, marks, at);
+  c.setTransform(size, 0, 0, size, 0, 0);
+  c.fillStyle = ink(setting.paper);
+  c.fillRect(0, 0, W, H);
+  if (shown("table")) {
+    c.fillStyle = ink(setting.table);
+    c.fillRect(0, HORIZON, W, H - HORIZON);
+  }
+  part("light", v.light, rise < 1 ? rise * 900 : Infinity);
+  c.save();
+  if (rise < 1) {
+    c.beginPath();
+    c.rect(0, mixed(H - 110, v.top - 10, rise), W, H);
+    c.clip();
+  }
+  part("glass back", v.back);
+  part("stems", v.stems, front);
+  part("water", v.water);
+  part("glass front", v.front);
+  c.restore();
+  for (const p of s.plants) if (shown("plants") && front > p.begins) lay(c, p, front, size);
+}
+const mixed = (a: number, b: number, k: number) => a + (b - a) * k;
+
+function lay(c: CanvasRenderingContext2D, p: Layer, front: number, size: number): void {
+  if (front < p.ends) return press(c, p.marks, front);
+  if (p.kept?.width !== c.canvas.width) {
+    p.kept = document.createElement("canvas");
+    p.kept.width = c.canvas.width;
+    p.kept.height = c.canvas.height;
+    const k = p.kept.getContext("2d")!;
+    k.setTransform(size, 0, 0, size, 0, 0);
+    press(k, p.marks);
+  }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(p.kept, 0, 0);
+  c.setTransform(size, 0, 0, size, 0, 0);
 }
 
-/** A filled mark scales about its foot, a dot about its middle. */
-function origin(el: SVGGraphicsElement): void {
-  el.style.transformBox = "fill-box";
-  el.style.transformOrigin = el instanceof SVGCircleElement ? "50% 50%" : "50% 100%";
-}
+/** Lets go of the pictures kept of its plants. */
+export const rest = (s: Scene): void => s.plants.forEach((p) => delete p.kept);
 
 /**
- * A damped spring, solved and sampled into CSS's linear() easing, so a mark opening overshoots and
- * settles as a sprung thing does rather than along a drawn curve. Unit mass; the duration is how long
- * the spring takes to come within half a percent of rest.
+ * One empty vessel on its way to being the next, `k` of the way: every point of its outline, its water and
+ * its place on the table go over together, and the next card's colours come in behind an edge at 45 degrees,
+ * so for a moment one bottle stands in two posters.
  */
-function spring(stiffness: number, damping: number): { easing: string; duration: number } {
-  const w0 = Math.sqrt(stiffness), zeta = damping / (2 * w0);
-  const wd = w0 * Math.sqrt(1 - zeta * zeta);
-  const at = (t: number) => 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + ((zeta * w0) / wd) * Math.sin(wd * t));
-  let settle = 0;
-  for (let t = 0; t < 4; t += 0.005) if (Math.abs(at(t) - 1) > 0.005) settle = t;
-  const samples = Array.from({ length: 41 }, (_, i) => +at((settle * i) / 40).toFixed(4));
-  samples[40] = 1;
-  return { easing: `linear(${samples.join(", ")})`, duration: Math.round(settle * 1000) };
-}
-
-const OPEN = spring(500, 28);
-
-/** A steady wobble in the front, so stems side by side do not rise as one. */
-function jitter(x: number): number {
-  const s = Math.sin(x * 12.9898) * 43758.5453;
-  return s - Math.floor(s);
+export function turn(c: CanvasRenderingContext2D, from: Stand, to: Stand, k: number): void {
+  const go = (a: number, b: number) => mixed(a, b, k);
+  const shape = { axis: go(from.axis, to.axis), water: go(from.water, to.water), half: from.half.map(([x, y], i) => [go(x, to.half[i][0]), go(y, to.half[i][1])] as const) };
+  const size = c.canvas.width / W, edge = (W + H) * k;
+  for (const [side, setting] of [[0, from.setting], [1, to.setting]] as const) {
+    c.setTransform(size, 0, 0, size, 0, 0);
+    c.save();
+    c.beginPath();
+    // the next card lies above and to the left of the line x + y = edge
+    const ps = side ? [[0, 0], [edge, 0], [0, edge]] : [[edge, 0], [W + H, 0], [W + H, H], [0, W + H], [0, edge]];
+    ps.forEach(([x, y]) => c.lineTo(x, y));
+    c.clip();
+    draw(c, { stand: { ...shape, setting }, vase: vase({ ...shape, setting }), plants: [], length: 0, ms: 0 }, 0);
+    c.restore();
+  }
 }

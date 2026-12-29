@@ -43,17 +43,17 @@ void main() {
     // The strong outer fibres go in pairs, and each pair closes in an arch at the coast.
     int pair = id / 2; float p0 = hash(ivec2(pair, 91)), p1 = hash(ivec2(pair, 92)), gap = (.35 + p1 * .5) / uCount * 2.; th = (float(pair) + .5 + (p0 - .5) * .9) / uCount * 2.;
     from = coast(th) + .012 * p1; to = 1.02; float v = mix(from, to, s), open = 1. - pow(1. - clamp((v - from) / (.09 + .12 * p1), 0., 1.), 2.4);
-    th += (float(id & 1) - .5) * gap * (open + (v - from) * (r1 - .3) * 1.3); wide = mix(.0006, .0023, r2 * r2 * r2) * mix(1.3, .75, smoothstep(from, .9, v));
+    th += (float(id & 1) - .5) * gap * (open + (v - from) * (r1 - .3) * 1.3); wide = mix(.0004, .0014, r2 * r2 * r2) * mix(1.3, .75, smoothstep(from, .9, v));
   } else if (uLayer == 3) {
     // Inside the coast: fine, straight, close together, down to the pupil.
     th = (float(id) + r0) / uCount; from = -.01; to = coast(th) + .03 + .05 * r1; wide = mix(.0007, .0015, r2);
-  } else { th = (float(id) + r0 * 1.4) / uCount; from = uLayer == 0 ? .05 : coast(th) - .06 * r1; to = uLayer == 0 ? 1.02 : mix(.62, 1.05, sqrt(r3)); wide = uLayer == 0 ? mix(.0006, .0014, r2) : mix(.0005, .0016, r2 * r2); }
+  } else { th = (float(id) + r0 * 1.4) / uCount; from = uLayer == 0 ? .05 : coast(th) - .06 * r1; to = uLayer == 0 ? 1.02 : mix(.62, 1.05, sqrt(r3)); wide = uLayer == 0 ? mix(.0005, .0011, r2) : mix(.0003, .0010, r2 * r2); }
   float v = mix(from, to, s), lean = uLayer == 3 ? .25 : 1.;
   // What is near bends alike; and each has a little will of its own.
-  th += lean * ((noise(vec2(th * 14., v * 2.2 + 5.), 14.) - .5) * .024 + (noise(vec2(th * 60., v * 3.6 + 9.), 60.) - .5) * .0068) * smoothstep(0., .5, v)
+  th += lean * ((noise(vec2(th * 14., v * 2.2 + 5.), 14.) - .5) * .018 + (noise(vec2(th * 60., v * 3.0 + 9.), 60.) - .5) * .0040) * smoothstep(0., .5, v)
     + lean * (noise(vec2(float(id) * 7.31, v * mix(2.5, 7., r1)), 65536.) - .5) * (uLayer == 0 ? .012 : uLayer == 1 ? .0060 : .0036) * smoothstep(from, from + .2, v);
   // The outer iris is laid in folds where it bunches up each time the pupil opens, and the fibres run in little waves there.
-  th += lean * sin(v * 52. + r4 * 2.6 + noise(vec2(th * 24., 2.), 24.) * 12.) * .00055 * smoothstep(.4, .75, v) * noise(vec2(th * 9., v * 3.), 9.) * 1.6;
+  th += lean * sin(v * 52. + r4 * 2.6 + noise(vec2(th * 24., 2.), 24.) * 12.) * .00022 * smoothstep(.4, .75, v) * noise(vec2(th * 9., v * 3.), 9.) * 1.6;
   th = part(th, v);
   float tip = smoothstep(to, to - .16, v) * (uLayer == 2 ? 1. : smoothstep(from, from + .05, v)); if (uLayer != 1) tip = max(tip, .75);
   vX = side; vV = v; vOne = vec4(r1, r2, r3, float(uLayer)); vEnd = (v - from) / (to - from);
@@ -93,7 +93,7 @@ void main() { vec2 q = vUv, px = 1. / vec2(textureSize(uLaid, 0)); vec4 s = text
   vec3 c = mix(lin(0x6a2606), lin(0xb35c10), smoothstep(.02, .16, v)); c = mix(c, lin(0xd99224), smoothstep(.10, .30, at)); c = mix(c, lin(0x8f8a2c), smoothstep(.27, .40, at)); c = mix(c, lin(0x3f8a62), smoothstep(.36, .54, at)); c = mix(c, lin(0x2b8a94), smoothstep(.50, .70, at)); c = mix(c, lin(0x2f6796), smoothstep(.68, .92, at));
   c *= layer == 3 ? mix(.35, 1.25, one) * mix(.40, 1.25, smoothstep(.25, .75, noise(vec2(q.x * 210., v * 3.), 210.) * .6 + noise(vec2(q.x * 47., v * 2. + 8.), 47.) * .4)) : mix(.62, 1.22, one); c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .88); c *= mix(.45, 1.2, smoothstep(.3, .72, many(vec2(q.x * 38., v * 2.2 + 50.), 38.))); c = mix(c, c.grb * .5 + c * .6, (fract(one * 5.3) - .5) * .35);
   // The strongest strands are pale: they are bare, with no pigment on them.
-  float bare = (layer == 2 ? 1. : .25) * smoothstep(.45, .95, one) * smoothstep(zone, zone + .12, v); c = mix(c, lin(0xc4d8c4) * mix(vec3(1), c / max(c.r, max(c.g, c.b)), .45), bare * .62);
+  float bare = (layer == 2 ? 1. : .25) * smoothstep(.45, .95, one) * smoothstep(zone, zone + .12, v); c = mix(c, lin(0xc4d8c4) * mix(vec3(1), c / max(c.r, max(c.g, c.b)), .45), bare * .34);
   vec3 deep = mix(lin(0x3a1804), lin(0x0b2230), smoothstep(.2, .5, at)); c = mix(deep, c, layer == 0 ? .40 : layer == 1 ? .80 : 1.);
   // Rust that has settled here and there on top of everything.
   vec2 w = vec2(many(vec2(q.x * 30., v * 5. + 60.), 30.), many(vec2(q.x * 30., v * 5. + 90.), 30.)) - .5; float freckle = smoothstep(.63, .80, many(vec2(q.x * 20. + w.x * 2.4, v * 3.4 + 20. + w.y * 2.4), 20.) + .16 * (fine - .5) + .10 * (h - .5)) * smoothstep(.22, .4, v); c = mix(c, c * lin(0xe08a3c) * 1.1 + lin(0x5c2406) * .55, freckle * .85);
@@ -105,7 +105,7 @@ void main() { vec2 q = vUv, px = 1. / vec2(textureSize(uLaid, 0)); vec4 s = text
   // Every colour: the wheel goes round once from the pupil outward, and drifts as it goes about, so no ring is one colour.
   // Like an opal, strands that lie side by side have caught different parts of it.
   float bundle = noise(vec2(q.x * 58., v * 1.7 + 3.), 58.), turn = -.03 + pow(v, .72) * .92 + (slow - .5) * .20 + (patchy - .5) * .30 + (bundle - .5) * .34 + (one - .5) * .14;
-  vec3 a = wheel(turn); a *= mix(.45, 1.35, fract(one * 3.7)) * mix(.42, 1.2, smoothstep(.3, .7, many(vec2(q.x * 34., v * 2. + 30.), 34.))); a = mix(a, mix(vec3(1), a / max(a.r, max(a.g, a.b)), .45), bare * .5);
+  vec3 a = wheel(turn); a *= mix(.45, 1.35, fract(one * 3.7)) * mix(.42, 1.2, smoothstep(.3, .7, many(vec2(q.x * 34., v * 2. + 30.), 34.))); a = mix(a, mix(vec3(1), a / max(a.r, max(a.g, a.b)), .45), bare * .18);
   a = mix(wheel(turn + .14) * .06, a, layer == 0 ? .36 : layer == 1 ? .80 : 1.);
   all = vec4(mix(a * mix(vec3(1), vec3(.05, .05, .12), rim * .92), vec3(.012, .004, .01), lined * .93), 1.); }`;
 
@@ -149,7 +149,7 @@ function grow(gl: WebGL2RenderingContext): Iris {
   strand.use();
   gl.uniform4fv(strand.at("uCrypts"), places);
   gl.uniform1i(strand.at("uMany"), places.length / 4);
-  for (const [layer, count, steps, part] of [[0, 1900, 60, 0.4], [1, 3200, 60, 0.94], [3, 1100, 24, 0.5], [2, 560, 110, 1.0]]) {
+  for (const [layer, count, steps, part] of [[0, 2600, 60, 0.3], [1, 4600, 60, 0.62], [3, 1700, 24, 0.4], [2, 760, 110, 0.70]]) {
     gl.uniform1i(strand.at("uLayer"), layer); gl.uniform1f(strand.at("uCount"), count); gl.uniform1i(strand.at("uSteps"), steps); gl.uniform1f(strand.at("uPart"), part);
     for (const shift of [-1, 0, 1]) (gl.uniform1f(strand.at("uShift"), shift), gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, steps * 2 + 2, count));
   }

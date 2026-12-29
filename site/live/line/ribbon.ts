@@ -29,19 +29,35 @@ const LEAVES = ["\u{F0E66}", "\u{F0816}", "\u{F024A}"];
 export class Ribbon {
   readonly canvas: HTMLCanvasElement;
   readonly #gl: WebGL2RenderingContext;
-  readonly #program: Program<(typeof UNIFORMS)[number]>;
+  #program!: Program<(typeof UNIFORMS)[number]>;
+  #data = new Float32Array();
+  #font: string | null = null;
   #runs: { first: number; count: number; high: number; low: number }[] = [];
   #size: [width: number, height: number] = [0, 0];
   #dpr = 1;
   #night = false;
-  #left = 0;
   #top = 0;
+  /** Called when the GPU, once lost, is back and everything is laid down again, to be drawn. */
+  found: () => void = () => {};
 
   constructor(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { antialias: false });
     if (!gl) throw new Error("no WebGL2");
     this.canvas = canvas;
     this.#gl = gl;
+    this.#ready();
+    // The browser may take the GPU away, and give it back.
+    canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
+    canvas.addEventListener("webglcontextrestored", () => {
+      this.#ready();
+      if (this.#font) this.letters(this.#font);
+      gl.bufferData(gl.ARRAY_BUFFER, this.#data, gl.STATIC_DRAW);
+      this.found();
+    });
+  }
+
+  #ready(): void {
+    const gl = this.#gl;
     this.#program = link(gl, LINE_VERTEX, LINE_FRAGMENT, UNIFORMS);
     gl.useProgram(this.#program.program);
     gl.bindVertexArray(gl.createVertexArray());
@@ -59,6 +75,7 @@ export class Ribbon {
 
   /** Sets the letters, in a font that has loaded. */
   letters(font: string): void {
+    this.#font = font;
     const gl = this.#gl;
     const [w, h] = [58, 105];
     const cells = [...NAME, ...LEAVES];
@@ -85,10 +102,10 @@ export class Ribbon {
     this.canvas.style.height = `${height}px`;
   }
 
-  /** Lays down the legs of a line, each the ribs of its path and the stretches it is drawn in. */
-  lay(legs: readonly (readonly [ribs: readonly Rib[], stretches: readonly Stretch[]])[]): void {
+  /** Lays the line down: the ribs of its path, and the stretches it is drawn in. */
+  lay(ribs: readonly Rib[], stretches: readonly Stretch[]): void {
     const data: number[] = [];
-    this.#runs = legs.flatMap(([ribs, stretches]) => stretches.map(({ hand, from, to, stitched, folds }) => {
+    this.#runs = stretches.map(({ hand, from, to, stitched, folds }) => {
       const first = data.length / FLOATS;
       const [start, end] = [from - LAP, to + LAP];
       let [high, low] = [Infinity, -Infinity];
@@ -100,22 +117,18 @@ export class Ribbon {
         for (const side of [-1, 1]) data.push(q.x, q.y, q.tx, q.ty, side, q.s, q.s - start, end - start, HANDS[hand], stitched ? 1 : 0, tone, q.mitre);
       }
       return { first, count: data.length / FLOATS - first, high: high - HALF * 2, low: low + HALF * 2 };
-    }));
-    this.#gl.bufferData(this.#gl.ARRAY_BUFFER, new Float32Array(data), this.#gl.STATIC_DRAW);
+    });
+    this.#data = new Float32Array(data);
+    this.#gl.bufferData(this.#gl.ARRAY_BUFFER, this.#data, this.#gl.STATIC_DRAW);
   }
 
   light(night: boolean): void {
     this.#night = night;
   }
 
-  /** Has the canvas show what lies from `left` and `top` on. */
-  look(left: number, top: number): void {
-    [this.#left, this.#top] = [left, top];
-  }
-
   /** Moves the canvas down the page, to show what lies from `top` on. */
   move(top: number): void {
-    this.look(0, top);
+    this.#top = top;
     this.canvas.style.transform = `translateY(${top}px)`;
   }
 
@@ -128,7 +141,7 @@ export class Ribbon {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(at.uView, width, height);
-    gl.uniform2f(at.uFrom, this.#left, this.#top);
+    gl.uniform2f(at.uFrom, 0, this.#top);
     gl.uniform1f(at.uHead, head);
     gl.uniform1f(at.uPixel, 1 / this.#dpr);
     gl.uniform1f(at.uNight, this.#night ? 1 : 0);

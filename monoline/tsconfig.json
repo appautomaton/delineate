@@ -5,5 +5,5 @@
     "rootDir": ".",
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["main.ts", "show.ts", "arrange.ts", "plants.ts", "grow.ts", "palette.ts", "pen.ts", "vessel.ts", "ground.ts"]
+  "include": ["main.ts", "show.ts", "arrange.ts", "forms.ts", "plants.ts", "fynbos.ts", "eastasia.ts", "press.ts", "grow.ts", "palette.ts", "pen.ts", "vessel.ts", "ground.ts"]
 }

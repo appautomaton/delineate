@@ -16,4 +16,6 @@
 @media (max-width: 40rem) {
   .cabinet-wall { aspect-ratio: 1 / 1.62; grid-template: "strand beetle" minmax(0, 1.35fr) "strand map" minmax(0, 1fr) "match match" minmax(0, 1.05fr) / .52fr 1fr; }
 }
+/* On delineate's page they take the height the page gives them. */
+.cabinet-host .cabinet-wall { height: 100%; aspect-ratio: auto; }
 @media (prefers-reduced-motion: reduce) { .cabinet-opening canvas { transition: none; } }

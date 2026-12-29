@@ -1,117 +1,93 @@
-// A palette rolled by its structure, then morphed into.
+// The colours of a card, set by structure in OKLCH, where lightness is a number the structure controls.
 //
-// A roll never picks colours one by one. It starts from the flowers in the vase, inside the colours
-// their real plants grow in (each plant names its window), then sets the card by one of three schemes
-// (across the wheel from the hero, split to either side of there, or the hero's own hue taken deep),
-// turned clear of the stems' green and of the accent, deep enough to be a colour and not a grey.
-// Glass, water and ground take the card's hue; greens hold the middle values; white and silver are
-// left for the few marks that should catch the eye. Every colour is set in OKLCH, so lightness is a
-// number the structure controls: any roll keeps the same ladder of values.
-//
-// Tokens are named by role, not by species (a protea and a peony are both the hero), carry a prefix
-// so they never meet a host page's own, and are set on the card's element, never on the page.
-// Registered as colours, they let the browser carry a card from one roll to the next.
+// A card is a poster of two flat fields, the paper and the table, dealt from one deck; a dozen cards in a
+// row show a dozen posters. The flowers come after: each plant grows in a few true colours (its kinds,
+// in plants.ts), and a card takes one that stands clear of its paper and of the flowers already chosen.
+// Then what lies between is worked out from the two fields: glass is the paper a step lighter, water the
+// paper a step deeper, and whatever is seen through water keeps its own hue and strength, so nothing
+// turns to mud. One line on a card may take the spot colour, which nothing else on it has.
 
-export const TOKENS = [
-  "--ml-paper", "--ml-ground", "--ml-glass", "--ml-glass-wall", "--ml-glass-rim", "--ml-water", "--ml-foot", "--ml-shine", "--ml-ink",
-  "--ml-stem", "--ml-leaf", "--ml-leaf-deep", "--ml-line", "--ml-line-deep",
-  "--ml-hero", "--ml-hero-deep", "--ml-hero-light", "--ml-heart", "--ml-heart-dot",
-  "--ml-accent", "--ml-accent-deep", "--ml-accent-light",
-  "--ml-foliage", "--ml-foliage-deep", "--ml-filler", "--ml-filler-heart",
-] as const;
+export type Lch = readonly [number, number, number];
 
-export type Palette = Record<(typeof TOKENS)[number], string>;
-
-/** A hue window in OKLCH degrees, how much colour the plant carries there, and, for wood, how light. */
-export type Hue = { from: number; to: number; chroma: number; light?: number };
-
-/** What the flowers in one vase ask of a palette. */
-export type Hints = {
-  hero: Hue;
-  accent: Hue;
-  filler: Hue;      // chroma near 0 for white flowers
-  foliage: Hue;     // chroma near 0 for silver leaves
-  line: Hue;        // the woody or reedy lines: browns and tans, or dark bark
-};
-
-const ok = (l: number, c: number, h: number) => `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${(((h % 360) + 360) % 360).toFixed(1)})`;
-const gap = (a: number, b: number) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
-
-export function roll(seed: number, hints: Hints): Palette {
-  const r = random(seed);
-  const within = (w: Hue) => w.from + (w.to - w.from) * r();
-
-  const hero = within(hints.hero);
-  let accent = within(hints.accent);
-  const green = 112 + r() * 30;
-  // The card is set by one of three schemes: across the wheel from the hero; split to either side of
-  // there; or the hero's own hue taken deep, so the flower stands on its own colour by lightness alone.
-  const scheme = r();
-  const tonal = scheme > 0.7;
-  let card = scheme < 0.4 ? hero + 180 + (r() - 0.5) * 60
-    : scheme < 0.7 ? hero + 180 + (r() < 0.5 ? -1 : 1) * (50 + r() * 20)
-    : hero + (r() - 0.5) * 30;
-  // The card must stand clear of the stems' green and of the accent, or they sink into it: turn it
-  // away from whichever it is nearest, a step at a time.
-  const away = (from: number) => 20 * Math.sign(((card - from + 540) % 360) - 180 || 1);
-  for (let tries = 0; tries < 10; tries++) {
-    if (gap(card, green) < 45) card += away(green);
-    else if (gap(card, accent) < 55) card += away(accent);
-    else break;
-  }
-  if (gap(card, accent) < 55) accent = within(hints.accent);
-  // a card in the hero's own hue goes deeper, so the flower stands clear of it
-  const depth = tonal ? 0.22 + r() * 0.05 : 0.25 + r() * 0.08;
-  const filler = within(hints.filler), foliage = within(hints.foliage), line = within(hints.line);
-
-  return {
-    "--ml-paper": ok(depth, 0.055, card),
-    "--ml-ground": ok(depth + 0.12, 0.045, card),
-    "--ml-glass": ok(0.8, 0.04, card),
-    "--ml-glass-wall": ok(0.62, 0.05, card),
-    "--ml-glass-rim": ok(0.86, 0.035, card),
-    "--ml-water": ok(0.5, 0.07, card),
-    "--ml-foot": ok(depth - 0.1, 0.03, card),
-    "--ml-shine": ok(1, 0, 0),
-    "--ml-ink": ok(0.92, 0.015, card),
-    "--ml-stem": ok(0.66, 0.09, green),
-    "--ml-leaf": ok(0.6, 0.09, green),
-    "--ml-leaf-deep": ok(0.47, 0.08, green),
-    "--ml-line": ok(hints.line.light ?? 0.72, hints.line.chroma, line),
-    "--ml-line-deep": ok((hints.line.light ?? 0.72) - 0.15, hints.line.chroma, line - 8),
-    "--ml-hero": ok(0.76, hints.hero.chroma, hero),
-    "--ml-hero-deep": ok(0.62, hints.hero.chroma * 1.15, hero - 4),
-    "--ml-hero-light": ok(0.88, hints.hero.chroma * 0.6, hero + 4),
-    "--ml-heart": ok(0.95, 0.03, 85),
-    "--ml-heart-dot": ok(0.8, 0.06, hero + 20),
-    "--ml-accent": ok(0.68, hints.accent.chroma, accent),
-    "--ml-accent-deep": ok(0.58, hints.accent.chroma, accent - 6),
-    "--ml-accent-light": ok(0.84, hints.accent.chroma * 0.85, accent + 25),
-    "--ml-foliage": ok(hints.foliage.chroma < 0.03 ? 0.92 : 0.7, hints.foliage.chroma || 0.01, hints.foliage.chroma < 0.03 ? card : foliage),
-    "--ml-foliage-deep": ok(hints.foliage.chroma < 0.03 ? 0.73 : 0.55, (hints.foliage.chroma || 0.02) * 1.1, hints.foliage.chroma < 0.03 ? card : foliage - 6),
-    "--ml-filler": ok(hints.filler.chroma < 0.03 ? 0.98 : 0.8, hints.filler.chroma || 0.01, filler),
-    "--ml-filler-heart": ok(0.8, 0.08, hints.filler.chroma < 0.03 ? hero + 30 : filler - 20),
-  };
-}
-
-/** Registers every token as a colour, so a change to one is a transition rather than a jump. Once per page. */
-let registered = false;
-export function register(): void {
-  if (registered || !("registerProperty" in CSS)) return;
-  registered = true;
-  for (const name of TOKENS) {
-    try {
-      CSS.registerProperty({ name, syntax: "<color>", inherits: true, initialValue: "black" });
-    } catch {
-      // registered already, by another copy of this module on the page
+/** OKLCH to a colour a screen can show: chroma gives way first, so lightness and hue hold. */
+export function ink([l, c, h]: Lch): string {
+  for (let k = c; ; k -= 0.004) {
+    const rgb = srgb(l, Math.max(0, k), h);
+    if (k <= 0 || rgb.every((v) => v >= -0.002 && v <= 1.002)) {
+      return "#" + rgb.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, "0")).join("");
     }
   }
 }
 
-/** Sets a palette on a card's element; with `morph`, over the given milliseconds. */
-export function apply(el: HTMLElement, palette: Palette, morph = 0): void {
-  el.style.transition = morph ? TOKENS.map((t) => `${t} ${morph}ms cubic-bezier(.4,0,.2,1)`).join(", ") : "none";
-  for (const [name, value] of Object.entries(palette)) el.style.setProperty(name, value);
+function srgb(l: number, c: number, h: number): number[] {
+  const a = c * Math.cos((h * Math.PI) / 180), b = c * Math.sin((h * Math.PI) / 180);
+  const L = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const M = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const S = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S,
+    -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S,
+    -0.0041960863 * L - 0.7034186147 * M + 1.707614701 * S,
+  ].map((v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
+}
+
+const R = Math.PI / 180;
+/** How far apart two colours are to the eye, 0 to about 1. */
+export const apart = ([l, c, h]: Lch, [m, d, i]: Lch): number =>
+  Math.hypot(l - m, c * Math.cos(h * R) - d * Math.cos(i * R), c * Math.sin(h * R) - d * Math.sin(i * R));
+
+/** One colour part of the way to another, round the wheel by the short side. */
+export function blend([l, c, h]: Lch, [m, d, i]: Lch, k: number): Lch {
+  return [l + (m - l) * k, c + (d - c) * k, h + ((((i - h) % 360) + 540) % 360 - 180) * k];
+}
+
+export type Paper = { name: string; paper: Lch; table: Lch; spot: Lch };
+
+// The deck. Light, strong and dark papers in turn, each against a table from across the wheel or from far
+// down the ladder of lightness.
+export const PAPERS: Paper[] = [
+  { name: "cobalt", paper: [0.42, 0.19, 264], table: [0.72, 0.17, 34], spot: [0.88, 0.17, 95] },
+  { name: "yellow", paper: [0.87, 0.155, 93], table: [0.62, 0.2, 33], spot: [0.45, 0.19, 264] },
+  { name: "celadon", paper: [0.85, 0.055, 172], table: [0.4, 0.085, 172], spot: [0.62, 0.21, 33] },
+  { name: "ink", paper: [0.27, 0.05, 268], table: [0.48, 0.19, 264], spot: [0.7, 0.19, 38] },
+  { name: "coral", paper: [0.73, 0.15, 34], table: [0.36, 0.11, 18], spot: [0.95, 0.05, 90] },
+  { name: "cream", paper: [0.94, 0.035, 88], table: [0.45, 0.19, 264], spot: [0.62, 0.22, 32] },
+  { name: "pine", paper: [0.37, 0.075, 168], table: [0.83, 0.09, 8], spot: [0.88, 0.17, 95] },
+  { name: "sky", paper: [0.83, 0.085, 232], table: [0.87, 0.165, 94], spot: [0.6, 0.22, 30] },
+  { name: "vermilion", paper: [0.61, 0.2, 33], table: [0.28, 0.075, 268], spot: [0.93, 0.05, 90] },
+  { name: "shell", paper: [0.88, 0.06, 12], table: [0.5, 0.19, 18], spot: [0.47, 0.19, 264] },
+  { name: "aubergine", paper: [0.31, 0.09, 338], table: [0.72, 0.17, 34], spot: [0.86, 0.09, 172] },
+  { name: "lilac", paper: [0.81, 0.075, 302], table: [0.4, 0.13, 300], spot: [0.88, 0.17, 95] },
+];
+
+/** What every card needs besides its flowers. */
+export type Setting = Record<
+  "paper" | "table" | "shade" | "glass" | "wall" | "base" | "water" | "sunk" | "rim" | "shine" | "stem" | "leaf" | "leafDeep" | "wood" | "bark" | "spot", Lch
+>;
+
+export function setting({ paper, table, spot }: Paper): Setting {
+  const [l, c, h] = paper, [tl, tc, th] = table;
+  const pale = l > 0.78, dark = l < 0.5;
+  // water leans to blue-green on a pale paper, and stays in the paper's own hue on a strong one
+  const water: Lch = pale ? blend([l - 0.1, Math.max(0.07, c * 0.8), h], [l - 0.1, 0.09, 205], c > 0.12 ? 0.3 : 0.6) : [l - 0.085, c * 0.95, h];
+  const wall: Lch = pale ? blend([l - 0.07, Math.max(0.05, c * 0.7), h], [l - 0.07, 0.06, 205], 0.45) : [l + 0.16, c * 0.75, h];
+  return {
+    paper, table, spot,
+    shade: [tl - 0.1, tc * 0.95, th],
+    glass: pale ? blend([l + 0.035, c * 0.55, h], [0.96, 0.03, 200], 0.35) : [l + 0.075, c * 0.86, h],
+    wall,
+    base: blend([tl + (tl > 0.65 ? 0.05 : 0.1), tc * 0.8, th], [wall[0], 0, th], 0.25),   // the foot, thick enough to take up the table
+    water,
+    sunk: blend([tl - 0.07, tc * 0.95, th], water, 0.12),
+    rim: pale ? [0.36, 0.07, c > 0.12 ? 190 : 220] : [0.95, 0.025, h],
+    shine: [0.995, 0.005, h],
+    stem: dark ? [0.75, 0.13, 140] : pale ? [0.45, 0.1, 150] : [0.34, 0.075, 158],
+    leaf: dark ? [0.7, 0.13, 142] : pale ? [0.53, 0.115, 147] : [0.42, 0.09, 155],
+    leafDeep: dark ? [0.53, 0.11, 150] : pale ? [0.39, 0.085, 155] : [0.31, 0.065, 160],
+    // old wood and its lighter bark: dark on a pale paper, catching the light on a dark one
+    wood: dark ? [0.7, 0.06, 62] : pale ? [0.36, 0.045, 40] : [0.27, 0.05, 30],
+    bark: dark ? [0.56, 0.07, 52] : pale ? [0.5, 0.055, 50] : [0.4, 0.06, 35],
+  };
 }
 
 /** A small seeded generator (mulberry32). */
@@ -124,4 +100,23 @@ export function random(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/**
+ * The card a seed is dealt from a deck of `count`: the deck is shuffled afresh for every round, so
+ * neighbouring seeds never share a card, and a round of them shows the whole deck.
+ */
+export function deal(seed: number, count: number, salt: number): number {
+  const order = (round: number) => {
+    const r = random(round * 7919 + salt), deck = Array.from({ length: count }, (_, i) => i);
+    for (let i = count - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    return deck;
+  };
+  const turn = seed - 1, round = Math.floor(turn / count), deck = order(round);   // seeds count from 1
+  // the first of a round is never the last of the one before
+  if (round > 0 && deck[0] === order(round - 1)[count - 1]) deck.push(deck.shift()!);
+  return deck[turn % count];
 }

@@ -73,15 +73,16 @@
   scale: 1;
 }
 
-/* Frames: a selection, with its four handles and a badge of its size. */
+/* Frames: a selection, with its four handles and a badge of its size. Named within the marks, for this stylesheet is
+   also laid on pages that have frames of their own. */
 
-.frame {
+.marks .frame {
   --select: #0d99ff;
   position: absolute;
   box-shadow: inset 0 0 0 1px var(--select);
 }
 
-.frame i {
+.marks .frame i {
   position: absolute;
   width: 7px;
   height: 7px;
@@ -90,12 +91,12 @@
   box-shadow: inset 0 0 0 1px var(--select);
 }
 
-.frame .tl { left: 0; top: 0; }
-.frame .tr { right: 0; top: 0; margin-right: -3.5px; }
-.frame .bl { left: 0; bottom: 0; margin-bottom: -3.5px; }
-.frame .br { right: 0; bottom: 0; margin: 0 -3.5px -3.5px 0; }
+.marks .frame .tl { left: 0; top: 0; }
+.marks .frame .tr { right: 0; top: 0; margin-right: -3.5px; }
+.marks .frame .bl { left: 0; bottom: 0; margin-bottom: -3.5px; }
+.marks .frame .br { right: 0; bottom: 0; margin: 0 -3.5px -3.5px 0; }
 
-.frame-badge {
+.marks .frame-badge {
   position: absolute;
   left: 50%;
   top: 100%;
@@ -108,21 +109,21 @@
   white-space: nowrap;
 }
 
-.frame.is-fill {
+.marks .frame.is-fill {
   background: color-mix(in srgb, var(--ink, #1b1b19) 8%, transparent);
 }
 
-.frame.is-conflict {
+.marks .frame.is-conflict {
   --select: #f24822;
   background: rgb(242 72 34 / 0.06);
 }
 
-.frame.is-bare i,
-.frame.is-bare .frame-badge {
+.marks .frame.is-bare i,
+.marks .frame.is-bare .frame-badge {
   display: none;
 }
 
-.frame.is-leaving {
+.marks .frame.is-leaving {
   opacity: 0;
   transition: opacity 240ms ease;
 }

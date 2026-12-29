@@ -1,56 +1,87 @@
 // Monoline's own page, where cards are made. The card keeps itself, as it does wherever it is shown.
 //
-//   ?seed=<n>   start on a given arrangement
-//   ?layers     list the showing card's layers, each shown or hidden by a click or its number key, so
-//               any layer can be judged alone: 0 shows them all, shift and a number that one by itself
-//   ?sheet      a dozen arrangements standing side by side, each under its own roll, from the seed on,
-//               to judge many at once
+//   ?seed=<n>   start on a given arrangement; the ones after it follow in order
+//   ?layers     list the card's layers, each shown or hidden by a click or its number key, so any layer
+//               can be judged alone: 0 shows them all, shift and a number that one by itself
+//   ?sheet      a dozen arrangements standing side by side, from the seed on: one round of the deck
+//   ?plants     every plant alone, in each of its colours, on a paper it stands clear of
 
 import { mount } from "./show.ts";
-import { arrange, describe, ORDER, svg } from "./arrange.ts";
-import { apply, register, roll } from "./palette.ts";
+import { arrange, describe, H, W } from "./arrange.ts";
+import { draw, scene } from "./grow.ts";
+import { apart, ink, PAPERS, random, setting } from "./palette.ts";
+import { PITCH, route } from "./pen.ts";
+import { GARDENS } from "./plants.ts";
+import { press } from "./press.ts";
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get("seed")) || undefined;
+const LAYERS = ["table", "light", "glass back", "stems", "water", "glass front", "plants"];
 
 if (params.has("sheet")) sheet(seed ?? 1);
+else if (params.has("plants")) plants();
 else card();
 
 function card(): void {
   const host = document.querySelector<HTMLElement>("[data-monoline]")!;
   const [name, region] = document.querySelectorAll(".frame figcaption > *");
-  mount(host, {
+  const hidden = new Set<string>();
+  const shown = mount(host, {
     seed,
+    shown: (n) => !hidden.has(n),
     caption: (a, words) => {
       name.textContent = a.garden.name;
       region.textContent = a.garden.region;
       host.title = words;
     },
   });
-  if (params.has("layers")) layers(host);
+  if (params.has("layers")) layers(hidden, shown.redraw);
 }
 
-function sheet(from: number): void {
-  register();
+/** A page of figures, each a canvas of `width` by `height` card units with words under it. */
+function page(): (width: number, height: number, words: string) => CanvasRenderingContext2D {
   const page = document.querySelector(".sheet")!;
   page.classList.add("is-sheet");
   page.replaceChildren();
+  return (width, height, words) => {
+    const figure = document.createElement("figure"), canvas = document.createElement("canvas"), caption = document.createElement("figcaption");
+    caption.textContent = words;
+    figure.append(canvas, caption);
+    page.append(figure);
+    canvas.width = Math.round(canvas.clientWidth * devicePixelRatio);
+    canvas.height = Math.round((canvas.width * height) / width);
+    const c = canvas.getContext("2d")!;
+    c.scale(canvas.width / width, canvas.width / width);
+    return c;
+  };
+}
+
+function sheet(from: number): void {
+  const add = page();
   for (let s = from; s < from + 12; s++) {
     const a = arrange(s);
-    const figure = document.createElement("figure");
-    figure.innerHTML = `<div class="ml"></div><figcaption><b>${s}</b> · <span>${describe(a)}</span></figcaption>`;
-    const ml = figure.querySelector<HTMLElement>(".ml")!;
-    apply(ml, roll(s, a.hints));
-    ml.innerHTML = svg(a);
-    page.append(figure);
+    draw(add(W, H, `${s} · ${describe(a)}`), scene(a), Infinity);
   }
 }
 
-function layers(host: HTMLElement): void {
-  const hidden = new Set<string>();
+function plants(): void {
+  const add = page();
+  for (const plant of GARDENS.flatMap((g) => g.plants)) for (const kind of plant.kinds) {
+    const far = PAPERS.reduce((a, b) => (apart(b.paper, kind.mid) > apart(a.paper, kind.mid) ? b : a)), set = setting(far);
+    const c = add(640, 900, plant.name), lines = Math.min(4, plant.lines[0]);
+    c.fillStyle = ink(set.paper);
+    c.fillRect(0, 0, 640, 900);
+    const hangs = plant.hangs, way = route([hangs ? 90 : 320, 920], hangs ? [["n", 700], ["e", 430]] : [["n", plant.parts.includes("hero") || plant.parts.includes("accent") ? 420 : 760]]);
+    const inks = Object.fromEntries(Object.entries({ ...set, ...kind }).map(([k, v]) => [k, ink(v)]));
+    const offs = Array.from({ length: lines }, (_, i) => (i - (lines - 1) / 2) * PITCH);
+    press(c, plant.draw({ way, offs, tones: offs.map((_, i) => inks[plant.wood[i % plant.wood.length]]), mouth: 0, clear: 200, last: 0, free: 1 }, inks, way.length, random(4)));
+  }
+}
+
+function layers(hidden: Set<string>, redraw: () => void): void {
   const panel = document.createElement("nav");
   panel.className = "layers";
-  const buttons = ORDER.map((n, i) => {
+  const buttons = LAYERS.map((n, i) => {
     const b = document.createElement("button");
     b.textContent = `${i + 1} ${n}`;
     b.addEventListener("click", () => show(n, hidden.has(n)));
@@ -58,27 +89,24 @@ function layers(host: HTMLElement): void {
     return b;
   });
   document.body.append(panel);
-
-  // Hidden layers stay hidden on every card that arrives after.
+  const set = (n: string, on: boolean) => (on ? hidden.delete(n) : hidden.add(n));
   const paint = () => {
-    for (const g of host.querySelectorAll<SVGGElement>("[data-layer]")) g.toggleAttribute("data-hidden", hidden.has(g.dataset.layer!));
-    ORDER.forEach((n, i) => buttons[i].setAttribute("aria-pressed", String(!hidden.has(n))));
+    LAYERS.forEach((n, i) => buttons[i].setAttribute("aria-pressed", String(!hidden.has(n))));
+    redraw();
   };
   const show = (n: string, on: boolean) => {
-    if (on) hidden.delete(n);
-    else hidden.add(n);
+    set(n, on);
     paint();
   };
-  new MutationObserver(paint).observe(host, { childList: true });
   paint();
 
   addEventListener("keydown", (e) => {
     const digit = e.code.startsWith("Digit") ? Number(e.code.slice(5)) : NaN;
     if (Number.isNaN(digit)) return;
-    if (digit === 0) return ORDER.forEach((n) => show(n, true));
-    const n = ORDER[digit - 1];
-    if (!n) return;
-    if (e.shiftKey) ORDER.forEach((m) => show(m, m === n));
-    else show(n, hidden.has(n));
+    const n = LAYERS[digit - 1];
+    if (digit === 0) LAYERS.forEach((m) => set(m, true));
+    else if (n && e.shiftKey) LAYERS.forEach((m) => set(m, m === n));
+    else if (n) set(n, hidden.has(n));
+    paint();
   });
 }

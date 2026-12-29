@@ -74,7 +74,7 @@ directly from homologous standalone `<svg>` blueprints.
 - `patch/shader.ts` — Tier-A `2×` JFA+1 / morphological opening / atlas MRT resolve shaders and Tier-B single-pass 6-shape / 4-weave / 4-thread optical render shader.
 - `patch/renderer.ts` — Single-context `PatchAtlasRenderer` baking the `3×2` `25.71 MiB` atlas once and immediately deleting all JFA scratch resources & temporary 2D canvases.
 - `patch/show.ts` & `patch/main.ts` — `3×2` specimen grid, Pointer-X hover split curtain, global `Stitch · Split · Blueprint` + `Shuffle` + `delineate-theme` Day/Night colophon, and Click-to-Inspect Dual-Plate Modal (`?badge=2026..2031`).
-- `patch/card.ts` & `patch/card.css` — Single-badge landing card leading `delineate`'s `.lineup` row (`1×1` `720×520` `4.28 MiB` tile, synced to `data-theme="night"`, Cinnabar Pointer-X split hairline, `0.0 fps` idle sleep).
+- `patch/card.ts` & `patch/card.css` — Single-badge landing card in `delineate`'s first pair of small works, sewn from its drawing as the page's line reaches it (`1×1` `720×520` `4.28 MiB` tile, synced to `data-theme="night"`, Cinnabar Pointer-X split hairline, `0.0 fps` idle sleep).
 - `patch/look.ts` — Ephemeral-port (`port: 0`) real-Chrome QA capture & strict GPU/idle/DOM verifier saving 14 plates + `telemetry.json`.
 
 ## Done means

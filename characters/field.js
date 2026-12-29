@@ -91,7 +91,7 @@ export function mount(canvas, { word = "d3lin3at3", bloom = "garden", font = '"V
   let cols = 0, rows = 0, cw = 0, ch = 0, dpr = 1, size = 0;
   let atlas = null, tiles = new Map(), clearance = new Float32Array(0);
   let scale = 200; // px: the size of the field's features on this screen
-  let seen = false, stirred = performance.now(), last = 0, nextDue = 0, raf = 0, frame = 0;
+  let seen = false, stirred = performance.now(), last = 0, nextDue = 0, raf = 0, frame = 0, resting = false;
 
   // Each glyph drawn once, in its color, into a strip the frame copies from.
   function paintAtlas() {
@@ -199,14 +199,14 @@ export function mount(canvas, { word = "d3lin3at3", bloom = "garden", font = '"V
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
   }
   function schedule() {
-    if (!raf && seen && !document.hidden && !calm.matches) {
+    if (!raf && seen && !resting && !document.hidden && !calm.matches) {
       nextDue = 0;
       raf = requestAnimationFrame(tick);
     }
   }
   function tick(now) {
     raf = 0;
-    if (!seen || document.hidden || now - stirred > REST) return;
+    if (!seen || resting || document.hidden || now - stirred > REST) return;
     raf = requestAnimationFrame(tick);
     if (nextDue > 0 && now + SLACK_MS < nextDue) return;
     nextDue = nextDue > now - STEP_MS ? nextDue + STEP_MS : now + STEP_MS;
@@ -240,6 +240,11 @@ export function mount(canvas, { word = "d3lin3at3", bloom = "garden", font = '"V
   });
 
   return {
+    // Holds the picture it has come to, or goes on from there.
+    rest(on) {
+      resting = on;
+      if (!on) wake();
+    },
     bloom(name) {
       set = BLOOMS[name] ?? set;
       draw(frame);

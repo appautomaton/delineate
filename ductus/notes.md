@@ -63,7 +63,6 @@ The day a page wants it, `type.ts` is where to compile both at their `web` targe
    522 to the serif's 530, because a flat top looks taller than a serifed one. The bar of `H` sits above the middle, and
    `x` crosses above it and is narrower at the top, or both would look as if they were sinking. The upper bowl of an S
    stands to the right of the middle and its ends come round to plumb before they are cut, or the letter would lean left.
-
 7. **A stroke grows about its own line.** Its middle keeps its place as the weight rises and both edges move away from it. Lay
    Thin inside Black to see it.
 
