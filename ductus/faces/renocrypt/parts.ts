@@ -12,47 +12,49 @@
  *   bowlRight(m, x0, xs, o?)      a bowl run into a stem on its right, drawn to the bowl's neck (d, q, g)
  *   footed(m, bowl, xs, y)        a bowl whose foot springs into a stem on its right, drawn to the bowl's neck (a)
  *   plate(m, ...)                 a bowl on a stem, at Renocrypt's roundness (D, B, P, R)
- *   leg(m, o)                     a straight leg leaving a bowl's lower bar, drawn to the leg's neck (R)
+ *   fair(m, stroke, o?)           a stroke with its curves solved; at Thin its two sides as one
+ *   loop(m, outer, inner)         a closed bowl, faired (o, O, 0)
  *   openRound(m, box, side, top)  c's round, both ends at θ
  *   serpentine(m, box, ...)       the S, its ends at s's θ
  *   diagBody(m, k), diagW(m, k)   a diagonal letter's body and its strokes' width
  *   pointThin(m, k), toPoint(...) how much a diagonal thins toward a point it shares; the diagonal so thinned
  *   crossing(s, y, w, share)      a diagonal thinned so where it crosses another (x, X)
- *   arm(m, o)                     r's arm: n's shoulder run level to a plumb cut
+ *   arm(m, x0)                    r's arm: the n's arch, cut off a little past its crown
  *   bend(m, height?, stem?)       how far a bent pipe's outside turns, at a scale
  *   pipe(m, o)                    a stem bent into a level stub, cut plumb (t, f, j)
  *   curl(m, o)                    a stem curled left into c's lower end, mirrored (g, J)
  *   dot(m, cx, y0), point(...)    the i's dot, and the punctuation's square point
  */
 
-import { sidePoints, type Rib, type Stroke } from '../../src/glyph/stroke.ts';
+import { through, type Rib, type Stroke } from '../../src/glyph/stroke.ts';
 import * as kit from '../../src/kit/anatomy.ts';
-import { S, cut, flip, oval, rib, type Box, type Oval } from '../../src/kit/shapes.ts';
+import { flow, type Flow } from '../../src/kit/flow.ts';
+import { S, flip, oval, rib, type Box, type Oval } from '../../src/kit/shapes.ts';
 import type { Metrics } from './space.ts';
 
 /**
- * How much further each kind of end opens than a bowl's: at Regular, more at Black, where e's
- * bar and s's spine fill their bowls, and for s more with the aperture, so e's mouth stays half
- * of c's and s's two thirds. The 6's end (and the 9's) opens 3° further at Black, where its
- * loop fills the bowl beneath it.
+ * How much further each kind of end opens than a bowl's, at Regular, more at Black, with the aperture and at display size. e's
+ * mouth stays half of c's. The ends of an S and of the figures come round nearly plumb before they are cut: they do not answer
+ * each other across an axis as c's do, and cut on the slant they would lean, and the letter with them.
  */
 const OPENS = {
   bowl: { at: 0, heavy: 0, ap: 0, disp: 0 },
   e: { at: 3.5, heavy: 3.1, ap: 0, disp: 0 },
-  s: { at: 0.35, heavy: 2.6, ap: 1.3, disp: 2.8 },
-  loop: { at: 4.5, heavy: 3.5, ap: 0.5, disp: 0 },
+  s: { at: -8, heavy: 2.6, ap: 1.3, disp: 2.8 },
+  // The upper ends of a and G open with weight, for the bar beneath them, which thickens toward them.
+  a: { at: 0, heavy: 6, ap: 0, disp: 0 },
+  figure: { at: -8.2, heavy: 2.6, ap: 0, disp: 1.5 },
 };
 
 /**
  * The one aperture: θ, how far off vertical a bowl's outer contour runs where its end is cut,
  * so equal θ shows equal openness on bowls of any proportion. It opens with the aperture and
- * closes with weight. c, C, G, a's shoulder, g's tail, J, 2 3 5 6 9 and ? end at it; e's lower
- * end and s's ends by their offsets, so e opens about half as much as c and s about two thirds,
- * at every aperture and weight.
+ * closes with weight. c, C, G, a's shoulder, g's tail and J end at it; e's lower end, s's ends and
+ * the figures' (2 3 5 6 9 ?) by their offsets.
  */
 export function theta(m: Metrics, kind: keyof typeof OPENS = 'bowl'): number {
   const k = OPENS[kind];
-  return 9.5 + k.at + (5.3 + k.ap) * m.ap + k.disp * m.display - (3.65 - k.heavy + 1.4 * m.ap) * m.heavy;
+  return 24 + k.at + (5.3 + k.ap) * m.ap + k.disp * m.display - (3.65 - k.heavy + 1.4 * m.ap) * m.heavy;
 }
 
 /**
@@ -65,8 +67,11 @@ export function theta(m: Metrics, kind: keyof typeof OPENS = 'bowl'): number {
 export const neck = (m: Pick<Metrics, 'stem' | 'archNeck' | 'bowlNeck' | 'legNeck'>, kind: 'arch' | 'bowl' | 'leg', stem = m.stem) =>
   ((kind === 'arch' ? m.archNeck : kind === 'bowl' ? m.bowlNeck : m.legNeck) * stem) / m.stem;
 
-/** How high an arch's leg runs straight, as a share of the x-height. */
-const LEG = 0.57;
+/**
+ * Where a shoulder leaves its leg, in x-heights: halfway, as the o's side turns. With the handles in `drawArch` the
+ * shoulder is a quarter of the o: as high (236 against 240 at Regular) and as full (0.710 of the way to its corner).
+ */
+export const LEG = 0.5;
 
 /** What an arch is drawn from: a face's metrics, or those `resolve` is still choosing n's spring from. */
 type ArchMetrics = Pick<Metrics, 'stem' | 'counter' | 'crotch' | 'xh' | 'o' | 'thin' | 'heavy' | 'archNeck' | 'bowlNeck' | 'legNeck' | 't' | 'ti' | 'stress' | 'term'>;
@@ -86,6 +91,8 @@ function drawArch(m: ArchMetrics, x0: number, xr: number, leg: number, legTop: n
   const top = m.xh + m.o;
   const thin = m.thin + 6 * m.heavy;
   const out = spring({ ...m, join }, xe);
+  // The face's own tension reaches the arches too: tauter bowls stand beside tauter shoulders.
+  const more = (m.t - 0.645) * 0.9;
   // Each side leaves the straight so slowly that no seam shows: at the crown its handle runs almost to the corner, so
   // the curve is still nearly straight where it comes to the leg, and gathers its turn in the shoulder.
   const crownOut = xe + w * 0.5 + m.stem * 0.16 + 20 * m.heavy;
@@ -93,9 +100,10 @@ function drawArch(m: ArchMetrics, x0: number, xr: number, leg: number, legTop: n
   return {
     role: 'arch',
     ribs: [
-      { ...out, r: S(xe - 0.5, m.crotch - m.xh * 0.05, 90, 0.72) },
-      { l: S(crownOut, top, 0, 0.76, m.t), r: S(crownIn, top - thin, 0, 0.76, 0.74) },
-      { l: S(xr + leg, legTop, 270, undefined, 0.69), r: S(xr, legTop, 270, undefined, 0.76), line: true },
+      { ...out, r: S(xe - 0.5, m.crotch - m.xh * 0.05, 90, 0.72 + more) },
+      { l: S(crownOut, top, 0, 0.66, m.t), r: S(crownIn, top - thin, 0, 0.66, 0.66) },
+      // Inside, every arch turns from the same height, so m's two counters are a pair.
+      { l: S(xr + leg, legTop, 270, undefined, 0.64), r: S(xr, m.xh * LEG, 270, undefined, 0.68), line: true },
       rib(xr + leg / 2, 0, 270, leg, { joint: 'free', terminal: 'stem' }),
     ],
   };
@@ -145,12 +153,13 @@ export function bowlRight(m: Metrics, x0: number, xs: number, o: { xh?: number; 
 /**
  * A bowl, drawn counter-clockwise from its top, whose foot springs up into a stem on its right
  * whose left edge is xs, at y (a): the spring's inner point on the edge, its outer point inside
- * the stem and below, as far as keeps the bowl's neck for strokes of a stem `stem` wide.
+ * the stem and below, as far as keeps the bowl's neck for strokes of a stem `stem` wide. `lift` is how much higher the counter
+ * comes to the stem than the outside does, where it is short of height to turn up in.
  */
-export function footed(m: Metrics, bowl: Stroke, xs: number, y: number, stem = m.stem): Stroke {
+export function footed(m: Metrics, bowl: Stroke, xs: number, y: number, stem = m.stem, lift = 0): Stroke {
   const draw = (j: number): Stroke => ({
     ...bowl,
-    ribs: [...bowl.ribs, { l: S(xs - 0.5, y, 90, 0.7), r: S(xs + j * 0.8, y - j * 0.5, 66 + 20 * m.light, 0.5 + 0.18 * m.light), round: 0, joint: 'spring', meets: 0 }],
+    ribs: [...bowl.ribs, { l: S(xs - 0.5, y + lift, 90, 0.7), r: S(xs + j * 0.8, y - j * 0.5, 66 + 20 * m.light, 0.5 + 0.18 * m.light), round: 0, joint: 'spring', meets: 0 }],
   });
   // At most 0.9 of the stem, or a hairline's foot would come out of its far side.
   return draw(kit.fit(neck(m, 'bowl', stem), stem * 0.05, stem * 1.12, (j) => kit.footNeck(draw(j), xs, 0)));
@@ -158,29 +167,10 @@ export function footed(m: Metrics, bowl: Stroke, xs: number, y: number, stem = m
 
 /** A bowl on a stem (D, B, P, R): its turn 0.58 round, its counter's turn 0.92 of its half-height, unless given. */
 export function plate(m: Metrics, xStem: number, y0: number, y1: number, x1: number, thin: number, side: number, round = 0.58, inner = 0.92): Stroke {
-  return kit.plate(m, xStem, y0, y1, x1, thin, side, round, inner);
-}
-
-/**
- * A straight leg leaving a bowl's lower bar (R): from inside the bar, whose underside is `y` and
- * whose white beneath runs back to the stem's edge `from`, down at `angle` degrees to a level
- * foot whose right corner is `foot`. It is drawn to the leg's neck for strokes a stem `stem`
- * wide, as k's leg is, by its width where it leaves: the foot is a ninth wider, so the leg
- * tapers by a tenth at most. `bowl` is the stroke it leaves, at index `meets`.
- */
-export function leg(m: Metrics, o: { bowl: Stroke; meets: number; y: number; top: number; from: number; foot: number; angle: number; stem: number }): Stroke {
-  const target = neck(m, 'leg', o.stem) * (1.12 - 0.08 * m.heavy);
-  const w = o.stem * (0.97 - 0.05 * m.heavy);
-  const a = -o.angle;
-  const sin = Math.sin((o.angle * Math.PI) / 180);
-  const xc = o.foot - w / 2 / sin;
-  const xt = xc - o.top / Math.tan((o.angle * Math.PI) / 180);
-  const draw = (wt: number): Stroke => ({
-    role: 'diagonal',
-    ribs: [cut(xt, o.top, a, wt, 0, { line: true, joint: 'buried', meets: o.meets }), cut(xc, 0, a, w, 0, { joint: 'free', terminal: 'diagonal' })],
-  });
-  const outer = sidePoints(o.bowl, 'l').flat();
-  return draw(kit.fit(target, w * 0.5, w * 1.2, (wt) => kit.legNeck(draw(wt), o.y, o.from, outer)));
+  // At Thin the counter turns where the outside does, or the hairline would thin round its shoulder.
+  const half = (y1 - y0) / 2;
+  const along = (Math.min((x1 - xStem) * round, half) - side) / (half - thin);
+  return kit.plate(m, xStem, y0, y1, x1, thin, side, round, inner + (along - inner) * m.light);
 }
 
 /**
@@ -198,12 +188,18 @@ export function bowlEnd(m: Metrics, inner: Oval, outer: Oval, o: kit.EndAt & { k
 /** A stroke whose free curve ends are bowl ends, rounded as `bowlEnd` rounds them. */
 const rounded = (m: Metrics, s: Stroke): Stroke => ({ ...s, ribs: s.ribs.map((r) => (r.joint === 'free' && r.terminal === 'curve' ? { ...r, round: endRound(m) } : r)) });
 
+/** A stroke with its curves solved (src/kit/flow.ts); at Thin its two sides move as one, so a hairline keeps its width. */
+export const fair = (m: Metrics, s: Stroke, o: Flow = {}): Stroke => flow(s, { together: m.light, ...o });
+
+/** A closed bowl from its outer box and its counter's, its curves faired. */
+export const loop = (m: Metrics, outer: Box, inner: Box): Stroke => fair(m, kit.loop(m, outer, inner));
+
 /** An o opened on the right, both ends at θ: cut level, the same height above and below the middle, so plumb with each other. */
-export function openRound(m: Metrics, box: Box, side: number, top: number): Stroke {
-  return rounded(m, kit.openRound(m, box, side, top, theta(m), theta(m)));
+export function openRound(m: Metrics, box: Box, side: number, top: number, up: keyof typeof OPENS = 'bowl'): Stroke {
+  return fair(m, rounded(m, kit.openRound(m, box, side, top, theta(m, up), theta(m))));
 }
 
-/** The S's spine in a box, both ends at s's θ: soft neo-grotesque slant, balanced waist and full upper bowl for dead-plumb stance. */
+/** The S's spine in a box, both ends at s's θ. */
 export function serpentine(
   m: Metrics,
   box: Box,
@@ -215,10 +211,11 @@ export function serpentine(
   return rounded(
     m,
     kit.serpentine(m, box, side, thin, spineW, theta(m, 's'), theta(m, 's'), {
-      spine: o.spine ?? 16 - 3 * m.heavy,
-      waist: o.waist ?? 0.515 - 0.005 * m.heavy,
-      upper: o.upper ?? 0.94,
+      spine: o.spine ?? 13 - 3 * m.heavy,
+      waist: o.waist ?? 0.522 - 0.005 * m.heavy,
+      upper: o.upper ?? 0.925,
       upperSide: o.upperSide ?? 0.96,
+      together: m.light,
     }),
   );
 }
@@ -279,27 +276,18 @@ export function crossing(s: Stroke, y: number, w: number, share: number): Stroke
 }
 
 /**
- * r's arm: n's shoulder, leaving the stem by the spring on its edge `xe` at height `y`, over a
- * crown at `top` (the counter's at `crown`, the outer a little ahead), then run level to a
- * plumb cut at `xEnd`, its top flat at `top` and 1.15 thin tall. The arm never falls at the
- * cut, and never rises: its level run is a straight span, so the cut is square to it at
- * every aperture. Its spring is fitted to the arch's neck, as n's is.
+ * r's arm: the n's own arch, from the stem at x0, cut off a little past its crown where it has begun to come round again. Its
+ * outside is the same curve point for point, so an r beside an n has the same shoulder, and nothing of it runs straight. Its
+ * underside falls as gently as that, however narrow the n's counter: followed round, it would hook down like a beak at Black.
+ * The cut leans back a fifth of the stroke's thickness, nearly square to it.
  */
-export function arm(m: Metrics, o: { xe: number; top: number; y: number; crown: number; xEnd: number; meets: number }): Stroke {
-  const s = m.stem;
-  const wEnd = m.thin * 1.08;
-  // Both sides come level so slowly that where the curve ends and the straight begins cannot be seen, as an arch's do.
-  const draw = (join: number): Stroke => ({
-    role: 'arch',
-    ribs: [
-      { ...spring(m, o.xe, o.y, { join }), r: S(o.xe - 0.5, o.y - m.xh * 0.05, 90, 0.7), meets: o.meets },
-      { l: S(o.crown + s * (0.1 + 0.2 * m.heavy), o.top, 0, 0.55, 0.74), r: S(o.crown, o.top - wEnd, 0, 0.5, 0.74), line: true },
-      { l: S(o.xEnd, o.top, 0), r: S(o.xEnd, o.top - wEnd, 0), joint: 'free', terminal: 'curve' },
-    ],
-  });
-  const target = neck(m, 'arch');
-  const edge = [{ x: o.xe, y: 0 }, { x: o.xe, y: m.xh }];
-  return draw(kit.fit(target, target * 0.25, s * 0.92, (join) => kit.archNeck(draw(join), edge)));
+export function arm(m: Metrics, x0: number): Stroke {
+  const [foot, crown, leg] = arch(m, x0, x0 + m.stem + m.counter).ribs;
+  const [l, lEnd] = through(crown.l, leg.l, 0.13);
+  const x = lEnd.x - m.thin * 0.2;
+  const fall = (crown.l.y - lEnd.y) * 1.6;
+  const under = S(x, crown.r.y - fall, (-Math.atan((2 * fall) / (x - crown.r.x)) * 180) / Math.PI, 0.6);
+  return { role: 'arch', ribs: [foot, { ...crown, l, r: { ...crown.r, tout: 0.6 } }, { l: lEnd, r: under, joint: 'free', terminal: 'curve' }] };
 }
 
 /**
@@ -347,7 +335,7 @@ export function curl(m: Metrics, o: { x0: number; xs: number; top: number; cy: n
   const thin = o.thin ?? m.thin;
   const outer = oval(o.x0, o.xs + s, o.bot, 2 * o.cy - o.bot, m.t);
   const inner = oval(o.x0 + s, o.xs, o.bot + thin, 2 * o.cy - o.bot - thin, m.ti);
-  return {
+  return fair(m, {
     role: 'hook',
     ribs: [
       rib(o.xs + s / 2, o.top, 270, s, { line: true, joint: 'free', terminal: 'stem' }),
@@ -355,7 +343,7 @@ export function curl(m: Metrics, o: { x0: number; xs: number; top: number; cy: n
       { l: S(outer.cx, o.bot, 180, m.t), r: S(inner.cx, o.bot + thin, 180, m.ti) },
       bowlEnd(m, inner, outer, { at: [-1, -1], side: s, cw: true, innerLeft: false }),
     ],
-  };
+  });
 }
 
 /** A dot w wide and h tall, centred on cx, its foot at y0: drawn across, so its top and foot are its ends. */

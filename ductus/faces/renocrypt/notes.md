@@ -1,210 +1,103 @@
 # Renocrypt: design brief
 
-A neo-grotesque for screens and motion, in the line of Helvetica and Geist: rational, even in
-colour, calm in text. It has no signature glyph. Its one identity is tension: outer curves a
-notch tauter than Helvetica's and Geist's, and counters that grow squarer with weight, felt as
-firmness at text size and read as Renocrypt at display size. Everything else is the class's
-discipline, measured against Helvetica Neue and Geist; Inter is what to avoid. This brief covers
-Basic Latin, essential editorial punctuation (`–`, `—`, `‘`, `’`, `“`, `”`, `…`, `·`, `×`, `−`,
-`←`, `→`), and OpenType `GSUB` alternates (`pnum`, `zero`, `ss01`, `ss02`, `liga`, `case`) — 134
-glyphs total.
+A grotesque with an even stroke, for people who read a lot and are read closely: reports, slides, figures, a name on a door.
+It should sound educated without raising its voice. Plain as Arial or Calibri at a glance, it is not generic on a second
+look: the capitals keep the old, uneven widths of an inscription, the `g` has two storeys and an ear, the `R` kicks, the `a`
+runs out on the line. It is one family, from Thin to Black and from sans to slab, with an italic that is written rather than
+slanted.
 
-Numbers are thousandths of an em at Regular unless a weight is named; "n" and "H" in widths mean
-the ink width of n and H. The measured references are in the review of November 2026.
+What it was before: a neo-grotesque after Helvetica and Geist. It was well made and stood too near AppAutomaton Sans to be
+worth having. If a change makes the two alike again, it is the wrong change.
 
-## 1. The rules every glyph keeps
+The place to look is `npm run ductus`, then `?face=renocrypt`. Numbers here are thousandths of an em at Regular unless a weight
+is named. Where a number is not given, the code has it, with its reason.
 
-- **Corrections are invisible.** Modulation exists only to make the eye see an even stroke and
-  an even colour. A correction that can be noticed in a paragraph at reading size is too much,
-  and none is ever a feature. Judge every rule in running text, beside Helvetica Neue and
-  Geist, before judging it in a single glyph.
-- **One neck.** Where a curve meets a stem (arches, bowls, a's foot, R's leg, the figures), the narrowest ink between counter and outside follows one function of weight, never
-  below 0.40 of the stem: arches 0.52, 0.45 and 0.42 of the stem at 400, 700 and 900; bowls
-  0.70, 0.48 and 0.42. a's foot takes 0.92 of the bowl's, as its bowl is drawn 0.92 as heavy. A
-  straight leg leaving another stroke (k's, and R's from its bowl) holds about 0.80 at every
-  weight, as Helvetica's, Geist's and SF's do; thinned to an arch's neck it would read as a
-  break. Q's tail crosses its bowl and meets no counter at a joint, so it keeps no neck. Bowls
-  on a stem (B D P R) meet it with their bars whole, square, as every reference's do. Every joint is drawn
-  to its neck by fitting what it can move, never by a rib width. The crotch reaches 0.64, 0.61
-  and 0.59 of the x-height, and the notch below the stem's top falls with weight (about 77, 67
-  and 58), as Geist's does. Across optical size the neck holds within a tenth: display size
-  never thins it.
-- **No seams.** A straight never ends where a curve begins. The curve leaves it so slowly that the
-  eye cannot find the place, then gathers its turn in the shoulder, as the corner of a phone's
-  screen does and a quarter circle set on a line does not. It is what tension means here. In an
-  arch the leg runs straight to 0.57 of the x-height and the crown's handles run 0.76 of the way to
-  the corner, inside and out alike, so the stroke keeps its width round the shoulder; the counter
-  leaves the stem plumb. Through the middle of an S, a 2 and a ? the handles are long (0.62 to 0.78),
-  so the bowls run into the spine and no plank shows between them.
-- **Terminals.** Bowl ends (c e s a g, C G S J, 2 3 5 6 9 ?) are cut level at every aperture.
-  The 2's, 3's and ?'s upper hooks end, as the 6's rise does, on their figure's full oval, at
-  0.71, 0.73 and 0.70 of the cap height: on a bowl only as tall as the hook, θ leaves the end
-  high however low the bowl reaches. Stubs
-  (t f j y r) are cut plumb, and only after the stroke has turned level, so every end lands
-  square to its stroke. No end is cut mid-turn, tapered, flared, or turned toward the stroke's
-  normal (the humanist move).
-- **Hooks are bent pipes.** In t, f, j and y the stem runs straight, turns (outer
-  radius about 1.6 stems, inner about 0.7) into a short level stub, and is cut plumb. t's stub
-  ends under its bar's right end; f's hook reaches about 130 past its stem; r's arm runs level
-  where it is cut. Bars have arms fixed in units, the right arm the longer at every weight.
-- **One aperture.** Each bowl's end sits where its outer contour runs θ off vertical, cut
-  level, so equal θ shows equal openness on bowls of any proportion. The mouths are the
-  measure and θ the driver: c's mouth is 0.30 of the x-height at `ap` 0 (Helvetica Neue's),
-  0.33 at the default 0.25 (Geist's) and 0.41 at `ap` 1 (SF Pro Text's), closing to 0.29 (152
-  units) at `opsz` 120 as SF Pro Display does, and 0.18 to 0.26 at Black. On Renocrypt's ovals
-  that takes θ = 9.5° + 5.3°·ap − (3.65° + 1.4°·ap)·heavy, a few
-  degrees more than the references' own tangents, whose curves straighten into their ends.
-  e's lower end opens 3.5° further (6.6° at Black), s's and S's 0.35° + 1.3°·ap further (2.95°
-  more at Black), so e opens half as much as c and s two thirds, at every aperture and weight;
-  s's ends run on from their crowns as c's do, down curves centred on the waist. a's shoulder,
-  g's tail and J end as c's do, turned to face left; J's curl is U's left half. A cut is as
-  long as the bowl's side: where opening would lengthen it, the stroke tapers into the end
-  instead. Its corners round 0.85 of what `ROND` asks, so a round end keeps room for grade.
-- **Counters and outer contours drawn apart.** Outer contours at superness 0.645 (0.742 square
-  at 45°); counters squarer still, and squarer with weight (about 0.745 at Regular to 0.750 at
-  Black), in arches as well as bowls, never rounder than the outline around them.
-- **Contrast low.** Thin strokes 0.92, 0.88 and 0.71 of the stem at 100, 400 and 900; bars in
-  step; capital bars 0.90, 0.84 and 0.80 of the capital stem. e's bar, closed in by its bowl, is
-  lighter: 0.94 of the bar at Regular, 0.77 at Black (about 104, as Geist's and SF's), centred
-  at 0.525 of the x-height, falling to 0.51 at Black, so its eye stays open.
-- **Stress.** Upright (`stress` 0). The parameter exists for a later serif or humanist
-  sibling; Renocrypt does not lean.
-- **Generous rounds, compact narrows.** o about 1.165 n, c 1.11, e 1.10, a 1.07 (calibrated to
-  Helvetica Neue, its bowl leaving the stem slightly upward at 176° for a crisp S-hood), s 1.04,
-  b d p q g 1.11 (g's bowl lifted slightly above the baseline so its descender breathes); f and t
-  0.69, j 0.42, y 1.14. Arches (`n`, `h`, `m`, `u`) shift their outer crown right with weight for a proud superelliptical shoulder.
-  Serpentine spines (`s`, `S`, `$`) run poised (`15.5°`, `16°`, `15°` at Regular, flattening
-  `3°` at Black) with bowl-centred terminal ovals so `HSH` and `nsn` stand dead plumb `90°` at
-  both text and display optical sizes. Capitals in neo-grotesque proportion, each a share of
-  H's body: O and Q 1.22 H, G 1.16, C 1.167, D 1.06; R 1.055, S 1.04, B 1.00, P 0.96; E 0.87,
-  F 0.84, L 0.835; A and V 1.18, W 1.62, M 1.29, N 1.04, K 1.00. Ratios hold across weights, but
-  for m, M and J. M widens to 1.33 H at Black, as Geist's and Helvetica's do. m's counters are
-  n's at 0.92, so it narrows against n as weight grows (1.70, 1.61 and 1.56 at 400, 700 and 900),
-  as every reference's does; J's curl keeps a counter beside a stem's weight, so it widens (0.73
-  H at 400, 0.86 at 900), as Helvetica's and SF's do.
-- **Two dots and editorial marks.** The i and j keep a dot as wide as a stem (1.03), taller than
-  wide at Regular (1.12 stems) and flatter with weight (0.74 stems at Black), its top at the
-  ascender, so it keeps its room above the x-height. The marks take a point of their own, square at
-  every weight and heavier than the i's: 60, 108 and 190 at 100, 400 and 900, against Geist's
-  59 × 65, 113 and 196 × 180. The i's dot would make a dash of a full stop at Black. The period,
-  colon, semicolon, middle dot (`·`), ellipsis (`…`), ! and ? are built from the point. The comma
-  is the point with a tail leaving its right edge, reaching 0.6 of the descender and a quarter of
-  the point further, so it deepens far less than the point grows, as every reference's does; the
-  right curly quotes (`’`, `”`) raise the comma to the ascender and the opening quotes (`‘`, `“`)
-  turn them half round about their own vertical midpoint. En-dash (`–`, 460u) and em-dash (`—`,
-  880u) share the hyphen's vertical axis (`0.47` x-height); minus (`−`) and multiplication (`×`,
-  crossing-thinned at Black) share the math axis (`0.47` cap) and tabular advance with `+` and `=`;
-  arrows (`←`, `→`) mitre on a level tip cut. The straight quotes are one tapered mark, and the two
-  of " stand a sidebearing and a tenth of a stem apart at their middle (90, 83 and 69), so they
-  read as one sign. The % keeps compact oval rings separated from its slash.
-- **Proportions.** x-height 530, cap height 700, ascender 726, descender 200, lowercase
-  overshoot 12, capital and figure overshoot 16. Caps sit slightly below ascenders, so
-  lowercase stays prominent in mixed text.
-- **Spacing.** Tracy's method: straight sides take the full sidebearing, round sides less,
-  arches between, diagonals least. Round sides are judged by the white beside a straight, as a
-  reader sees it, not by the sidebearing: Renocrypt's tauter rounds hold more ink near their
-  extremes than Helvetica's and Geist's, so their 0.58 measures tight here. Lowercase rounds
-  take 0.67 of the straight sidebearing, capital rounds 0.63; every side lands within 8% of both
-  references' white at Regular. The word space falls with weight (262, 252, 212 at 100,
-  400, 900). Each glyph declares its sides in `spacing.ts`; no drawing places itself or sets
-  its own advance. Advances linear in weight, and set by a glyph's box, never by its
-  terminals, so no axis but weight and size changes an advance: animating aperture never
-  reflows a line.
-- **Joints are not terminals.** An end buried in another stroke is sharp (`round: 0`) and
-  flush with that stroke's edge; so are spring and mitre ends; only free ends round with
-  `ROND`. Tagging an end joined makes it sharp unless the glyph says how it rounds (W's
-  middle apex rounds its outer corner), and the build fails a joined end left to the finish.
-- **Points mitre by cuts.** Where two strokes meet in a point (1, 4, < > ^, the brace's tip),
-  each ends in a cut through the point: level, or plumb, or as wide as the stem it shares a
-  top with. No corner geometry is invented.
-- **Diagonals lighten with weight.** A diagonal is a little lighter than a stem at Thin, nearly
-  a stem at Regular, and lighter again heavy: v's is 0.93 of the stem at Black. Where two
-  diagonals meet in a point (v w y, A V W Y M), each thins toward it on its inner side, its
-  outer edge held: not at Regular, 0.18 of its width at Black, between Geist's and SF's, so the
-  white runs on into the point instead of clotting there. Where two cross (x X), each thins as
-  much at the crossing, on both sides alike.
-- **Every rule holds across all six axes.** Each glyph is drawn so its points move nearly
-  linearly between masters (`npm run ductus:check`).
+## 1. One family, two fonts
 
-## 2. Structural families
+| | varies | drawn in |
+|---|---|---|
+| Roman | weight 100–900, `SERF` 0–100, size, grade | `faces/renocrypt/` |
+| Italic | the same | the same drawings with the measures of `ITALIC`, the letters in `italics.ts`, then leant 10°; `faces/renocrypt-italic/` keeps only what is measured from it |
 
-Each glyph is derived from a skeleton it shares with others. Draw the skeleton once, in
-the kit's anatomy (`src/kit/anatomy.ts`), with Renocrypt's proportions in `parts.ts`; then the
-family follows.
+What can run from one shape into another is one font. Sans to slab can: a serif is one more stroke, and at 0 it lies hidden
+in the end it stands on. Roman to italic cannot: `a`, `f`, `g` and `&` are built from other strokes, and halfway between two
+such letters is no letter.
 
-| Skeleton | Lowercase & ligatures | Capitals | Figures, signs & alternates |
-|---|---|---|---|
-| Stem | i j l | I | 1 ! \| |
-| Stem + bars | f t f_i f_l | E F H L T | + − # = - – — _ |
-| Arch from a stem | n h m u r | | |
-| Closed bowl | o | O Q | 0 `zero.zero` |
-| Bowl into a stem | b d p q g `a.ss02` | D | |
-| Bowl on a stem (stacked) | | B P R | |
-| Open bowl, terminals | c e s a | C G S | 2 3 5 6 9 ? $ `ampersand.ss01` |
-| Diagonals | v w x y z k | A V W X Y K M N Z | 7 × / \\ < > ^ ← → |
-| Hook | t f j | J U | |
-| Stacked bowls | | | 8 & |
-| Brackets | | | ( ) [ ] { } (`*.case`) |
-| Marks | ' ‘ ’ “ ” , . · … : ; | | " ` * ~ % @ |
+`Renocrypt Flex` also has roundness, aperture and contrast. A page takes `web`, under 60 KB a font.
 
-Capitals follow lowercase: the cap stem is about 1.06× the lowercase stem, and cap bowls open
-by the same aperture rule.
+## 2. The rules every glyph keeps
 
-## 3. No signature glyphs
+- **An even stroke.** Thins are `contrast` 0.87 of a stem at Regular, so a line of text has one colour, and nearly nothing is
+  thick or thin for show. Joints are the exception: a curve thins where it leaves a stem (`neck`), or the corner would clot.
+- **The shoulder is a quarter of the `o`.** An arch turns as the `o` does: it leaves its leg at half the x-height (`LEG`), as
+  high as the `o`'s side turns, and is as full on its way to the corner (0.710 of it, inside and out). The `r` is the `n`'s
+  own arch cut off past the crown. The top of the `a` is judged by the same eye: the white under it must be as round as the
+  belly, though the bar hides its foot, so it turns higher and further right than the outside does.
+- **A curve is solved, not filled in.** The eye reads a curve by how its bend changes: where the bend jumps it sees a dent,
+  where it swells and sinks a box with its corners off. A round letter says where its curves pass, and `src/kit/flow.ts`
+  finds the handles over which the bend changes least. Never set a handle by hand to mend a curve: move the points it passes
+  through, or let them slide.
+- **A stroke grows about its own line.** Its middle keeps its place at every weight, and the weight goes to both sides. What
+  stands on a fixed line, a top or a foot, can grow only inward, so the letter answers by widening. Lay Thin inside Black to
+  see it: a thin line that runs along the edge of the black one has been pushed, not thickened.
+- **It stands to the eye, not to the ruler.** An S leans left of itself, so its upper bowl stands to the right of the middle,
+  and its ends come round to within about 3° of plumb before they are cut. What stands on top is smaller: the upper bowls of 3
+  and 8, the 9's against the 6's. Small bowls are rounder than the 0, since a short curve at the same tension reads as a box.
+- **An end is cut nearly square to its stroke** (`terminal` 0.8 of the way from level). It is what makes the voice humanist:
+  c, a, s and r end as a pen would, not on a ruled line.
+- **Capitals have uneven widths**, as shares of the H: O 1.25, G 1.19, C 1.17, D 1.12 are wide; B 0.90, S 0.88, P 0.86, E 0.77,
+  F and L 0.73 are narrow. They are shorter than the ascenders (692 against 748), so a capital does not shout in a sentence.
+- **Two dots.** The i's is as wide as a stem and gets flatter with weight, to keep its room. The point of `. , : ; ! ?` is
+  square and heavier, or it would be a dash at Black.
+- **Strokes overlap, and never fold.** Where a stroke would come back on itself, it is two: the `g` is a bowl, a loop and the
+  link between them, both storeys whole rounds.
+- **Every rule holds on every axis.** Each point moves nearly linearly between masters (`npm run ductus:check`).
 
-A neo-grotesque has none, so & @ R Q G ? follow from the rules. R's leg is an even straight
-diagonal at 60° from inside the bowl's lower bar to a foot at 1.055 H, tapering by a tenth, so at
-Black it rises into the bowl and stem's junction; Q's tail is an even stroke as heavy as the
-capital thin (0.86 of the stem at Regular), at 52° from `0.30` cap inside the counter, crossing the contour near five o'clock and cut level at both ends; G's bar takes no
-notch, its top at 0.505 of the capital (0.48 at Black), and its counter meets it square without
-flattening the outer lower wall. The 1 keeps a curved bracketed nose without a foot: both top and
-bottom edges sweep upward into the stem at Thin so the flag never fills into a wedge, while the
-underside lands flat Regular through Black. The 0 is plain by default, dotted under `zero`.
+## 3. The serifs
 
-Heavy, counters stay open where strokes thicken into them. P's and R's lower bars are placed by
-their centre, at 0.445 and 0.465 of the capital, falling 0.03 to Black, as every reference's do;
-B's waist falls from 0.525 to 0.51, so its upper counter keeps 0.83 of the lower's height. The 2's
-spine lands tautly on its foot bar with its inner ankle carved open at Black; the 3's two bowls
-approach their middle bar smoothly on cubics for a crisp right waist indent; the 5's bowl crowns
-at 0.605 (0.585 at Black) with its left stem sealed cleanly into the waist; the 6's loop stands at
-0.60 of the capital (0.58 at Black), and its end opens 3° further at Black, where the loop fills
-the bowl beneath it; the 9 is the 6 turned; the 8 weaves two bowls across one shared thinned waist
-at 0.535 (0.52 at Black). The `$` bar slims to `0.42` cap stem at Black; `&` runs as a continuous
-figure-8 whose steep right tail aligns inside its foot; `?` flows through a 42° S-inflection into
-a plumb stem over the point; `@` slims ring and inner `a` while widening so its right channel stays
-open at Black; `~` cuts plumb at both ends; `*` tapers its five arms toward the hub so sharp
-V-notches survive at Black; `{ }` balances generous horizontal arms against a sleek central beak.
+`serifs.ts` grows them. It reads the tags every stroke carries, what it is (`role`) and what each end meets (`joint`,
+`terminal`), and no drawing knows of it.
 
-## 4. Defaults and features
+- A serif is flat, unbracketed, cut square at its tips whatever the roundness, and nearly as thick as a thin (0.8, less at
+  Black). It comes out and thickens at once: at full
+  thickness from the start, it would begin as a wart. It is drawn hidden and out, at Thin, Regular and Black, and runs straight
+  between, so a font interpolates it exactly and no letter needs a drawing of its own for it.
+- Lowercase stems take theirs as a pen would enter and leave: on the left of a head, on both sides of a foot. `a`, `d` and `u`
+  take a foot on the right alone. Heads of `a q g` and the foot of `b` stay bare, for the bowl beside them needs its notch.
+- Two that face each other keep white between them, half as wide as a serif is thick, and share the rest (`space`). It is why a
+  bold `x` does not close.
+- Arms take one across their ends (E F L T Z z), and the middle arm a small one that is gone by Black.
+- Rounds take none. The 1 takes a foot, or it would stand bare among slabs; the other figures stay as they are.
+- A letter whose ends lose their tags throws an error when it is drawn. Tag every end truly.
 
-- **Figures.** Tabular by default, so figures align in tables, timecode and UI and don't
-  reflow while a weight animates. Proportional figures under `pnum` (`zero.pnum`–`nine.pnum`,
-  reusing the figure bodies with tighter `one.pnum` and capital-policy sidebearings, plus
-  `zero.pnum.zero` chained with `zero`).
-- **OpenType `GSUB` features.** Every alternate is an unencoded glyph compiled through the exact
-  same master, brace, `gvar`, `HVAR`, and `COLR` pipeline — never a topology branch inside `gvar`:
-  - `pnum`: proportional lining figures;
-  - `zero`: dotted zero (chains with `pnum` in either order via `zero.pnum.zero`);
-  - `ss01`: the "Et" ampersand (`ampersand.ss01`);
-  - `ss02`: single-storey a (`a.ss02`, calibrated against Geist);
-  - `liga`: `fi` (`f_i`) and `fl` (`f_l`) ligatures;
-  - `case`: all-caps vertical alignment for `- – — · ( ) [ ] { }` centred on `0.50` cap height.
-- **Kerning** by class, measured from the outlines (`node ductus/check/kern.ts renocrypt`), never typed: a pair is
-  kerned by what its white falls short of its two sides' white beside a straight stem, so
-  Tracy's spacing stands. It only tightens, and sets apart only glyphs that would touch.
-  It varies with weight and size, as advances do, and holds on every other axis, so
-  animating aperture, contrast, roundness or grade never reflows a line. Tabular figures are
-  not kerned (`7.` would move a decimal point out of its column), while `pnum` figures and
-  unencoded `GSUB` alternates inherit kerning automatically.
+## 4. The italic
 
-## 5. Order of work
+The writing makes it an italic, and the slant only follows. Arches leave the stem low and the letters are 7.5% narrower; `a`
+and `g` have one storey; the `f` hangs below the line; stems that would end on the line run on toward the next letter; the `&`
+is the written `Et`. It is drawn upright, spaced upright and leant last (`src/kit/slant.ts`), all letters about one height, so
+the white between them is what was measured. A lean swells a round at one shoulder, so rounds are faired again after it.
 
-The redesign of November 2026 grows outward from one place, Regular at text size, and moves on
-only when each stage reads well in running text beside Helvetica Neue and Geist:
+`v w x y z k` and the capitals are the roman's, leant. A more written `v w` and `k` would be the next thing to draw.
 
-1. The system: the neck, terminals, counters and tension, contrast, spacing and the dot.
-2. The lowercase: the hooks, the aperture rule, widths.
-3. The capitals.
-4. Figures and punctuation.
-5. The weight extremes.
-6. Optical size and the expressive axes; then kerning and braces measured again.
+## 5. Spacing and kerning
+
+- The white between two stems is a share of the white inside `n` and `H`: 0.66 and 0.60 at text size, less at display size. It
+  is a sixth more for the slab, for the serifs that stand in it. `check/space.ts` measures every letter at both ends of `SERF`
+  (`SIDES` and `SLAB` in `sides.ts`), and the font runs between them. Punctuation, brackets and math are set by hand in
+  `spacing.ts`.
+- Kerning is measured from the outlines (`check/kern.ts`) and never typed. It varies with weight, serif and size. `SERF` is a
+  `morph` axis: each end is kerned as a face of its own, and halfway a pair need only not touch. A slab `T` hangs over a `y`,
+  and `Ty` in the sans must not pay for it.
+- No axis but weight, serif and size moves an advance, so animating grade or contrast never reflows a line.
+
+## 6. Features
+
+Alternates are glyphs of their own, compiled like any other: `tnum` (figures in one cell, linear in weight), `zero` (dotted),
+`ss01` (the `Et`), `ss02` (one-storey `a`), `liga` (`fi`, `fl`), `case` (dashes and brackets for capitals).
+
+## 7. Not yet done
+
+- Accents, and `€ £ ©`: 134 glyphs against the pair's 230.
+- A ball or a beak on `a c f r` in the slab, and heads cut at a slant, if it is to be more of a book face.
+- A written `v w k x z` for the italic.
+- Safari and Firefox.

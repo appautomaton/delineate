@@ -8,10 +8,10 @@
 
 import type { Rib, Stroke } from '../../src/glyph/stroke.ts';
 import { S, bar, cut, ends, flop, oval, ovalAt, rib, shift, stem, type Box } from '../../src/kit/shapes.ts';
-import { across, diagonal, inset, loop, ovals } from '../../src/kit/anatomy.ts';
+import { across, diagonal, inset, ovals } from '../../src/kit/anatomy.ts';
 import type { Body, Glyph } from '../../src/kit/spacing.ts';
 import { tick } from './letters.ts';
-import { bowlEnd, bowlRight, crossing, pipe, point, pointThin, pointW, serpentine } from './parts.ts';
+import { bowlEnd, bowlRight, crossing, fair, loop, pipe, point, pointThin, pointW, serpentine } from './parts.ts';
 import { heavier, type Metrics } from './space.ts';
 
 const deg = (dy: number, dx: number) => (Math.atan2(dy, dx) * 180) / Math.PI;
@@ -102,13 +102,13 @@ function asciitilde(m: Metrics, x0: number): Body {
     role: 'spine',
     ribs: [
       cut(cx - h, y - amp * 0.55, aEnd, wEnd, 90, end),
-      rib(cx - h * 0.42, y + amp, 0, w, t),
-      rib(cx, y, -32, w * 1.08, t),
-      rib(cx + h * 0.42, y - amp, 0, w, t),
+      rib(cx - h * 0.42, y + amp, 0, w, { tin: 0.62, tout: 0.95 }),
+      rib(cx, y, -32, w * 1.08, { t: 0.35 }),
+      rib(cx + h * 0.42, y - amp, 0, w, { tin: 0.95, tout: 0.62 }),
       cut(cx + h, y + amp * 0.55, aEnd, wEnd, 90, end),
     ],
   };
-  return { strokes: [wave], x1: cx + h };
+  return { strokes: [fair(m, wave, { free: { 1: [h * 0.1, 0], 2: [0, 6], 3: [h * 0.1, 0] } })], x1: cx + h };
 }
 
 /** ←: chevron head mitred on a level cut at the tip, with a horizontal shaft on the math axis. */
@@ -300,7 +300,7 @@ function dollar(m: Metrics, x0: number): Body {
     heavier(m, (k) => k.capStem * 0.96, 0.9, -0.05),
     heavier(m, (k) => k.capThin, 0.95, -0.08),
     heavier(m, (k) => k.capStem, 0.88, -0.18),
-    { spine: 15 - 3 * m.heavy, waist: 0.515 - 0.005 * m.heavy, upper: 0.94 },
+    { spine: 18 - 3 * m.heavy, waist: 0.522 - 0.005 * m.heavy, upper: 0.925 },
   );
   const v = heavier(m, (k) => k.capStem, 0.56, -0.14) + 4 * m.light;
   return { strokes: [sStroke, stem(x0 + w * 0.506 - v / 2, -m.cap * 0.11, m.cap * 1.11, v)], x1: x0 + w };
@@ -330,8 +330,8 @@ function percent(m: Metrics, x0: number): Body {
 }
 
 /**
- * ?: a poised neo-grotesque S-hook flowing from the upper-left terminal over the crown and
- * through a smooth 42° inflection into a short vertical neck centred over the point.
+ * ?: a poised S-hook flowing from the upper-left terminal over the crown and
+ * through an S-bend into a short vertical neck centred over the point.
  */
 function question(m: Metrics, x0: number): Body {
   const W = heavier(m, body, 0.88, 0.06);
@@ -342,30 +342,30 @@ function question(m: Metrics, x0: number): Body {
   const size = pointW(m);
   const yStem = size + m.cap * (0.115 - 0.015 * m.heavy);
   const top = m.cap + m.capO;
-  const { outer, inner } = ovals(m, { x0, x1, y0: -m.capO, y1: top }, sd, th);
+  const { outer, inner } = ovals(m, { x0, x1, y0: top - m.cap * 0.66, y1: top }, sd, th);
   const xc = x0 + W * 0.48;
   // The turn out of the neck: its upper side runs flatter than its lower, so the counter has the height to turn round in.
-  const neck = rib(x0 + W * (0.61 - 0.03 * m.heavy), m.cap * (0.49 + 0.07 * m.heavy), 36, (s + sd) * 0.48);
+  const neck = rib(x0 + W * (0.61 - 0.03 * m.heavy), m.cap * (0.49 + 0.055 * m.heavy), 36, (s + sd) * 0.48);
   const hook: Stroke = {
     role: 'hook',
     fair: false,
     ribs: [
       rib(xc, yStem, 90, s, { ...inside(m), line: true, joint: 'free', terminal: 'stem' }),
       rib(xc, yStem + m.cap * (0.075 - 0.065 * m.heavy), 90, s, { tl: 0.6, tr: 0.6 }),
-      { l: { ...neck.l, a: 28 - 12 * m.heavy, tin: 0.62, tout: 0.62 }, r: { ...neck.r, a: 38, tin: 0.6, tout: 0.62 } },
-      rib(x1 - sd / 2, m.cap * (0.74 + 0.015 * m.heavy), 90, sd, inside(m)),
+      { l: { ...neck.l, a: 34 - 6 * m.heavy, tin: 0.4, tout: 0.3 }, r: { ...neck.r, a: 31 - 4 * m.heavy, tin: 0.4, tout: 0.3 } },
+      rib(x1 - sd / 2, m.cap * (0.74 + 0.015 * m.heavy), 90, sd, { ...inside(m), tin: 0.95 }),
       { l: S(inner.cx, top - th, 180, m.ti), r: S(outer.cx, top, 180, m.t) },
-      bowlEnd(m, inner, outer, { at: [-1, 1], side: sd, innerLeft: true }),
+      bowlEnd(m, inner, outer, { kind: 'figure', at: [-1, 1], side: sd, innerLeft: true }),
     ],
   };
-  return { strokes: [hook, point(m, xc, 0)], x1 };
+  return { strokes: [fair(m, hook, { free: { 2: [W * 0.025, 4], 3: [m.cap * 0.04, 0], 4: [W * 0.05, 0] } }), point(m, xc, 0)], x1 };
 }
 
 /** The point a distance d from p along the angle a, in degrees. */
 const along = (p: { x: number; y: number }, a: number, d: number) => ({ x: p.x + d * Math.cos((a * Math.PI) / 180), y: p.y + d * Math.sin((a * Math.PI) / 180) });
 
 /**
- * &: a full neo-grotesque figure-8 calibrated to Helvetica Neue & Geist. The upper loop holds a
+ * &: a full figure-8. The upper loop holds a
  * generous, well-centred teardrop (~0.58W), the crossing flows smoothly into a lush rounded lower
  * bowl (no angular V-kink), and the right tail curves cleanly upward to 86° inside the right foot
  * for an architectural terminal with zero protruding shark-fin spike.
@@ -420,7 +420,7 @@ function ampersand(m: Metrics, x0: number): Body {
       cut(T.x, T.y, 78, wd * 0.88, 0, { ...inside(m), joint: 'free', terminal: 'curve' }),
     ],
   };
-  return { strokes: [leg, bowl], x1: x0 + W };
+  return { strokes: [fair(m, leg, { free: { 2: [m.cap * 0.04, 0], 3: [W * 0.04, 0] } }), fair(m, bowl, { free: { 1: [W * 0.04, 8], 2: [m.cap * 0.04, 0], 3: [W * 0.05, 0], 4: [W * 0.03, 8] } })], x1: x0 + W };
 }
 
 /**
@@ -428,14 +428,15 @@ function ampersand(m: Metrics, x0: number): Body {
  * convention). An open rounded cursive E shares its middle tongue with an integrated asymmetric
  * lowercase t whose bent pipe sweeps cleanly right along the baseline — never a symmetrical "+".
  */
-function ampersandEt(m: Metrics, x0: number): Body {
+export function ampersandEt(m: Metrics, x0: number): Body {
   const W = body(m) * 1.16 + 48 * m.heavy;
   const sd = heavier(m, (k) => k.capStem, 0.95, -0.15);
   const sdU = sd * 0.92;
   const th = heavier(m, (k) => k.capThin, 0.92, -0.15);
   const tm = heavier(m, (k) => k.capThin, 0.86, -0.15);
   const top = m.cap + m.capO;
-  const bot = -m.capO;
+  // It runs on into the t's foot, so it stands on the line as that does.
+  const bot = 0;
   const yMid = m.cap * (0.525 - 0.015 * m.heavy);
   const sT = heavier(m, (k) => k.capStem, 0.9, -0.16);
   const xT = x0 + W * (0.66 - 0.01 * m.heavy);
@@ -457,7 +458,8 @@ function ampersandEt(m: Metrics, x0: number): Body {
       rib(xWaist, yMid, 0, tm, { ...inside(m), round: 0, joint: 'buried', meets: 1 }),
     ],
   };
-  // Lower bowl of E merges horizontally (0°) onto y=0 flush with tHook's foot for a smooth baseline.
+  const turn = m.cap * 0.12 + sT * 0.5;
+  // The E's lower bowl runs on along the line until the t's foot has finished its turn, so the two stand on one level.
   const lo: Box = { x0, x1: xT + sT * 0.5, y0: bot, y1: yMid + tm / 2 };
   const L = ovals(m, lo, sd, th);
   const lower: Stroke = {
@@ -468,12 +470,12 @@ function ampersandEt(m: Metrics, x0: number): Body {
       { l: S(xWaist - W * 0.08, yMid - tm / 2, 180, m.ti, 0.56), r: S(xWaist - W * 0.14, yMid + tm * 0.34, 195, m.t, 0.54) },
       { l: S(lo.x0 + sd, (lo.y0 + lo.y1) / 2, 270, m.ti), r: S(lo.x0, (lo.y0 + lo.y1) / 2, 270, m.t) },
       { l: S(L.inner.cx, bot + th, 0, m.ti), r: S(L.outer.cx, bot, 0, m.t) },
-      { l: S(xT + sT * 0.45, th, 0, 0.52), r: S(xT + sT * 0.45, 0, 0, 0.52), round: 0, joint: 'buried', meets: 2 },
+      { l: S(xT + turn, th, 0, 0.52), r: S(xT + turn, 0, 0, 0.52), round: 0, joint: 'buried', meets: 2 },
     ],
   };
   // Asymmetric lowercase t: rises cleanly to 0.65 cap and bends right along baseline.
   const reach = x0 + W - (xT + sT);
-  const tHook = pipe(m, { xs: xT, base: 0, top: m.cap * 0.65, reach, stem: sT, thin: th, turn: m.cap * 0.12 + sT * 0.5 });
+  const tHook = pipe(m, { xs: xT, base: 0, top: m.cap * 0.65, reach, stem: sT, thin: th, turn });
   // Shared waist bar bridging E's tongue seamlessly through t's stem as t's crossbar.
   const cross = ends(bar(xWaist - W * 0.04, x0 + W * 0.96, yMid, tm), ['buried', 1], 'free');
   return { strokes: [upper, lower, tHook, cross], x1: x0 + W };
@@ -521,7 +523,7 @@ function at(m: Metrics, x0: number): Body {
       cut(tail.x, tail.y, tail.a, (sd + th) / 2, tail.a + 75, { ...inside(m), joint: 'free', terminal: 'curve' }),
     ],
   };
-  return { strokes: [a, ring], x1 };
+  return { strokes: [a, fair(m, ring)], x1 };
 }
 
 /** Shifts a bracket vertically onto 0.50 cap height for all-caps (`case`) setting. */

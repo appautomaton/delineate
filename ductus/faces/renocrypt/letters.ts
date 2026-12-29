@@ -4,33 +4,37 @@
  * Letters are built the way a type designer builds them: n and o first, the rest from their
  * stems, arches and bowls — u is n turned, b is d mirrored, p is q mirrored, f is t's pipe
  * turned over. Each draws its body from the left edge it is given and says where the body ends;
- * glyphs.ts has them spaced.
+ * glyphs.ts gives them their serifs (serifs.ts) and has them spaced. The letters the italic
+ * writes in its own way are in italics.ts.
  */
 
 import type { Stroke } from '../../src/glyph/stroke.ts';
-import { S, bar, cut, ends, flop, oval, rib, shift, stem, type Box } from '../../src/kit/shapes.ts';
-import { across, diagonal, hook, inset, loop, ovals } from '../../src/kit/anatomy.ts';
+import { S, bar, cut, ends, flip, flop, oval, rib, shift, stem, turn, type Box } from '../../src/kit/shapes.ts';
+import { across, diagonal, hook, inset, ovals } from '../../src/kit/anatomy.ts';
 import { add, mul, sub, unit } from '../../src/glyph/geometry.ts';
 import type { Point } from '../../src/sfnt/types.ts';
-import type { Body, Glyph } from '../../src/kit/spacing.ts';
-import { arch, arm, bend, bowlEnd, bowlRight, crossing, curl, diagBody, diagW, dot, dotH, dotTop, footed, neck, nWidth, openRound, pipe, point, pointThin, pointW, serpentine, stub, toPoint } from './parts.ts';
+import type { Body, Draw, Glyph } from '../../src/kit/spacing.ts';
+import { LEG, arch, arm, bend, bowlEnd, bowlRight, crossing, diagBody, diagW, dot, dotH, dotTop, fair, footed, loop, neck, nWidth, openRound, pipe, point, pointThin, pointW, serpentine, stub, toPoint } from './parts.ts';
 import { gradeShift, heavier, type Metrics } from './space.ts';
+
+/** A round letter's width, `k` of the n at Regular and a little less at Black, where the n widens to keep its counter. */
+export const roundW = (m: Metrics, k: number) => heavier(m, nWidth, k, -0.06 * k);
 
 // Arches ———————————————————————————————————————————————————————————————————
 
-function n(m: Metrics, x0: number): Body {
+export function n(m: Metrics, x0: number): Body {
   const xr = x0 + m.stem + m.counter;
   return { strokes: [stem(x0, 0, m.xh, m.stem), ends(arch(m, x0, xr), ['spring', 0])], x1: xr + m.stem };
 }
 
-function h(m: Metrics, x0: number): Body {
+export function h(m: Metrics, x0: number): Body {
   const d = n(m, x0);
   d.strokes[0] = stem(x0, 0, m.asc, m.stem);
   return d;
 }
 
 /** Two arches, each counter 0.92 of n's, as Helvetica's and Geist's; heavy, the middle stem slims, so the m stays open. */
-function mm(m: Metrics, x0: number): Body {
+export function mm(m: Metrics, x0: number): Body {
   // Each a sum of terms linear in weight, so the advance interpolates exactly.
   const c = m.counter * 0.92;
   const mid = m.stem - 19 * m.heavy;
@@ -43,29 +47,24 @@ function mm(m: Metrics, x0: number): Body {
   return { strokes: [stem(x0, 0, m.xh, m.stem), ends(first, ['spring', 0]), ends(second, ['spring', 1])], x1: x2 + m.stem };
 }
 
-/** The n's arch cut off past its crown: the same spring and crown, a plumb end carrying a little more weight. */
+/** The n without its second leg: its arch, cut off past the crown. The body ends where the arm does. */
 function r(m: Metrics, x0: number): Body {
-  const s = m.stem;
-  const c = m.counter;
-  const xe = x0 + s;
-  const xEnd = xe + c * 0.578 + s * 0.42;
-  const shoulder = arm(m, { xe, top: m.xh + m.o, y: m.crotch, crown: xe + c * 0.46, xEnd, meets: 0 });
-  // The body ends at the arm's plumb end.
-  return { strokes: [stem(x0, 0, m.xh, s), shoulder], x1: xEnd };
+  const shoulder = ends(arm(m, x0), ['spring', 0]);
+  return { strokes: [stem(x0, 0, m.xh, m.stem), shoulder], x1: shoulder.ribs[2].l.x };
 }
 
 // Rounds ———————————————————————————————————————————————————————————————————
 
-/** The o: 1.165 n wide at every weight, its counter what its sides leave. */
+/** The o: 1.165 n wide, a little less at Black, its counter what its sides leave. */
 function o(m: Metrics, x0: number): Body {
-  const w = nWidth(m) * 1.165;
+  const w = roundW(m, 1.165);
   const box: Box = { x0, x1: x0 + w, y0: -m.o, y1: m.xh + m.o };
   return { strokes: [loop(m, box, inset(box, m.bowl, m.thin))], x1: box.x1 };
 }
 
-/** d's and q's bowl on a stem, 1.11 n wide at every weight. */
+/** d's and q's bowl on a stem, 1.11 n wide, a little less at Black. */
 function bowlStem(m: Metrics, x0: number, y0: number, y1: number): Body {
-  const xs = x0 + nWidth(m) * 1.11 - m.stem;
+  const xs = x0 + roundW(m, 1.11) - m.stem;
   return { strokes: [stem(xs, y0, y1, m.stem), bowlRight(m, x0, xs)], x1: xs + m.stem };
 }
 
@@ -73,24 +72,24 @@ const d = (m: Metrics, x0: number) => bowlStem(m, x0, 0, m.asc);
 const q = (m: Metrics, x0: number) => bowlStem(m, x0, m.desc, m.xh);
 
 /**
- * The c: an o opened on the right, 1.11 n wide at every weight, near the o's proportion. Its
+ * The c: an o opened on the right, 1.11 n wide, a little less at Black, near the o's proportion. Its
  * body is its box, not its terminals, so its advance is linear in weight and does not change
  * with aperture: animating APRT never reflows a line.
  */
 function c(m: Metrics, x0: number): Body {
-  const w = nWidth(m) * 1.11;
+  const w = roundW(m, 1.11);
   const box = { x0, x1: x0 + w, y0: -m.o, y1: m.xh + m.o };
   return { strokes: [openRound(m, box, m.bowl, m.thin)], x1: box.x1 };
 }
 
 /**
- * e: 1.10 n wide at every weight, near the o's proportion; its lower end at e's θ. Its bar is
+ * e: 1.10 n wide, a little less at Black, near the o's proportion; its lower end at e's θ. Its bar is
  * centred at 0.525 of the x-height, falling to 0.51 at Black, and thins against the face's bar
  * as the weight rises (0.94 of it at Regular, 0.77 at Black, about 104, as Geist's and SF's), so
  * the eye above it stays open as the bowl thickens round it.
  */
 function e(m: Metrics, x0: number): Body {
-  const w = nWidth(m) * 1.1;
+  const w = roundW(m, 1.1);
   const box: Box = { x0, x1: x0 + w, y0: -m.o, y1: m.xh + m.o };
   const ib = inset(box, m.bowl, m.thin);
   const { outer, inner } = ovals(m, box, m.bowl, m.thin);
@@ -98,109 +97,136 @@ function e(m: Metrics, x0: number): Body {
   const yb = m.xh * (0.525 - 0.015 * m.heavy);
   const barW = heavier(m, (k) => k.bar, 0.94, -0.17);
   const side = (y: number, line = false) => ({ l: S(ib.x1, y, 90, m.ti), r: S(box.x1, y, 90, m.t), ...(line ? { line: true, round: 0 } : {}) });
+  // Outside, the shoulder starts its turn from the bar's own height, so it is as round as the o's however heavy the bar.
+  const shoulder = side(yb + barW / 2);
+  shoulder.r.y = yb - barW * 0.2;
+  // Heavy, the lower end is cut nearer level, but never so near that its inner corner drops below the counter it leaves.
+  const cut = 0.8 - (0.3 - 0.14 * (m.ap - 0.8)) * m.heavy;
   return {
     strokes: [
-      // The bowl rises plumb from the bar's foot past its top, so its edge covers the bar's end.
-      ends({ role: 'bowl', ribs: [side(yb - barW / 2, true), side(yb + barW / 2), ring[2], ring[3], ring[0], bowlEnd(m, inner, outer, { kind: 'e', at: [1, -1], side: m.bowl, innerLeft: true })] }, ['buried', 1]),
-      ends(bar(box.x0 + m.bowl * 0.45, box.x1 - m.bowl * 0.02, yb, barW, { left: 0, right: [0, m.round] }), ['buried', 0], ['buried', 0]),
+      ends(fair(m, { role: 'bowl', ribs: [side(yb - barW / 2, true), shoulder, ring[2], ring[3], ring[0], bowlEnd({ ...m, term: m.term * cut }, inner, outer, { kind: 'e', at: [1, -1], side: m.bowl, innerLeft: true })] }), ['buried', 1]),
+      // Both its ends lie well inside the bowl: the outside turns in beside the bar, and would leave its corner standing.
+      ends(bar(box.x0 + m.bowl * 0.45, box.x1 - m.bowl * 0.45, yb, barW, { left: 0, right: 0 }), ['buried', 0], ['buried', 0]),
     ],
     x1: box.x1,
   };
 }
 
 /**
- * a: 1.07 n wide, calibrated to Helvetica Neue / Neue Haas Grotesk. Its shoulder is c's upper
- * end mirrored, at θ and cut level, inset slightly from the lower belly; the bowl's waist leaves
- * the stem slightly upward (176°) from 0.56 xh (0.525 at Black) for a crisp neo-grotesque S-hood
- * into a generous teardrop counter, and its foot springs into the stem by the bowl's neck.
+ * a: as wide as the n, and a small tail past it. One stroke comes in from the tail, up the stem and over a shoulder as round
+ * as the belly, to c's upper end mirrored. The belly leaves the stem rising a little at a middle line that keeps its height,
+ * 0.525 of the x-height, and its foot springs back into the stem by the bowl's neck.
  */
 function a(m: Metrics, x0: number): Body {
   const s = m.stem;
-  const w = nWidth(m) * 1.07;
+  const w = roundW(m, 1.0);
   const xs = x0 + w - s;
   const top = m.xh + m.o;
   const thinTop = heavier(m, (k) => k.thin, 0.98, -0.06);
   const xU0 = x0 + w * 0.03;
   const outer = oval(xU0, xs + s, -m.o, top, m.t);
   const inner = oval(xU0 + m.bowl * 0.95, xs, -m.o + thinTop, top - thinTop, m.ti);
-  const yTurn = m.xh * (0.575 - 0.02 * m.heavy);
-  const shoulder: Stroke = {
+  const yTurn = m.xh * LEG;
+  const tail = 30 + 0.16 * s;
+  const tailW = m.thin * (0.86 - 0.12 * m.heavy);
+  // Where the belly's foot meets the stem; the stem runs straight down to it before it turns into the tail.
+  const foot = m.xh * (0.33 - 0.03 * m.heavy);
+  const shoulder = fair(m, {
     role: 'hook',
     ribs: [
-      rib(xs + s / 2, 0, 90, s, { line: true, joint: 'free', terminal: 'stem' }),
-      { l: S(xs, yTurn, 90, m.ti), r: S(xs + s, yTurn, 90, m.t) },
-      { l: S(inner.cx, top - thinTop, 180, m.ti), r: S(outer.cx, top, 180, m.t) },
-      bowlEnd(m, inner, outer, { at: [-1, 1], side: m.bowl * 0.95, innerLeft: true }),
+      { l: S(xs + s + tail, 0, 180, 0.6), r: S(xs + s + tail * 0.82, tailW, 180, 0.6), joint: 'free', terminal: 'curve' },
+      // Heavy, the turn gathers sooner, so the stem is straight again where the belly's foot meets it.
+      { l: S(xs, tailW + tail * (1.3 - 0.48 * m.heavy), 90, 0.6), r: S(xs + s, tailW + tail * 0.62, 90, 0.6), line: true },
+      // The bar hides the foot of the white above it, so that white turns higher and further right than the outside: what is seen is a whole arch, as round as the belly's. A hairline's two sides stay together.
+      { l: S(xs, yTurn + m.xh * 0.1 * (1 - m.light), 90, 0.68 - 0.04 * m.light), r: S(xs + s, yTurn, 90, m.t) },
+      { l: S(inner.cx + (xs - inner.cx) * 0.1 * (1 - m.light), top - thinTop, 180, m.ti, 0.68 - 0.04 * m.light), r: S(outer.cx, top, 180, m.t) },
+      bowlEnd(m, inner, outer, { kind: 'a', at: [-1, 1], side: m.bowl * 0.95, innerLeft: true }),
     ],
-  };
-  // The bowl leaves the stem at 176° (slightly upward/level) so the top of the belly arches
-  // gently like Helvetica Neue instead of sagging, keeping both upper aperture and teardrop open.
+  });
+  // The bowl leaves the stem rising a little, so the top of the belly arches instead of sagging and both whites stay open.
   const bw = heavier(m, (k) => k.bowl, 0.92, -0.08);
-  const yTop = m.xh * (0.56 - 0.018 * m.heavy);
   const thinB = heavier(m, (k) => k.thin, 0.88, -0.15);
-  const yMid = m.xh * (0.24 - 0.005 * m.heavy);
-  const cxo = x0 + (xs - x0) * 0.44;
-  const cxi = x0 + bw + (xs - x0 - bw) * 0.44;
+  // Its middle line keeps its height at every weight, so the bar thickens up and down alike.
+  const yTop = m.xh * (0.525 - 0.005 * m.heavy) + thinB / 2;
+  const yMid = m.xh * (0.27 - 0.005 * m.heavy);
+  const cxo = x0 + (xs - x0) * 0.48;
+  const cxi = x0 + bw + (xs - x0 - bw) * 0.47;
   const bowlStroke = footed(
     m,
     {
       role: 'bowl',
       ribs: [
-        { l: S(xs + 0.5, yTop - thinB, 176, 0.6), r: S(xs + s * 0.25, yTop, 176, 0.6), round: 0, joint: 'buried', meets: 0 },
-        { l: S(x0 + bw, yMid + m.xh * 0.02, 270, 0.58, 0.62), r: S(x0, yMid, 270, 0.62, m.t) },
+        { l: S(xs + 0.5, yTop - thinB + m.xh * 0.03, 189, 0.5), r: S(xs + s * 0.25, yTop + m.xh * 0.045, 189, 0.5), round: 0, joint: 'buried', meets: 0 },
+        { l: S(x0 + bw, yMid + m.xh * 0.01, 270, 0.6, 0.66), r: S(x0, yMid, 270, 0.6, 0.66) },
         { l: S(cxi, -m.o + thinB, 0, 0.62, 0.6), r: S(cxo, -m.o, 0, m.t, 0.62) },
       ],
     },
     xs,
-    m.xh * (0.3 - 0.02 * m.heavy),
-    s * 0.92,
+    foot,
+    s * 0.76,
   );
-  return { strokes: [shoulder, bowlStroke], x1: xs + s };
+  return { strokes: [shoulder, fair(m, bowlStroke, { free: { 1: [m.xh * 0.03, 0], 2: [w * 0.05, 0] } })], x1: xs + s + tail * 0.7 };
 }
 
-/** a.ss02: single-storey neo-grotesque a, calibrated against Geist (slightly narrower than d). */
+/** a.ss02: one storey, a little narrower than d. */
 function aSingle(m: Metrics, x0: number): Body {
-  const xs = x0 + nWidth(m) * 1.07 - m.stem;
+  const xs = x0 + roundW(m, 1.07) - m.stem;
   return { strokes: [stem(xs, 0, m.xh, m.stem), bowlRight(m, x0, xs)], x1: xs + m.stem };
 }
 
-/** s: its ink 1.04 n wide at every weight, poised 15.5° spine flattening to 12.5° at Black for plumb upright stance. */
+/** s: its ink 1.04 n wide, a little less at Black, its spine at 17°, 5° flatter at Black. */
 function sLetter(m: Metrics, x0: number): Body {
-  const w = nWidth(m) * 1.04;
+  const w = roundW(m, 0.92);
   const stroke = serpentine(
     m,
     { x0, x1: x0 + w, y0: -m.o, y1: m.xh + m.o },
     heavier(m, (k) => k.bowl, 0.9, -0.03),
     heavier(m, (k) => k.thin, 0.95, -0.07),
-    heavier(m, (k) => k.stem, 0.9, -0.18),
-    { spine: 15.5 - 3 * m.heavy, waist: 0.515 - 0.005 * m.heavy, upper: 0.945 },
+    heavier(m, (k) => k.stem, 0.9, -0.23),
+    { spine: 17 - 5 * m.heavy, waist: 0.522 - 0.005 * m.heavy, upper: 0.925 },
   );
   return { strokes: [stroke], x1: x0 + w };
 }
 
 /**
- * g: a bowl lifted slightly above the baseline (as Helvetica Neue's does so the link breathes),
- * on a stem curling left in a taut descender tucked cleanly beneath the bowl; heavy, the
- * descender's under-curve lightens so the white beneath the bowl stays open.
+ * g: two storeys and an ear. A small bowl hung from the x-height, a wide loop lying below the line, and a link that swings out
+ * to the left of the one and comes level on the crown of the other. Both storeys are whole rounds, so neither can be dented
+ * by what joins them.
  */
 function g(m: Metrics, x0: number): Body {
-  const w = nWidth(m) * 1.11;
-  const xs = x0 + w - m.stem;
-  const bowl = bowlRight(m, x0, xs, { y0: 10 + 18 * m.heavy });
-  const tail = curl(m, {
-    x0: x0 + w * 0.055 + m.stem * 0.04,
-    xs,
-    top: m.xh,
-    cy: m.desc * 0.06,
-    bot: m.desc * 0.94 - m.o,
-    thin: heavier(m, (k) => k.thin, 0.93, -0.14),
-  });
-  return { strokes: [tail, bowl], x1: xs + m.stem };
+  const w = roundW(m, 1.03);
+  const x1 = x0 + w;
+  const sd = heavier(m, (k) => k.bowl, 0.9, -0.12);
+  const th = heavier(m, (k) => k.thin, 0.86, -0.16);
+  const yB = m.xh * (0.345 - 0.025 * m.heavy);
+  const box: Box = { x0: x0 + w * 0.05, x1: x0 + w * 0.885, y0: yB, y1: m.xh + m.o };
+  const bowl = loop(m, box, inset(box, sd, th));
+  const low: Box = { x0: x0 - w * 0.01, x1: x1 + w * 0.02, y0: m.desc - m.o * 0.2, y1: m.xh * (0.17 + 0.02 * m.heavy) };
+  const under = loop(m, low, inset(low, sd * 0.86, th));
+  const link = heavier(m, (k) => k.thin, 0.82, -0.2);
+  const swing: Stroke = fair(m, {
+    role: 'tail',
+    ribs: [
+      rib(x0 + w * 0.32, yB + m.xh * 0.02 + th * 0.5, 205, link, { round: 0, joint: 'buried', meets: 0 }),
+      rib(x0 + w * 0.125 + link / 2, (yB + low.y1) / 2 - th * 0.1, 270, link * 1.06),
+      rib((low.x0 + low.x1) / 2, low.y1 - th / 2, 0, th, { round: 0, joint: 'buried', meets: 1 }),
+    ],
+  }, { hold: 2, free: { 1: [m.xh * 0.03, 0] } });
+  const earW = heavier(m, (k) => k.thin, 0.86, -0.14);
+  // Its underside starts at 0.64 of the width: inside the bowl's wall at every weight, so it leaves the bowl level.
+  const ear: Stroke = {
+    role: 'bar',
+    ribs: [
+      { l: S(x0 + w * 0.5, m.xh - 2, 0), r: S(x0 + w * 0.64, m.xh - earW, 0), line: true, round: 0, joint: 'buried', meets: 0 },
+      { l: S(x1 + w * 0.07, m.xh - 2, 0), r: S(x1 + w * 0.07 - earW * 0.3 * m.term, m.xh - earW, 0), joint: 'free', terminal: 'bar' },
+    ],
+  };
+  return { strokes: [bowl, under, swing, ear], x1: x1 + w * 0.06 };
 }
 
 // Stems and hooks ——————————————————————————————————————————————————————————
 
-function dotOver(m: Metrics, cx: number): Stroke {
+export function dotOver(m: Metrics, cx: number): Stroke {
   return dot(m, cx, dotTop(m) - dotH(m));
 }
 
@@ -216,17 +242,20 @@ function l(m: Metrics, x0: number): Body {
  * The t's and f's bar: its arms fixed in units, not drawn from the counter, the right the
  * longer at every weight, the left a little longer heavy, where the stem's weight needs it.
  */
-const barLeft = (m: Metrics) => 80 + 15 * m.heavy;
-const barRight = 125;
+export const barLeft = (m: Metrics) => 70 + 15 * m.heavy;
+export const barRight = 108;
 
 /** t: a bent pipe from 665 down, its stub cut plumb under the bar's right end. */
 function t(m: Metrics, xBar: number): Body {
   const xs = xBar + barLeft(m);
   const barEnd = xs + m.stem + barRight;
-  return {
-    strokes: [pipe(m, { xs, base: 0, top: m.xh + (m.asc - m.xh) * 0.69, reach: barRight }), bar(xBar, barEnd, m.xh - m.bar / 2, m.bar, { left: [m.round, m.round], right: [m.round, m.round] })],
-    x1: barEnd,
-  };
+  const st = pipe(m, { xs, base: -m.o * 0.6, top: m.xh + (m.asc - m.xh) * 0.62, reach: barRight + 4 });
+  const [head, ...rest] = st.ribs;
+  // Its head is cut on the slant, falling to the bar's own height on the left.
+  const drop = Math.min(m.stem * 0.62, (m.asc - m.xh) * 0.56);
+  const [hi, lo] = head.l.x > head.r.x ? (['l', 'r'] as const) : (['r', 'l'] as const);
+  const slant = { ...head, [hi]: head[hi], [lo]: { ...head[lo], y: head[lo].y - drop } };
+  return { strokes: [{ ...st, ribs: [slant, ...rest] }, bar(xBar, barEnd, m.xh - m.bar / 2, m.bar)], x1: barEnd };
 }
 
 /** f: t's pipe turned over, its stub's top at the ascender's overshoot, cut just past the bar's end. */
@@ -431,7 +460,7 @@ function k(m: Metrics, x0: number): Body {
   const wd = diagW(m, 0.9);
   const wl = wd * 0.98;
   // 1.07 n wide at every weight, to the foot's right corner; the arm's top ends a tenth of a stem short of it.
-  const xFoot = x0 + nWidth(m) * 1.07;
+  const xFoot = x0 + roundW(m, 1.07);
   const armTop = xFoot - s * 0.1;
   // The arm: its underside from the stem's edge to the top cut's right corner, its cut `hw` across.
   const up = unit(sub({ x: armTop, y: m.xh }, { x: xe, y: m.xh * 0.32 }));
@@ -619,14 +648,21 @@ function exclam(m: Metrics, x0: number): Body {
 
 // The glyphs ————————————————————————————————————————————————————————————————
 
-const BODIES: Record<string, (m: Metrics, x0: number) => Body> = { a, c, d, e, f, g, h, i, j, k, l, m: mm, n, o, q, r, s: sLetter, t, v, w, x, y, z };
-/** u is n turned half round, b and p are d and q mirrored, each within the advance of what it is drawn from. */
-const DRAWN: Record<string, Glyph<Metrics>['draw']> = {
-  ...BODIES,
-  b: { from: 'd', move: 'flip' },
-  p: { from: 'q', move: 'flip' },
-  u: { from: 'n', move: 'turn', cy: (m) => m.xh / 2 },
+/** b and p: the d and the q mirrored. */
+const mirrored = (draw: Draw<Metrics>): Draw<Metrics> => (m, x0) => {
+  const { strokes, x1 } = draw(m, 0);
+  return { strokes: shift(flip({ strokes, advance: 0 }, x1 / 2), x0).strokes, x1: x0 + x1 };
 };
+const b = mirrored(d);
+const p = mirrored(q);
+
+/** u: the n turned half round. */
+function u(m: Metrics, x0: number): Body {
+  const { strokes, x1 } = n(m, x0);
+  return { strokes: turn({ strokes, advance: 0 }, (x0 + x1) / 2, m.xh / 2).strokes, x1 };
+}
+
+const DRAWN: Record<string, Draw<Metrics>> = { a, b, c, d, e, f, g, h, i, j, k, l, m: mm, n, o, p, q, r, s: sLetter, t, u, v, w, x, y, z };
 
 /** .notdef, the space, lowercase and unencoded letter alternates/ligatures, in the font's order. */
 export const LETTERS: Glyph<Metrics>[] = [

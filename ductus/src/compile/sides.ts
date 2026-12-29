@@ -28,6 +28,8 @@ export interface SideOptions {
   depth: number;
   least: number;
   hang: number;
+  /** Letters that keep within their edges above and below the zone too: a serif on a tall stem's head is not a hood. */
+  within?: RegExp;
 }
 
 export const SIDE_OPTIONS: Omit<SideOptions, 'rhythm' | 'least'> = { band: 5, slope: 1, depth: 0.75, hang: 0.32 };
@@ -59,7 +61,7 @@ function extents(strokes: Stroke[], y0: number, y1: number, band: number): (Edge
   return out;
 }
 
-/** White inside a letter between its two stems, at height y, and a quarter of the first of them. */
+/** White inside a letter between its two stems, at height y (low, where an italic's arch has not yet left its stem), and a quarter of the first of them. */
 function counter(body: Body, y: number): number {
   const xs = body.strokes.flatMap((s) => {
     const e = extents([s], y, y + 10, 10)[0];
@@ -81,7 +83,7 @@ export function measureSides(
   o: SideOptions,
 ): Measured {
   const find = (name: string) => bodies.find((b) => b.name === name)!.draw(0);
-  const gap = { x: counter(find('n'), heights.x * 0.4) * o.rhythm.x, cap: counter(find('H'), heights.cap * 0.25) * o.rhythm.cap };
+  const gap = { x: counter(find('n'), heights.x * 0.33) * o.rhythm.x, cap: counter(find('H'), heights.cap * 0.25) * o.rhythm.cap };
   const sides: Measured['sides'] = {};
   for (const { name, draw, zone } of bodies) {
     const body = draw(0);
@@ -97,10 +99,11 @@ export function measureSides(
       const mean = at.reduce((t, x) => t + Math.min(x - near, g * o.depth), 0) / at.length;
       return { near, mean, far: Math.min(...all.map(pick)) };
     };
+    const hang = o.within?.test(name) ? 0 : o.hang;
     const bearing = (s: { near: number; mean: number; far: number }): number => {
       const own = Math.max(g / 2 - s.mean, g * o.least);
       // From the ink's nearest point in the zone to the edge, unless ink outside the zone would hang too far over.
-      return Math.max(own - s.near, -g * o.hang - s.far);
+      return Math.max(own - s.near, -g * hang - s.far);
     };
     const l = side((e) => e.lo);
     const r = side((e) => body.x1 - e.hi);

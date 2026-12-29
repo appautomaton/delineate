@@ -2,7 +2,7 @@
  * OS/2 table, version 4.
  *
  * API: buildOs2(source, glyphs): Uint8Array. Contract: usWeightClass is the default of a `wght`
- * axis (else 400), usWidthClass 5, fsType 0 (installable), fsSelection REGULAR | USE_TYPO_METRICS;
+ * axis (else 400), usWidthClass 5, fsType 0 (installable), fsSelection REGULAR, or ITALIC where the font leans, | USE_TYPO_METRICS;
  * typo metrics, sxHeight and sCapHeight come from the source; usWinAscent/usWinDescent cover the
  * typo metrics and every point of every master; xAvgCharWidth averages the default master's
  * non-zero advances; coverage bits and first/last char index follow the cmap; script metrics
@@ -14,6 +14,7 @@ import type { PreparedGlyph } from '../glyphs.ts';
 import type { FontSource } from '../types.ts';
 import { codePageBits, unicodeRangeBits } from '../unicode.ts';
 
+const ITALIC = 1 << 0;
 const REGULAR = 1 << 6;
 const USE_TYPO_METRICS = 1 << 7;
 
@@ -57,7 +58,7 @@ export function buildOs2(source: FontSource, glyphs: readonly PreparedGlyph[], m
   for (let i = 0; i < 10; i++) w.u8(0); // panose: any
   writeBits(w, unicodeRangeBits(codePoints), 4);
   w.tag(source.vendorID);
-  w.u16(REGULAR | USE_TYPO_METRICS);
+  w.u16((source.italicAngle ? ITALIC : REGULAR) | USE_TYPO_METRICS);
   w.u16(bmp.length ? Math.min(...bmp) : 0).u16(bmp.length ? Math.max(...bmp) : 0);
   w.i16(ascender).i16(descender).i16(lineGap);
   w.u16(Math.max(0, yMax)).u16(Math.max(0, -yMin));

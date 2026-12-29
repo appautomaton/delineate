@@ -109,7 +109,7 @@ function two(m: Metrics, x0: number): Body {
     ribs: [
       { l: S(x0, t, aDiag, 0.5), r: S(xDiagIn, t * 0.92, aIn, 0.5), line: true, round: 0, joint: 'buried', meets: 1 },
       { l: S(xKneeOut, yKneeOut, aDiag, 0.56, 0.52), r: S(xKneeIn, yKneeIn, aIn, 0.56, 0.52) },
-      { l: S(xArchR - sd, yRight, 90, m.ti), r: S(xArchR, yRight, 90, m.t) },
+      { l: S(xArchR - sd, yRight, 90, m.ti, 0.74), r: S(xArchR, yRight, 90, m.t, 0.74) },
       { l: S(cxTop, top(m) - th, 180, m.ti), r: S(cxTop, top(m), 180, m.t) },
       { l: S(xArchL + sd, yLeftTurn, 270, m.ti), r: S(xArchL, yLeftTurn, 270, m.t), line: true },
       { l: S(xArchL + sd, yLeftCut, 270, m.ti), r: S(xArchL, yLeftCut, 270, m.t), joint: 'free', terminal: 'curve' },
@@ -201,8 +201,8 @@ function five(m: Metrics, x0: number): Body {
   const thBot = heavier(m, (k) => k.capThin, 0.98, -0.005);
   const t = heavier(m, (k) => k.capBar, 0.975, -0.075);
   const xStem = x0 + bodyW(m, 35, 35, 34);
-  const yStemBot = byW(m, 324, 314, 302);
-  const yStemJoin = byW(m, 401, 416, 437);
+  const yStemBot = byW(m, 364, 342, 326);
+  const yStemJoin = byW(m, 424, 422, 440);
   const yB = byW(m, 464, 468, 490);
   const yBelly = byW(m, 226, 228, 246);
   const cxTopOut = x0 + bodyW(m, 253, 271, 327);
@@ -218,7 +218,7 @@ function five(m: Metrics, x0: number): Body {
     role: 'bowl',
     fair: false,
     ribs: [
-      { l: S(xStem + s * 0.52, yStemJoin - 14 + 4 * m.heavy, 34, 0.54, 0.54), r: S(xStem + s - 0.5, yStemBot, 30, 0.54, 0.54), round: 0, joint: 'buried', meets: 0 },
+      { l: S(xStem + s * 0.52, yStemJoin - 14 + 4 * m.heavy, 34, 0.54, 0.54), r: S(xStem + s - 0.5, yStemBot, 42, 0.56, 0.54), round: 0, joint: 'buried', meets: 0 },
       { l: S(cxTopOut, yB, 0, 0.58, m.t + 0.02), r: S(cxTopIn, yB - thTop, 0, 0.56, m.ti + 0.02) },
       { l: S(x1, yBelly, 270, m.t + 0.02), r: S(x1 - sd, yBelly, 270, m.ti + 0.02) },
       { l: S(cxBot, bot(m), 180, m.t + 0.02, m.t + 0.04), r: S(cxBot, bot(m) + thBot, 180, m.ti + 0.02, m.ti + 0.03) },
@@ -263,7 +263,7 @@ function six(m: Metrics, x0: number): Body {
     ribs: [
       { l: S(xTopR, m.cap, aIn), r: S(xTopL, m.cap, aOut), line: true, joint: 'free', terminal: 'diagonal' },
       { l: S(xTanIn, yTanIn, aIn, 0.5), r: S(xTanOut, yTanOut, aOut, 0.58) },
-      { l: S(x0 + sd, cy, 270, 0.6), r: S(x0, cy, 270, 0.6) },
+      { l: S(x0 + sd, cy, 270, 0.6, 0.72), r: S(x0, cy, 270, 0.6, 0.74) },
       { l: S(cxBot, bot(m) + th, 0, 0.6), r: S(cxBot, bot(m), 0, 0.6), round: 0, joint: 'buried', meets: 0 },
     ],
   };

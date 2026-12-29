@@ -56,5 +56,6 @@ export interface FontSource {
   avar?: Record<string, [from: number, to: number][]>; // optional segment maps, normalized
   kerning?: ClassKerning; // optional: GPOS kern, and GDEF's variation store where it varies
   features?: GsubFeature[]; // optional: GSUB single and ligature substitutions
+  italicAngle?: number; // degrees counter-clockwise from upright, so negative for a lean to the right; absent, upright
   timestamp?: number; // seconds since 1970 for head.created/modified; default a fixed constant so builds are byte-identical
 }

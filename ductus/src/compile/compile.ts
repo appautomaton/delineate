@@ -351,7 +351,8 @@ export function compile<D, M>(face: Face<D, M>, design: D = face.design, target:
   const v = face.vertical(metrics[0]);
   const source: FontSource = {
     familyName: target.family,
-    styleName: 'Regular',
+    styleName: face.slant ? 'Italic' : 'Regular',
+    ...(face.slant ? { italicAngle: -face.slant } : {}),
     version: face.version,
     vendorID: face.vendor,
     unitsPerEm: 1000,
@@ -362,7 +363,10 @@ export function compile<D, M>(face: Face<D, M>, design: D = face.design, target:
     capHeight: Math.round(v.capHeight),
     axes: sp.axes.map(({ tag, name, min, default: d, max, stops }) => ({ tag, name, min, default: d, max, stops })),
     masters: ms.map((m) => ({ location: m.normal })),
-    instances: (sp.axes.find((a) => a.tag === 'wght')?.stops ?? []).map((s) => ({ name: s.name, location: { wght: s.value } })),
+    instances: (sp.axes.find((a) => a.tag === 'wght')?.stops ?? []).map((s) => ({
+      name: !face.slant ? s.name : s.elidable ? 'Italic' : `${s.name} Italic`,
+      location: { wght: s.value },
+    })),
     glyphs: [...baseRecords, ...layerRecords],
     palettes: target.color ? PALETTES : undefined,
     kerning: kern,

@@ -14,9 +14,10 @@ export interface HheaInput {
   descender: number;
   lineGap: number;
   glyphs: readonly PreparedGlyph[];
+  italicAngle?: number;
 }
 
-export function buildHhea({ ascender, descender, lineGap, glyphs }: HheaInput): Uint8Array {
+export function buildHhea({ ascender, descender, lineGap, glyphs, italicAngle }: HheaInput): Uint8Array {
   let advanceWidthMax = 0;
   let minLeftSideBearing = Infinity;
   let minRightSideBearing = Infinity;
@@ -36,7 +37,9 @@ export function buildHhea({ ascender, descender, lineGap, glyphs }: HheaInput): 
   w.i16(ascender).i16(descender).i16(lineGap);
   w.u16(advanceWidthMax);
   w.i16(minLeftSideBearing).i16(minRightSideBearing).i16(xMaxExtent);
-  w.i16(1).i16(0).i16(0); // caretSlopeRise, caretSlopeRun, caretOffset
+  // caretSlopeRise, caretSlopeRun, caretOffset: the caret leans as the letters do.
+  if (italicAngle) w.i16(1000).i16(Math.round(1000 * Math.tan((-italicAngle * Math.PI) / 180))).i16(0);
+  else w.i16(1).i16(0).i16(0);
   for (let i = 0; i < 4; i++) w.i16(0); // reserved
   w.i16(0); // metricDataFormat
   w.u16(glyphs.length);

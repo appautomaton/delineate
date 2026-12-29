@@ -18,7 +18,7 @@ and what draws by hand can write with the same strokes: the landing page's headl
 - Serif for names and headlines, 400; 460 where crayon writes it. Sans for reading, labels and controls. There is no
   third face: labels are sans capitals at 500, spaced `.1em`, and numbers that change ask for `tabular-nums`. Code is in the
   system's own monospace.
-- There is no italic yet. Never ask for one: the browser would slant the upright.
+- The pair has no italic. Never ask for one: the browser would slant the upright.
 - Use `font-weight` and let `font-optical-sizing` choose the size's drawing. `font-variation-settings` replaces the grade
   that `type.css` sets for the night.
 - Pages whose letters are the picture keep their own: Sideshow's posters, Rain's characters, the field in Characters.
@@ -27,8 +27,9 @@ and what draws by hand can write with the same strokes: the landing page's headl
 
 - **`src/glyph/`**: a stroke is a run of ribs, each a pair of outline points across it with their own directions and
   tensions. Each stroke says what it is (`stem`, `bowl`, `arch`…) and what each end meets.
-- **`src/kit/`**: shapes and anatomy the faces share, spacing, kerning. **`src/face.ts`**: what a face has to provide.
-- **`faces/serif/`, `faces/sans/`, `faces/renocrypt/`**: the drawings. `space.ts` has the axes and every measure a letter reads; `sides.ts`,
+- **`src/kit/`**: shapes and anatomy the faces share, spacing, kerning; and `flow.ts`, which solves a curve's handles so that its
+  bend changes evenly. Renocrypt's rounds are drawn with it. **`src/face.ts`**: what a face has to provide.
+- **`faces/serif/`, `faces/sans/`, `faces/renocrypt/`, `faces/renocrypt-italic/`**: the drawings. `space.ts` has the axes and every measure a letter reads; `sides.ts`,
   `kerning.ts` and `braces.ts` are measured from the drawings and written by the checks, never by hand.
 - **`src/compile/`, `src/sfnt/`, `src/variation/`, `src/outline/`**: the compiler, from strokes to a variable TrueType
   font with kerning and OpenType features. **`woff2.ts`** packs it for the web. No package is used.
@@ -43,9 +44,12 @@ at headline size. Everything else is drawn between them.
 
 ## Renocrypt
 
-A neo-grotesque of its own, from Thin to Black, in `faces/renocrypt/`; `notes.md` there is its brief. No page is set in it, so
-the site does not carry it: `type.ts` compiles the first set in `faces/index.ts` alone. The bench shows it at `?face=renocrypt`,
-and `check/space.ts` leaves it out, because its sides are written by hand in its `spacing.ts`.
+A grotesque of its own, from Thin to Black and from sans to slab, with a written italic: one family in two fonts
+(`faces/renocrypt/`, `faces/renocrypt-italic/`). `faces/renocrypt/notes.md` is its brief. No page is set in it, so the site does
+not carry it: `type.ts` compiles the first set in `faces/index.ts` alone. The bench shows it at `?face=renocrypt`.
+
+The day a page wants it, `type.ts` is where to compile both at their `web` target, under one family name, the italic as
+`font-style: italic`. The serif is `font-variation-settings: "SERF" 100`, or anything from 0.
 
 ## Rules
 
@@ -57,11 +61,16 @@ and `check/space.ts` leaves it out, because its sides are written by hand in its
 5. **`src/` never imports a face.**
 6. **Level and centred to the eye, not to the ruler.** Rounds pass the lines that flat letters stand on. The sans's x-height is
    522 to the serif's 530, because a flat top looks taller than a serifed one. The bar of `H` sits above the middle, and
-   `x` crosses above it and is narrower at the top, or both would look as if they were sinking.
+   `x` crosses above it and is narrower at the top, or both would look as if they were sinking. The upper bowl of an S
+   stands to the right of the middle and its ends come round to plumb before they are cut, or the letter would lean left.
+
+7. **A stroke grows about its own line.** Its middle keeps its place as the weight rises and both edges move away from it. Lay
+   Thin inside Black to see it.
 
 ## After a change to a drawing
 
-In this order, with `<face>` as `serif` or `sans`:
+In this order, with `<face>` as `serif`, `sans`, `renocrypt` or `renocrypt-italic` (the last two share their drawings, so do
+both):
 
     node ductus/check/space.ts <face>        measures the sides of the letters
     node ductus/check/kern.ts <face>         measures the kerning on top of them
@@ -83,4 +92,4 @@ and in places coordinates, still go back to them.
 - The two faces are two fonts. All 230 glyphs match by name, and most letters stroke for stroke, so that one font with an
   axis from sans to serif is the next thing to make.
 - The serif's `b` reaches 5 units past its left side at weight 700 and 96 px.
-- An italic. Safari and Firefox have not been looked at.
+- An italic of the pair. Safari and Firefox have not been looked at.

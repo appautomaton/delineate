@@ -73,6 +73,8 @@ const VOICES: Voice[] = SET.map((key, i) => {
 });
 const LEAD = VOICES[0];
 const LAST = VOICES.length - 1;
+/** The page's own words are set in the last voice that stands upright. */
+const PLAIN = VOICES.findLastIndex((v) => !v.face.slant);
 /** Which voice stands in a place made for two: a face on its own takes both. */
 const voiceAt = (i: number) => VOICES[Math.min(i, LAST)];
 
@@ -82,6 +84,8 @@ const OPSZ = { min: axisOf(LEAD, 'opsz')!.min, max: Math.max(...VOICES.map((v) =
 const GRAD = axisOf(LEAD, 'GRAD')!;
 /** The axes each face keeps for itself: their normal differs from face to face. */
 const ownAxes = (v: Voice): AxisSpec[] => v.face.axes.filter((a) => !['wght', 'opsz', 'GRAD'].includes(a.tag));
+/** The axes that carry the whole set from one design to another: one slide moves every voice. */
+const MORPHS = LEAD.face.axes.filter((a) => a.morph && VOICES.every((v) => axisOf(v, a.tag)?.morph));
 
 document.title = SET.map((k) => FACES[k].family).join(' & ');
 
@@ -333,11 +337,9 @@ VOICES.forEach((v, i) => {
     v.shown = data.id;
     document.fonts.add(font);
     root.style.setProperty(`--f${i}`, `'${family}'`);
-    if (i === LAST) {
-      root.style.setProperty('--f1', `'${family}'`);
-      // The page's own words keep the first plain font of the last voice, however far the drawing is pulled.
-      if (!state.strokes && !root.style.getPropertyValue('--ui')) root.style.setProperty('--ui', `'${family}'`);
-    }
+    if (i === LAST) root.style.setProperty('--f1', `'${family}'`);
+    // The page's own words keep the first plain font of their voice, however far the drawing is pulled.
+    if (i === PLAIN && !state.strokes && !root.style.getPropertyValue('--ui')) root.style.setProperty('--ui', `'${family}'`);
     if (v.font && root.style.getPropertyValue('--ui') !== `'${v.font.family}'`) document.fonts.delete(v.font);
     v.font = font;
     took.set(v.key, Math.round(data.ms));
@@ -461,13 +463,15 @@ function slide(host: Element, id: string, name: string, spec: { min: number; max
 
 const opszSlide = slide(shape, 'opsz', 'Optical size', OPSZ, (v) => { state.opsz = v; changed('shape'); }, () => { state.opsz = null; changed('shape'); });
 const gradSlide = slide(shape, 'GRAD', 'Grade', GRAD, (v) => { state.GRAD = v; changed('shape'); }, () => { state.GRAD = null; changed('shape'); });
+const morphSlides = MORPHS.map((a) => ({ tag: a.tag, ui: slide(shape, a.tag, a.name, a, (n) => { for (const own of state.own) own[a.tag] = n; changed('shape'); }) }));
 const ownSlides = VOICES.flatMap((v, i) => {
   shape.insertAdjacentHTML('beforeend', `<h3>${esc(v.face.family)}</h3>`);
-  return ownAxes(v).map((a) => ({ i, tag: a.tag, ui: slide(shape, `${a.tag}-${i}`, a.name, a, (n) => { state.own[i][a.tag] = n; changed('shape'); }) }));
+  return ownAxes(v).filter((a) => !MORPHS.some((m) => m.tag === a.tag)).map((a) => ({ i, tag: a.tag, ui: slide(shape, `${a.tag}-${i}`, a.name, a, (n) => { state.own[i][a.tag] = n; changed('shape'); }) }));
 });
 function shapes(): void {
   opszSlide.show(state.opsz ?? OPSZ.max, state.opsz === null);
   gradSlide.show(state.GRAD ?? (dark() ? GRADE_ON_INK : 0), state.GRAD === null);
+  for (const { tag, ui } of morphSlides) ui.show(state.own[0][tag]);
   for (const { i, tag, ui } of ownSlides) ui.show(state.own[i][tag]);
 }
 
@@ -662,7 +666,7 @@ function save(i: number, data: Extract<WorkerReply, { kind: 'export' }>): void {
   const offer = offered(i, `${kb} kB`);
   const color = targetsOf(VOICES[i])[Number(offer.split('.')[1])]?.color;
   const url = URL.createObjectURL(new Blob([data.bytes], { type: 'font/ttf' }));
-  Object.assign(document.createElement('a'), { href: url, download: `${data.family.replace(/\s+/g, '')}${color ? '-Strokes' : ''}.ttf` }).click();
+  Object.assign(document.createElement('a'), { href: url, download: `${data.family.replace(/\s+/g, '')}${VOICES[i].face.slant ? '-Italic' : ''}${color ? '-Strokes' : ''}.ttf` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 

@@ -6,9 +6,9 @@
 
 import type { Stroke } from '../../src/glyph/stroke.ts';
 import { S, bar, cut, ends, oval, ovalAt, rib, stem, type Box } from '../../src/kit/shapes.ts';
-import { across, diagonal, inset, loop } from '../../src/kit/anatomy.ts';
+import { across, diagonal, inset } from '../../src/kit/anatomy.ts';
 import type { Body, Glyph } from '../../src/kit/spacing.ts';
-import { crossing, curl, diagW, leg, openRound, plate, pointThin, serpentine, toPoint } from './parts.ts';
+import { crossing, curl, diagW, fair, footed, loop, openRound, plate, pointThin, serpentine, toPoint } from './parts.ts';
 import { gradeShift, heavier, type Metrics } from './space.ts';
 
 /** A capital's bars and straight horizontals: the face's capital bar (`capBar`), heavier than its thin as the weight rises. */
@@ -16,8 +16,8 @@ const cbar = (m: Metrics) => m.capBar;
 const capBowl = (m: Metrics) => m.capStem * 1.05;
 /**
  * The H's body, stem to stem: what every capital's width is a share of, held at every weight.
- * The shares are neo-grotesque: rounds generous (O 1.22, G 1.16, D 1.06), bowls and S about the
- * H (B 0.99, R 1.00, S 1.00), the E family not much narrower (E 0.87), A 1.18 and W 1.62.
+ * The shares are an inscription's, not a neo-grotesque's: rounds wide (O 1.25, G 1.19, C 1.17, D 1.12), what is stacked
+ * narrow (B 0.90, S 0.88, P 0.86, E 0.77, F and L 0.73). It is most of what keeps the face from looking generic.
  */
 const body = (m: Metrics) => 2 * m.capStem + m.capCounter;
 
@@ -47,9 +47,9 @@ const armTop = (m: Metrics, t = cbar(m)) => m.cap - t / 2;
 const armMid = (m: Metrics) => m.cap * 0.505;
 const armFoot = (m: Metrics, t = cbar(m)) => t / 2;
 
-/** E, 0.87 H, its arms as Helvetica's: the foot the longest, the top a hundredth shorter, the middle 0.94 of the foot. */
+/** E, narrow: 0.77 H, the foot its longest arm, the top a hundredth shorter, the middle 0.94 of the foot. */
 function E(m: Metrics, x0: number): Body {
-  const w = body(m) * 0.87;
+  const w = body(m) * 0.77;
   const t = heavier(m, cbar, 0.98, -0.06);
   return arms(
     m,
@@ -63,9 +63,9 @@ function E(m: Metrics, x0: number): Body {
   );
 }
 
-/** F, 0.84 H: narrower than E, as Helvetica's and Geist's are, its middle arm shorter than its top as E's is. */
+/** F, 0.73 H: narrower than E, its middle arm shorter than its top as E's is. */
 function F(m: Metrics, x0: number): Body {
-  const w = body(m) * 0.84;
+  const w = body(m) * 0.73;
   return arms(m, x0, [
     { y: armTop(m), to: w },
     { y: armMid(m), to: (w * 0.94) / 0.99 },
@@ -74,12 +74,12 @@ function F(m: Metrics, x0: number): Body {
 
 /** L, 0.835 H, in step with F. */
 function L(m: Metrics, x0: number): Body {
-  return arms(m, x0, [{ y: armFoot(m), to: body(m) * 0.835 }]);
+  return arms(m, x0, [{ y: armFoot(m), to: body(m) * 0.73 }]);
 }
 
 function T(m: Metrics, x0: number): Body {
   const s = m.capStem;
-  const w = body(m) * 0.98;
+  const w = body(m) * 0.95;
   const t = heavier(m, cbar, 1, -0.08);
   return { strokes: [bar(x0, x0 + w, m.cap - t / 2, t), ends(stem(x0 + (w - s) / 2, 0, m.cap - t / 2, s), 'free', ['buried', 0])], x1: x0 + w };
 }
@@ -87,46 +87,40 @@ function T(m: Metrics, x0: number): Body {
 // Rounds ———————————————————————————————————————————————————————————————————
 
 const capBox = (m: Metrics, x0: number, w: number): Box => ({ x0, x1: x0 + w, y0: -m.capO, y1: m.cap + m.capO });
-/** O is 1.22 H wide: the rounds are the widest of the class's regular capitals but M and W. */
-const oWidth = (m: Metrics) => body(m) * 1.22;
+/** O is 1.25 H wide, near a circle: the rounds are wide and the stacked letters narrow, as in an inscription. */
+const oWidth = (m: Metrics) => body(m) * 1.25;
 
 function O(m: Metrics, x0: number): Body {
   const box = capBox(m, x0, oWidth(m));
   return { strokes: [loop(m, box, inset(box, capBowl(m), m.capThin))], x1: box.x1 };
 }
 
-/** C: c's logic at capital size, 1.15 H wide at the default aperture; its body, like c's, its box alone. */
+/** C: c's logic at capital size, 1.17 H wide; its body, like c's, its box alone. */
 function C(m: Metrics, x0: number): Body {
-  const box = capBox(m, x0, body(m) * 1.167);
+  const box = capBox(m, x0, body(m) * 1.17);
   return { strokes: [openRound(m, box, capBowl(m), m.capThin)], x1: box.x1 };
 }
 
 /**
- * G, 1.16 H: C's round, its lower side rising into a short plumb stem that meets a level bar;
- * no spur, and no notch: the bar ends inside the side, so the round alone draws the G's right
- * edge at every weight, and the side's end rounds the corner it makes with the bar's top. The
- * upper terminal is cut as C's is. The bar's top stands at 0.51 of the capital, falling to 0.49
- * at Black, so the bar thickens downward and the mouth above it stays open; the side runs plumb for the
- * last fifth of the counter's rise to the bar's underside, so the counter meets the bar square
- * at every weight and never runs into it as a white spike.
+ * G, 1.19 H: C's round, running up into a chin: a plumb stem that stands on the line and carries a level bar. The bar's middle
+ * line keeps its height, so it thickens up and down alike, and the upper end opens with weight to stay clear of it. The round
+ * meets the chin as the `a`'s bowl meets its stem, by a bowl's neck (`footed`).
  */
 function G(m: Metrics, x0: number): Body {
-  const w = body(m) * 1.16;
+  const w = body(m) * 1.19;
   const box = capBox(m, x0, w);
   const sd = heavier(m, capBowl, 0.98, -0.04);
-  const th = heavier(m, (k) => k.capThin, 1.02, 0.02);
-  const ib = inset(box, sd, th);
-  const ring = loop(m, box, ib).ribs;
-  const top = openRound(m, box, sd, th);
-  const yBar = m.cap * (0.505 - 0.025 * m.heavy);
-  const t = heavier(m, (k) => k.capThin, 1.02, 0.02);
-  const sRight = heavier(m, (k) => k.capStem, 0.98, -0.05);
-  const yTurn = yBar - t - 0.12 * (yBar - t - ib.y0);
-  const side = (y: number, line = false) => ({ l: S(box.x1 - sRight, y, 90, m.ti), r: S(box.x1, y, 90, m.t), ...(line ? { line: true } : {}) });
-  // The side runs up flush with the bar's top, its end on the bar; its outer corner is the G's.
-  const round: Stroke = { role: 'bowl', ribs: [top.ribs[0], ring[2], ring[3], ring[0], side(yTurn, true), { ...side(yBar), round: [0, m.round], joint: 'buried', meets: 1 }] };
+  const th = heavier(m, (k) => k.capThin, 1.0, 0.0);
+  const top = openRound(m, box, sd, th, 'a');
+  const s = heavier(m, (k) => k.capStem, 0.98, -0.05);
+  const t = heavier(m, (k) => k.capThin, 1.0, -0.08);
+  const yBar = m.cap * (0.455 - 0.012 * m.heavy) + t / 2;
+  const xs = box.x1 - s;
+  // The round runs up into a chin that stands on the line.
+  // Heavy, its counter comes to the chin higher, or it would have no height to turn up in.
+  const round = fair(m, footed(m, { role: 'bowl', ribs: top.ribs.slice(0, 4) }, xs, m.cap * (0.24 - 0.01 * m.heavy), m.stem * 0.8, m.cap * 0.07 * m.heavy), { free: { 3: [w * 0.05, 0] } });
   return {
-    strokes: [round, ends(bar(box.x0 + w * 0.51, box.x1 - sRight / 2, yBar - t / 2, t), 'free', ['buried', 0])],
+    strokes: [ends(round, undefined, ['spring', 1]), stem(xs, 0, yBar, s), ends(bar(box.x0 + w * 0.53, xs + s / 2, yBar - t / 2, t), 'free', ['buried', 1])],
     x1: box.x1,
   };
 }
@@ -153,10 +147,10 @@ function Q(m: Metrics, xo: number): Body {
   return { strokes: [...o.strokes, tail], x1: o.x1 };
 }
 
-/** D, 1.06 H: a stem and a plate as tall as the capital, its right side the O's. */
+/** D, wide: 1.12 H, a stem and a plate as tall as the capital, its right side the O's. */
 function D(m: Metrics, x0: number): Body {
   const s = m.capStem;
-  const x1 = x0 + body(m) * 1.06;
+  const x1 = x0 + body(m) * 1.12;
   const t = heavier(m, (k) => k.capThin, 1.02, 0.02);
   return { strokes: [stem(x0, 0, m.cap, s), ends(plate(m, x0 + s / 2, 0, m.cap, x1, t, capBowl(m), 0.62, 0.7), ['buried', 0], ['buried', 0])], x1 };
 }
@@ -170,25 +164,24 @@ function D(m: Metrics, x0: number): Body {
 const bowlBar = (m: Metrics, at: number) => m.cap * (at - 0.03 * m.heavy);
 const plateBar = (m: Metrics) => heavier(m, (k) => k.capThin, 1.01, 0.01);
 
-/** P, 0.95 H: between Helvetica's and Geist's, a little narrower than R's bowl. */
+/** P, narrow: 0.86 H, its bowl as wide as R's. */
 function P(m: Metrics, x0: number): Body {
   const s = m.capStem;
   const t = plateBar(m);
-  const x1 = x0 + body(m) * 0.96;
+  const x1 = x0 + body(m) * 0.86;
   return { strokes: [stem(x0, 0, m.cap, s), ends(plate(m, x0 + s / 2, bowlBar(m, 0.445) - t / 2, m.cap, x1, t, heavier(m, capBowl, 0.95, -0.04), 0.64, 0.88), ['buried', 0], ['buried', 0])], x1 };
 }
 
 /**
- * B, 1.00 H: two plates sharing the middle bar, the upper 0.945 of the lower's width, as
- * Helvetica's and Geist's. Because three horizontal bars stack inside the capital height, B's
+ * B, narrow: 0.90 H, two plates sharing the middle bar, the upper 0.93 of the lower's width. Because three horizontal bars stack inside the capital height, B's
  * bars run at the capital thin (and lighter at the shared waist) so B matches G, R and O in density.
  */
 function B(m: Metrics, x0: number): Body {
   const s = m.capStem;
   const t = heavier(m, (k) => k.capThin, 0.96, -0.06);
   const yMid = m.cap * (0.525 - 0.015 * m.heavy);
-  const xUp = x0 + body(m) * 1.0 * 0.945;
-  const xLo = x0 + body(m) * 1.0;
+  const xUp = x0 + body(m) * 0.9 * 0.93;
+  const xLo = x0 + body(m) * 0.9;
   return {
     strokes: [
       stem(x0, 0, m.cap, s),
@@ -200,31 +193,43 @@ function B(m: Metrics, x0: number): Body {
 }
 
 /**
- * R, 1.05 H: a bowl a little wider than P's (0.975 H), and an even straight leg running down at
- * 60°, as Geist's and Helvetica's do, to a poised foot past the bowl's right edge.
+ * R: P's bowl on the stem, and a leg that kicks. It leaves the bowl's lower bar well inside it and steepens on the way to a
+ * foot past the bowl's edge, 0.99 H from the stem, taking weight as it goes: it is 0.84 as wide where it leaves.
  */
 function R(m: Metrics, x0: number): Body {
   const s = m.capStem;
   const t = plateBar(m);
   const yBowl = bowlBar(m, 0.465) - t / 2;
-  const bowl = ends(plate(m, x0 + s / 2, yBowl, m.cap, x0 + body(m) * 0.975, t, heavier(m, capBowl, 0.95, -0.04), 0.64, 0.88), ['buried', 0], ['buried', 0]);
-  const xFoot = x0 + body(m) * 1.055;
-  return {
-    strokes: [stem(x0, 0, m.cap, s), bowl, leg(m, { bowl, meets: 1, y: yBowl, top: yBowl + t / 2, from: x0 + s, foot: xFoot, angle: 60, stem: s })],
-    x1: xFoot,
+  const bowl = ends(plate(m, x0 + s / 2, yBowl, m.cap, x0 + body(m) * 0.86, t, heavier(m, capBowl, 0.95, -0.04), 0.64, 0.88), ['buried', 0], ['buried', 0]);
+  const xFoot = x0 + body(m) * 0.99;
+  const wl = heavier(m, (k) => k.capStem, 1.0, -0.06);
+  const hw = wl / Math.sin((66 * Math.PI) / 180);
+  const xt = x0 + body(m) * (0.38 - 0.05 * m.heavy);
+  const lt = (wl * 0.84) / Math.sin((52 * Math.PI) / 180);
+  const yt = yBowl + t * 0.6;
+  // Each side leaves a little flatter than the way it has to go, and lands steeper: the leg bends one way at every weight.
+  const way = (Math.atan2(-yt, xFoot - hw / 2 - xt - lt / 2) * 180) / Math.PI;
+  const kick: Stroke = {
+    role: 'diagonal',
+    fair: false,
+    ribs: [
+      { l: S(xt + lt, yt, way + 3, 0.5), r: S(xt, yt, way + 3, 0.5), round: 0, joint: 'buried', meets: 1 },
+      { l: S(xFoot, 0, way - 10, 0.5), r: S(xFoot - hw, 0, way - 10, 0.5), joint: 'free', terminal: 'diagonal' },
+    ],
   };
+  return { strokes: [stem(x0, 0, m.cap, s), bowl, kick], x1: xFoot };
 }
 
-/** S, 1.04 H: s at capital size, poised 14° spine flattening to 11.5° at Black for plumb upright stance. */
+/** S, narrow: 0.88 H, s at capital size, its spine at 18°, 3° flatter at Black. */
 function Sc(m: Metrics, x0: number): Body {
-  const w = body(m) * 1.04;
+  const w = body(m) * 0.88;
   const stroke = serpentine(
     m,
     { x0, x1: x0 + w, y0: -m.capO, y1: m.cap + m.capO },
     heavier(m, capBowl, 0.91, -0.02),
     heavier(m, (k) => k.capThin, 0.96, -0.05),
     heavier(m, (k) => k.capStem, 0.9, -0.16),
-    { spine: 16 - 3 * m.heavy, waist: 0.515 - 0.005 * m.heavy, upper: 0.94 },
+    { spine: 18 - 3 * m.heavy, waist: 0.522 - 0.005 * m.heavy, upper: 0.925 },
   );
   return { strokes: [stroke], x1: x0 + w };
 }

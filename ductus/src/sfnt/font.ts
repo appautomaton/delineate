@@ -136,6 +136,13 @@ export function buildFont(src: FontSource, cache?: FontBuildCache): Uint8Array {
     }));
   });
 
+  // A font of the italics alone says where it stands on the family's axis of them, which it does not vary.
+  const styleAxes = [...axes];
+  if (src.italicAngle) {
+    styleAxes.push({ tag: 'ital', name: 'Italic', min: 1, default: 1, max: 1, nameID: 2 });
+    values.push({ axisIndex: axes.length, value: 1, elidable: undefined, nameID: 2 });
+  }
+
   const bounds = glyphs.reduce<Bounds | null>((acc, g) => union(acc, g.bounds[0]), null) ?? { xMin: 0, yMin: 0, xMax: 0, yMax: 0 };
   const glyphNames = glyphs.map((g) => g.name);
 
@@ -197,18 +204,18 @@ export function buildFont(src: FontSource, cache?: FontBuildCache): Uint8Array {
 
   const { glyf, offsets } = buildGlyf(glyphs);
   const tables = new Map<string, Uint8Array>([
-    ['head', buildHead({ unitsPerEm: src.unitsPerEm, fontRevision: Number(src.version), timestamp: src.timestamp ?? FIXED_TIMESTAMP, bounds })],
-    ['hhea', buildHhea({ ascender: src.ascender, descender: src.descender, lineGap: src.lineGap, glyphs })],
+    ['head', buildHead({ unitsPerEm: src.unitsPerEm, fontRevision: Number(src.version), timestamp: src.timestamp ?? FIXED_TIMESTAMP, bounds, italic: !!src.italicAngle })],
+    ['hhea', buildHhea({ ascender: src.ascender, descender: src.descender, lineGap: src.lineGap, glyphs, italicAngle: src.italicAngle })],
     ['maxp', buildMaxp(glyphs)],
     ['OS/2', buildOs2(src, glyphs, maxContext)],
     ['hmtx', buildHmtx(glyphs)],
     ['cmap', buildCmap(glyphs)],
-    ['post', buildPost(glyphNames, src.unitsPerEm)],
+    ['post', buildPost(glyphNames, src.unitsPerEm, src.italicAngle)],
     ['glyf', glyf],
     ['loca', buildLoca(offsets)],
     ['fvar', buildFvar(axes, instances)],
     ['gvar', buildGvar(glyphs, models)],
-    ['STAT', buildStat(axes, values, 2)],
+    ['STAT', buildStat(styleAxes, values, 2)],
     ['HVAR', buildHvar(glyphs, models.shared, tags)],
   ]);
   if (src.avar) tables.set('avar', buildAvar(src.axes, src.avar));

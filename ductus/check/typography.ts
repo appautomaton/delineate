@@ -8,7 +8,7 @@
  */
 
 import { DEFAULT_FACE, FACES } from '../faces/index.ts';
-import { build, type Face, type Location } from '../src/face.ts';
+import { build as drawn, upright, type Built, type Face, type GlyphDef, type Location } from '../src/face.ts';
 import { outline, type Stroke } from '../src/glyph/stroke.ts';
 import { CHOOSE_OPTIONS, clearance, measurePlace } from '../src/compile/kerning.ts';
 import { faults as outlineFaults } from '../src/compile/folds.ts';
@@ -18,6 +18,12 @@ interface Issue {
   severity: 'error' | 'warn';
   rule: string;
   message: string;
+}
+
+/** A letter as it is measured: standing up, if its face leans. */
+function build<M>(face: Face<unknown, M>, def: GlyphDef<M>, m: M): Built {
+  const b = drawn(face, def, m);
+  return { ...b, contours: upright(face, b.contours, m) };
 }
 
 function flattenContour(c: CubicContour, steps = 16): Point[] {
@@ -113,12 +119,12 @@ function midStemWidth(contours: readonly CubicContour[], yMin: number, yMax: num
   return runs.reduce((m, [a, b]) => Math.max(m, b - a), 0);
 }
 
-function isSerifFace<D, M>(rawFace: Face<D, M>, design: D): boolean {
+function isSerifFace<D, M>(rawFace: Face<D, M>, design: D, at: Location): boolean {
   const face = rawFace as Face<unknown, M>;
   const byName = new Map(face.glyphs.map((g) => [g.name, g]));
   const nDef = byName.get('n');
   if (!nDef) return false;
-  const m = face.resolve({}, design);
+  const m = face.resolve(at, design);
   const v = face.vertical(m);
   const cs = build(face, nDef, m).contours;
   const mid = inkRunsAtY(cs, v.xHeight * 0.5);
@@ -127,7 +133,8 @@ function isSerifFace<D, M>(rawFace: Face<D, M>, design: D): boolean {
   return bot[0][1] - bot[0][0] - (mid[0][1] - mid[0][0]) > 14;
 }
 
-export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design): Issue[] {
+/** `at` is where the axes that are not measured along are held: a face that morphs is judged at both its ends. */
+export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design, at: Location = {}): Issue[] {
   const face = rawFace as Face<unknown, M>;
   const issues: Issue[] = [];
   const byName = new Map(face.glyphs.map((g) => [g.name, g]));
@@ -135,13 +142,13 @@ export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design):
   const opszAxis = face.axes.find((a) => a.tag === 'opsz');
   const weights = wghtAxis ? [...new Set([wghtAxis.min, wghtAxis.default, wghtAxis.max])].sort((a, b) => a - b) : [0];
   const opszs = opszAxis ? [...new Set([opszAxis.min, opszAxis.max])] : [0];
-  const isMono = face.glyphs.every((g) => Math.abs(g.draw(face.resolve({}, design)).advance - face.glyphs[0].draw(face.resolve({}, design)).advance) < 2);
-  const serif = isSerifFace(rawFace, design);
+  const isMono = face.glyphs.every((g) => Math.abs(g.draw(face.resolve(at, design)).advance - face.glyphs[0].draw(face.resolve(at, design)).advance) < 2);
+  const serif = isSerifFace(rawFace, design, at);
 
   // 1. Monotonic horizontal punctuation & stem weight progression across wght.
   if (wghtAxis && weights.length >= 2) {
     for (const oVal of opszs) {
-      const locAt = (w: number): Location => ({ ...(wghtAxis ? { wght: w } : {}), ...(opszAxis ? { opsz: oVal } : {}) });
+      const locAt = (w: number): Location => ({ ...at, ...(wghtAxis ? { wght: w } : {}), ...(opszAxis ? { opsz: oVal } : {}) });
       for (const name of ['hyphen', 'endash', 'emdash']) {
         const g = byName.get(name);
         if (!g) continue;
@@ -193,7 +200,7 @@ export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design):
   // 2. Lowercase `t` strictly below capHeight, plus quote vertical symmetry.
   for (const w of weights) {
     for (const oVal of opszs) {
-      const loc: Location = { ...(wghtAxis ? { wght: w } : {}), ...(opszAxis ? { opsz: oVal } : {}) };
+      const loc: Location = { ...at, ...(wghtAxis ? { wght: w } : {}), ...(opszAxis ? { opsz: oVal } : {}) };
       const m = face.resolve(loc, design);
       const v = face.vertical(m);
       const tDef = byName.get('t');
@@ -231,7 +238,7 @@ export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design):
   const hDef = byName.get('H');
   for (const w of weights) {
     for (const oVal of opszs) {
-      const loc: Location = { ...(wghtAxis ? { wght: w } : {}), ...(opszAxis ? { opsz: oVal } : {}) };
+      const loc: Location = { ...at, ...(wghtAxis ? { wght: w } : {}), ...(opszAxis ? { opsz: oVal } : {}) };
       const m = face.resolve(loc, design);
       const sbRef = nDef ? boundsOf(build(face, nDef, m).contours).xMin : hDef ? boundsOf(build(face, hDef, m).contours).xMin : 70;
       const maxSb = Math.max(2.8 * sbRef, 180);
@@ -243,11 +250,11 @@ export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design):
         const baseCh = baseDef?.unicode !== undefined ? String.fromCodePoint(baseDef.unicode) : ch;
         const isLetter = baseCh ? /\p{L}/u.test(baseCh) : false;
         if (!isLetter) continue;
-        const drawn = build(face, def, m);
-        if (!drawn.contours.length) continue;
-        const b = boundsOf(drawn.contours);
+        const { contours, advance } = build(face, def, m);
+        if (!contours.length) continue;
+        const b = boundsOf(contours);
         const lsb = b.xMin;
-        const rsb = drawn.advance - b.xMax;
+        const rsb = advance - b.xMax;
         if (!negExceptions.has(def.name) && (lsb < -2 || rsb < -2)) {
           issues.push({
             severity: 'error',
@@ -269,7 +276,7 @@ export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design):
   // 4. Minimum counter width & inter-serif baseline clearance at max weight.
   const maxW = weights.at(-1)!;
   for (const oVal of opszs) {
-    const loc: Location = { ...(wghtAxis ? { wght: maxW } : {}), ...(opszAxis ? { opsz: oVal } : {}) };
+    const loc: Location = { ...at, ...(wghtAxis ? { wght: maxW } : {}), ...(opszAxis ? { opsz: oVal } : {}) };
     const m = face.resolve(loc, design);
     const v = face.vertical(m);
     for (const name of ['m', 'n', 'a', 'e', 'g', 'f_i', 'f_l']) {
@@ -318,13 +325,13 @@ export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design):
     const where = Object.entries(loc).map(([k, v]) => `${k}=${v}`).join(' ');
     for (const name of openCheck) {
       const def = byName.get(name)!;
-      const drawn = build(face, def, m);
-      const fs = outlineFaults(drawn.contours, drawn.strokes);
+      const { contours, strokes } = drawn(face, def, m);
+      const fs = outlineFaults(contours, strokes);
       if (fs.length) {
         issues.push({ severity: 'error', rule: 'extreme-fold', message: `${name} at (${where}): ${fs.join('; ')}` });
       }
       // Verify every stroke's open curved terminal doesn't pinch below 4u and single open strokes don't shatter.
-      drawn.strokes.forEach((st: Stroke, idx: number) => {
+      strokes.forEach((st: Stroke, idx: number) => {
         if (st.closed) return;
         const r0 = st.ribs[0];
         const r1 = st.ribs[st.ribs.length - 1];
@@ -340,7 +347,10 @@ export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design):
           const stContours = outline(st);
           const b = boundsOf(stContours);
           const h = b.yMax - b.yMin;
+          // Where a joined end comes to a point inside what it meets, a slice near its tip is narrow by design.
+          const tips = [r0, r1].filter((r) => r.joint !== 'free').flatMap((r) => [r.l.y, r.r.y]);
           for (const yf of [0.18, 0.35, 0.5, 0.65, 0.82]) {
+            if (tips.some((y) => Math.abs(y - (b.yMin + h * yf)) < 6)) continue;
             const runs = inkRunsAtY(stContours, b.yMin + h * yf);
             for (const [ra, rb] of runs) {
               if (rb - ra < 4 && runs.length >= 2) {
@@ -360,11 +370,11 @@ export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design):
   // 6. Mandatory kerning & anti-collision verification.
   if (face.kerning && !isMono) {
     const kernAt = face.kerning;
-    const serif = isSerifFace(face, design);
+    const serif = isSerifFace(face, design, at);
     const mandatory = ['AV', 'VA', 'To', 'Va', 'Yo', 'F.', 'P.', ...(serif ? ['ra', 're', 'ro', 'Ka', 'Tw', 'Ty'] : [])];
     const MAP: Record<string, string> = { '.': 'period' };
     for (const w of [weights[0], wghtAxis?.default ?? weights[0], weights.at(-1)!]) {
-      const loc: Location = wghtAxis ? { wght: w } : {};
+      const loc: Location = { ...at, ...(wghtAxis ? { wght: w } : {}) };
       const kt = kernAt(loc);
       const lCls = new Map<string, string>();
       const rCls = new Map<string, string>();
@@ -429,10 +439,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const face = FACES[key];
   if (!face) throw new Error(`No face "${key}"; faces: ${Object.keys(FACES).join(', ')}`);
   const t0 = performance.now();
-  const issues = lintFace(face, face.design);
-  const errors = issues.filter((i) => i.severity === 'error');
-  const warns = issues.filter((i) => i.severity === 'warn');
-  for (const i of issues) console.log(`${i.severity === 'error' ? 'FAIL' : 'WARN'} [${i.rule}] ${i.message}`);
-  console.log(`${face.family}: typography check ${errors.length ? `FAILED (${errors.length} error(s), ${warns.length} warning(s))` : `PASS (${warns.length} warning(s))`} in ${(performance.now() - t0).toFixed(0)} ms`);
-  process.exit(errors.length ? 1 : 0);
+  const morph = face.axes.find((a) => a.morph);
+  let failed = false;
+  for (const at of morph ? [{ [morph.tag]: morph.min }, { [morph.tag]: morph.max }] : [{}]) {
+    const issues = lintFace(face, face.design, at);
+    const errors = issues.filter((i) => i.severity === 'error');
+    const warns = issues.filter((i) => i.severity === 'warn');
+    const where = Object.entries(at).map(([t, v]) => ` at ${t} ${v}`).join('');
+    for (const i of issues) console.log(`${i.severity === 'error' ? 'FAIL' : 'WARN'} [${i.rule}] ${i.message}`);
+    console.log(`${face.family}${where}: typography check ${errors.length ? `FAILED (${errors.length} error(s), ${warns.length} warning(s))` : `PASS (${warns.length} warning(s))`} in ${(performance.now() - t0).toFixed(0)} ms`);
+    failed ||= errors.length > 0;
+  }
+  process.exit(failed ? 1 : 0);
 }

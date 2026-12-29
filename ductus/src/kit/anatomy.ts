@@ -28,6 +28,7 @@
 
 import { sidePoints, type Rib, type Stroke } from '../glyph/stroke.ts';
 import { cross, dir } from '../glyph/geometry.ts';
+import { flow } from './flow.ts';
 import type { Point } from '../sfnt/types.ts';
 import { S, cut, oval, ovalAt, ovalDegAtSlant, ovalDegAtY, ovalSlantShortfall, rib, type Box, type Oval } from './shapes.ts';
 
@@ -506,13 +507,14 @@ export function hook(p: Pen, h: Hook): Stroke {
   const run = b === 0 ? 1 : -1;
   // Turning left, the counter is on the left of travel.
   const left = cross(d, dir(b)) > 0;
-  const turn = (c: { x: number; y: number }, r: number, t: number) => ({
+  const turn = (c: { x: number; y: number }, r: number, t: number, past: number) => ({
     from: S(c.x - d.x * r, c.y - d.y * r, h.a, t, t),
     to: S(c.x + run * r, c.y, b, t, t),
-    end: S(h.end, c.y, b),
+    end: S(h.end + run * past, c.y, b),
   });
-  const o = turn(h.outer, h.reach[0], p.t);
-  const i = turn(h.inner, h.reach[1], p.ti);
+  const cutBack = Math.abs(h.outer.y - h.inner.y) * 0.36 * p.term;
+  const o = turn(h.outer, h.reach[0], p.t, cutBack / 2);
+  const i = turn(h.inner, h.reach[1], p.ti, -cutBack / 2);
   const pick = (k: 'from' | 'to' | 'end') => (left ? { l: i[k], r: o[k] } : { l: o[k], r: i[k] });
   return {
     role: 'hook',
@@ -554,7 +556,7 @@ export function openRound(p: Pen, box: Box, side: number, top: number, up: numbe
 }
 
 /**
- * The s's spine in a box: an upper bowl and a lower, joined by a diagonal spine, each end where
+ * The s's spine in a box: an upper bowl and a lower, joined by a diagonal spine and faired as one curve (flow.ts), each end where
  * its bowl's outer contour runs its angle off vertical: `up` on the upper bowl's right, `down`
  * on the lower's left. s and S, and the $.
  */
@@ -565,6 +567,8 @@ export interface Serpentine {
   /** The upper bowl's width, and its left side's, against the lower's. */
   upper: number;
   upperSide: number;
+  /** How far its two sides are faired as one (flow.ts). */
+  together?: number;
 }
 
 export function serpentine(p: Pen, box: Box, side: number, thin: number, spineW: number, up: number, down: number, o: Serpentine): Stroke {
@@ -577,17 +581,17 @@ export function serpentine(p: Pen, box: Box, side: number, thin: number, spineW:
   const rx = (w - side) / 2;
   const rxU = rx * o.upper;
   const spine = o.spine;
-  // Keep upper-left belly inset modestly (~3–4% of width, as Helvetica Neue and Geist) so the
-  // upper mass never tips backward; lower-right and upper-left sit symmetrically about the waist.
-  const shiftU = (rx - rxU) * 0.22;
+  // The spine carries the ink of the upper half to the left, so an S leans left unless its upper bowl answers: it is smaller
+  // than the lower one, stands to the right of its middle, and its end hangs down far enough to weigh there.
+  const shiftU = (rx - rxU) * 0.3;
   const yLo = bot + h * 0.722;
-  const yLi = bot + h * 0.725;
+  const yLi = bot + h * 0.737;
   const yRo = bot + h * 0.278;
-  const yRi = bot + h * 0.275;
+  const yRi = bot + h * 0.263;
   // Centre each terminal's oval inside its own bowl (rather than at the waist) so the lower-left
   // curve fills out proudly to box.x0 and terminates near ~0.32h, grounding S/s dead plumb 90°.
-  const ryU = h * 0.455;
-  const ryL = h * 0.465;
+  const ryU = h * 0.37;
+  const ryL = h * 0.37;
   const reachL = (rx + side / 2) * ovalSlantShortfall(p.t, rx + side / 2, ryL, down) * 0.92;
   const reachU = (rxU + side / 2) * ovalSlantShortfall(p.t, rxU + side / 2, ryU, up) * 0.92;
   const upO = oval(cx + shiftU - rxU - side / 2, cx + shiftU + rxU + side / 2 + reachU, top - 2 * ryU, top, p.t);
@@ -599,23 +603,22 @@ export function serpentine(p: Pen, box: Box, side: number, thin: number, spineW:
   // Natural zero lean lets normal(-spine) offset the upper spine point slightly right of the lower
   // (matching Helvetica Neue / Geist), giving smooth curves across the waist without a steep plank.
   const sp = rib(cx + shiftU * 0.15, yMid, -spine, spineW);
-  const topCx = cx - rx * 0.025;
-  const botCx = cx + rx * 0.035;
-  return {
+  const topCx = cx + shiftU + rx * 0.02;
+  const botCx = cx + rx * 0.02;
+  const stroke: Stroke = {
     role: 'spine',
-    fair: false,
     ribs: [
       end(p, upI, upO, up, { at: [1, 1], side, innerLeft: true }),
       { l: S(topCx, top - thin, 180, tiCrown, p.ti), r: S(topCx, top, 180, tCrown, p.t) },
-      { l: S(cx + shiftU - rxU + (side * o.upperSide) / 2, yLi, 270, 0.6, 0.62), r: S(cx + shiftU - rxU - (side * o.upperSide) / 2, yLo, 270, 0.58, 0.62) },
-      // Long handles through the middle: the curve is nearly straight where it changes sides, so the bowls run into the
-      // spine and no plank shows between them.
-      { l: { ...sp.l, tin: 0.78, tout: 0.78 }, r: { ...sp.r, tin: 0.78, tout: 0.78 } },
-      { l: S(cx + rx + side / 2, yRo, 270, 0.62, 0.58), r: S(cx + rx - side / 2, yRi, 270, 0.62, 0.6) },
+      { l: S(cx + shiftU - rxU + (side * o.upperSide) / 2, yLi, 270, 0.98, 0.62), r: S(cx + shiftU - rxU - (side * o.upperSide) / 2, yLo, 270, 0.98, 0.62) },
+      // Where the curve changes sides it does not bend at all, so each bowl's handle runs all the way to the spine's line.
+      { l: { ...sp.l, tin: 0.3, tout: 0.3 }, r: { ...sp.r, tin: 0.3, tout: 0.3 } },
+      { l: S(cx + rx + side / 2, yRo, 270, 0.62, 0.98), r: S(cx + rx - side / 2, yRi, 270, 0.62, 0.98) },
       { l: S(botCx, bot, 180, p.t, tCrown), r: S(botCx, bot + thin, 180, p.ti, tiCrown) },
       end(p, loI, loO, down, { at: [-1, -1], side, cw: true, innerLeft: false }),
     ],
   };
+  return flow(stroke, { together: o.together, free: { 1: [h * 0.05, 0], 2: [h * 0.04, 0], 3: [0, 3], 4: [h * 0.04, 0], 5: [h * 0.05, 0] } });
 }
 
 /**

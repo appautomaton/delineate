@@ -9,10 +9,11 @@
  * place as its letters do.
  *
  *   build(face, glyph, metrics): Built   one letter at one place: its strokes, contours, advance
+ *   upright(face, contours, metrics)     a letter's outline as if its face did not lean
  */
 
 import { outline, type Stroke } from './glyph/stroke.ts';
-import type { CubicContour, RgbaColor } from './sfnt/types.ts';
+import type { CubicContour, Point, RgbaColor } from './sfnt/types.ts';
 
 export type Location = Record<string, number>;
 
@@ -23,6 +24,8 @@ export interface AxisSpec {
   default: number;
   max: number;
   stops: { name: string; value: number; elidable?: boolean }[];
+  /** It runs from one design to another, not through the weights or sizes of one: each end is kerned as a face of its own. */
+  morph?: boolean;
 }
 
 export interface DesignSpec<D> {
@@ -130,6 +133,11 @@ export interface Face<D = Record<string, number>, M = unknown> {
   designSpecs: DesignSpec<D>[];
   resolve(loc: Location, design: D): M;
   finish(m: M): Finish;
+  /**
+   * Degrees its letters lean, for an italic. It draws them leaning, all about half their x-height; this tells the font's
+   * tables, and the measures, which stand them up again (`upright`).
+   */
+  slant?: number;
   vertical(m: M): { xHeight: number; capHeight: number; ascender: number; descender: number };
   glyphs: GlyphDef<M>[];
   /**
@@ -164,7 +172,7 @@ export interface Built {
 const DEG2RAD = Math.PI / 180;
 
 function bolden(s: Stroke, d: number): Stroke {
-  if (d === 0) return s;
+  if (d === 0 || s.ungraded) return s;
   const ribs = s.ribs;
   const n = ribs.length;
   const last = n - 1;
@@ -234,6 +242,21 @@ export function build<M>(face: Face<unknown, M>, def: GlyphDef<M>, m: M): Built 
     for (let j = 0; j < cs.length; j++) contours.push(cs[j]);
   }
   return { contours, advance: Math.round(drawn.advance), strokes };
+}
+
+/**
+ * A letter's outline as if its face did not lean. The white between two letters that lean alike is what it would be between
+ * them upright, but across the slant neither has a side to measure, so what is measured is measured so.
+ */
+export function upright<M>(face: Face<unknown, M>, contours: CubicContour[], m: M): CubicContour[] {
+  if (!face.slant) return contours;
+  const k = Math.tan((face.slant * Math.PI) / 180);
+  const about = face.vertical(m).xHeight / 2;
+  const at = (p: Point): Point => ({ x: p.x - (p.y - about) * k, y: p.y });
+  return contours.map((c) => ({
+    start: at(c.start),
+    segments: c.segments.map((s) => (s.type === 'cubic' ? { type: 'cubic', c1: at(s.c1), c2: at(s.c2), to: at(s.to) } : { type: 'line', to: at(s.to) })),
+  }));
 }
 
 /** Default stroke palettes, four slots each: ink, overprint, anatomy, riso. */

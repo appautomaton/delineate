@@ -115,6 +115,8 @@ export interface Stroke {
    * For a circle, whose ends stand on its own extremes with their cut along its edge.
    */
   evenEnds?: boolean;
+  /** Grade leaves it as it is: it is drawn where grade leaves what it stands on, as a serif is. */
+  ungraded?: boolean;
 }
 
 const DEFAULT_TENSION = 0.6;

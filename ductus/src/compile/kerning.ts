@@ -45,7 +45,7 @@
 
 import type { CubicContour } from '../sfnt/types.ts';
 import { kerningOf, type KerningTable } from '../kit/kerning.ts';
-import { build, type Face, type Location } from '../face.ts';
+import { build, upright, type Face, type Location } from '../face.ts';
 
 export interface KerningOptions {
   /** Band height, font units. */
@@ -353,7 +353,7 @@ export function measurePlace<D, M>(
     const def = byName.get(name);
     if (!def) throw new Error(`${face.family} has no glyph "${name}"`);
     const b = build(face as Face<unknown, M>, def, m);
-    const { min, max } = extents(b.contours, o.band, n);
+    const { min, max } = extents(upright(face as Face<unknown, M>, b.contours, m), o.band, n);
     const right = max.map((x) => (x === -Infinity ? Infinity : b.advance - x));
     const ch = def.unicode === undefined ? '' : String.fromCodePoint(def.unicode);
     const zone = zoneOverride?.get(name) ?? (/\p{Lu}|\p{Nd}/u.test(ch) ? 'cap' : 'x');
@@ -745,7 +745,9 @@ export function chooseKerning<D, M>(face: Face<D, M>, design: D, o: ChooseOption
     });
   }
   // Between the levels: the midpoint of every axis's span, alone and together. Their floors bind
-  // every corner of their cell, so the values between, which run linearly, keep them too.
+  // every corner of their cell, so the values between, which run linearly, keep them too. Halfway
+  // between two designs (an axis that morphs) a pair need only not touch, and each corner gives way
+  // for it by no more than its share, or a T whose slab hangs over a y would keep the sans's T from it too.
   const levelsOf = Object.entries(axes);
   const cells: { loc: Location; corners: number[] }[] = [];
   const indexOf = (loc: Location) => grid.findIndex((g) => levelsOf.every(([t]) => g[t] === loc[t]));
@@ -763,14 +765,30 @@ export function chooseKerning<D, M>(face: Face<D, M>, design: D, o: ChooseOption
   });
   for (const c of combos) if (c.corners.length > 1) cells.push({ loc: c.loc, corners: c.corners.map(indexOf) });
   const middles = cells.map((c) => measurePlace(face, design, c.loc, names, o, zoneOverride, mark));
+  const morphs = (loc: Location) => face.axes.some((a) => a.morph && a.tag in axes && !axes[a.tag].includes(loc[a.tag]));
   middles.forEach((p, m) => {
+    const at = cells[m].corners;
+    const between = morphs(p.loc);
     for (const [l, r] of pairs) {
       const k = key(l, r);
-      const fc = floorFor(p, l, r, p.clear);
       const ft = sepFloor(p, l, r);
-      for (const g of cells[m].corners) {
-        clearAt.get(k)![g] = Math.max(clearAt.get(k)![g], fc);
-        touchAt.get(k)![g] = Math.max(touchAt.get(k)![g], ft);
+      const c = clearAt.get(k)!;
+      const t = touchAt.get(k)!;
+      if (!between || ft > 0) {
+        const fc = floorFor(p, l, r, p.clear);
+        for (const g of at) {
+          c[g] = Math.max(c[g], fc);
+          t[g] = Math.max(t[g], ft);
+        }
+        continue;
+      }
+      // The pair's value here is the mean of its corners'. What that lacks is shared by those that can still give.
+      const value = (g: number) => Math.min(0, Math.max(own.get(k)![g], c[g]));
+      for (let pass = 0; pass < at.length; pass++) {
+        const lacks = ft * at.length - at.reduce((s, g) => s + value(g), 0);
+        const open = at.filter((g) => value(g) < 0);
+        if (lacks <= 1e-6 || !open.length) break;
+        for (const g of open) c[g] = value(g) + lacks / open.length;
       }
     }
   });
@@ -832,7 +850,7 @@ export function chooseKerning<D, M>(face: Face<D, M>, design: D, o: ChooseOption
       const v = values.get(key(classOf.left.get(l)!, classOf.right.get(r)!));
       if (!v) continue;
       const near = clearance(p, l, r, v);
-      const must = v < 0 ? Math.min(p.clear, clearance(p, l, r, 0)) : p.touch;
+      const must = v < 0 ? Math.min(morphs(p.loc) ? p.touch : p.clear, clearance(p, l, r, 0)) : p.touch;
       const by = near / must;
       if (by < nearest.by) nearest = { by, pair: key(l, r), loc: p.loc };
     }

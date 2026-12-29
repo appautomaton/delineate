@@ -1,16 +1,16 @@
 /**
  * Renocrypt's two spaces.
  *
- *   AXES      vary at run time inside the font: weight, optical size, grade, roundness,
+ *   AXES      vary at run time inside the font: weight, serif, optical size, grade, roundness,
  *             aperture, contrast
- *   DESIGN    vary at compile time: which typeface this is before any axis moves
+ *   DESIGN    vary at compile time: which typeface this is before any axis moves; ITALIC is its italic
  *
  *   resolve(location, design): Metrics   every number a letter is drawn from, at one place
  *                                        in both spaces
  *
  * Axes are bound to the system's tokens: opsz to font-size, so the text and display sizes
  * each get their own drawing; GRAD to the colour scheme, so light ink on a dark ground does
- * not read heavier; ROND is the corner; wght is free.
+ * not read heavier; ROND is the corner; SERF grows the sans's ends into slab serifs; wght is free.
  */
 
 import type { AxisSpec, DesignSpec, Location } from '../../src/face.ts';
@@ -25,6 +25,7 @@ export const AXES: AxisSpec[] = [
       { name: 'Medium', value: 500 }, { name: 'Bold', value: 700 }, { name: 'Black', value: 900 },
     ],
   },
+  { tag: 'SERF', name: 'Serif', min: 0, default: 0, max: 100, morph: true, stops: [{ name: 'Sans', value: 0, elidable: true }, { name: 'Slab', value: 100 }] },
   { tag: 'opsz', name: 'Optical size', min: 16, default: 16, max: 120, stops: [{ name: 'Text', value: 16, elidable: true }, { name: 'Display', value: 120 }] },
   { tag: 'GRAD', name: 'Grade', min: -100, default: 0, max: 100, stops: [{ name: 'Normal', value: 0, elidable: true }] },
   { tag: 'ROND', name: 'Roundness', min: 0, default: 0, max: 100, stops: [{ name: 'Sharp', value: 0, elidable: true }, { name: 'Round', value: 100 }] },
@@ -64,24 +65,30 @@ export interface Design {
   width: number;
   spacing: number;
   overshoot: number;
+  /** 1 for the italic: narrower, its arches springing low, its letters written rather than built. */
+  italic: number;
 }
 
 export const DESIGN: Design = {
-  xHeight: 530,
-  capHeight: 700,
-  ascender: 726,
-  descender: 200,
-  contrast: 0.84,
-  superness: 0.645,
+  xHeight: 496,
+  capHeight: 692,
+  ascender: 748,
+  descender: 216,
+  contrast: 0.87,
+  superness: 0.6,
   firmness: 1,
   stress: 0,
-  aperture: 0.25,
-  terminal: 0,
-  neck: 1,
-  width: 1,
+  aperture: 0.8,
+  terminal: 0.8,
+  neck: 0.92,
+  width: 1.04,
   spacing: 1,
   overshoot: 12,
+  italic: 0,
 };
+
+/** Its italic: the same measures, written. The slant is no measure of a letter: it leans the finished drawings (index.ts). */
+export const ITALIC: Design = { ...DESIGN, italic: 1 };
 
 export const DESIGN_SPECS: DesignSpec<Design>[] = [
   { key: 'xHeight', name: 'x-height', min: 460, max: 600, step: 1 },
@@ -161,6 +168,11 @@ export interface Metrics extends Pen {
   point: number;
   /** The word space, narrower as the weight rises. */
   wordSpace: number;
+  /** How loosely the design is set: 1 as measured (`sides.ts`). */
+  track: number;
+  italic: number;
+  /** How far the serifs stand out: 0 the sans, 1 the slab. */
+  serif: number;
   /** Aperture 0…1; terminal cut 0 (level) … 1 (square to the stroke). */
   ap: number;
   term: number;
@@ -182,7 +194,9 @@ export interface Metrics extends Pen {
    * as Helvetica's, Geist's and SF's run.
    */
   markGap: number;
-  /** The same place at Black, every other axis held: what `heavier` scales by. */
+  /** The same place at another weight, every other axis held. */
+  at: (weight: number) => Metrics;
+  /** The same place at Black: what `heavier` scales by. */
   black: Metrics;
 }
 
@@ -192,6 +206,13 @@ export interface Metrics extends Pen {
  * f and heavy both move with it, and only the second is what a font interpolates.
  */
 export const heavier = (m: Metrics, f: (m: Metrics) => number, a: number, b: number) => f(m) * a + b * m.heavy * f(m.black);
+
+/**
+ * The weights a place lies between, of those every letter is drawn at (Thin, Regular, Black), and how far it is from the first
+ * to the second: what is drawn at those alone and run straight between them is exactly what a font interpolates.
+ */
+export const between = (m: Metrics): [Metrics, Metrics, number] =>
+  m.light > 0 && m.light < 1 ? [m.at(100), m.at(400), 1 - m.light] : m.heavy > 0 && m.heavy < 1 ? [m.at(400), m.black, m.heavy] : [m, m, 0];
 
 /**
  * How far grade moves each edge out, in font units: 5 at Regular and 4.5 at Black at GRAD 100,
@@ -215,7 +236,7 @@ const byWeight = (w: number, a: number, b: number, c: number) => (w <= 400 ? ram
 export function resolve(loc: Location, d: Design): Metrics {
   const w = loc.wght ?? 400;
   const z = ramp(loc.opsz ?? 16, 16, 120, 0, 1);
-  const stem = byWeight(w, 20, 88, 190);
+  const stem = byWeight(w, 19, 85, 176);
   // Thin strokes: a weight curve (lighter weights run nearer monoline) times the contrast
   // axis, less a little at display size; each term at most two axes. At the default contrast,
   // 0.92, 0.88 and 0.71 of the stem at Thin, Regular and Black, as Geist's and SF's run.
@@ -226,8 +247,9 @@ export function resolve(loc: Location, d: Design): Metrics {
   // than the thin as the weight rises, so a heavy capital is not built of uprights alone.
   const capBarW = byWeight(w, 22.2, 95.4, 183) * (d.contrast / 0.84);
   const sb = byWeight(w, 87.4, 74.1, 51.3) * d.spacing * (1 - 0.18 * z);
-  const m: Omit<Metrics, 'tabular' | 'figure' | 'markGap' | 'black'> = {
-    xh: d.xHeight,
+  const m: Omit<Metrics, 'tabular' | 'figure' | 'markGap' | 'at' | 'black'> = {
+    // Heavy, the tops grow up a little as well as down, as the sides grow out as well as in.
+    xh: d.xHeight + byWeight(w, 0, 0, 14),
     cap: d.capHeight,
     capStem: stem * 1.06,
     capThin: thin * 1.04,
@@ -243,12 +265,12 @@ export function resolve(loc: Location, d: Design): Metrics {
     bar: thin,
     capBar: capBarW * cntr - capBarW * 0.84 * 0.06 * z,
     // The rule's necks, linear in weight between Regular and Black; a bowl keeps its 0.70 down to Thin.
-    archNeck: byWeight(w, 16, 45.8, 79.8) * (cntr / 0.88) * d.neck,
+    archNeck: byWeight(w, 16, 45.8, 79.8) * (cntr / 0.88) * d.neck * (1 - 0.14 * d.italic),
     bowlNeck: byWeight(w, 14, 61.6, 79.8) * (cntr / 0.88) * d.neck,
     legNeck: stem * 0.8 * d.neck,
     join: 0,
     // Measured on the counter, 0.64, 0.61 and 0.59 of the x-height at 400, 700 and 900; 0.02 lower at display.
-    crotch: d.xHeight * (byWeight(w, 0.7, 0.595, 0.543) - 0.02 * z),
+    crotch: d.xHeight * (byWeight(w, 0.7, 0.595, 0.543) - 0.02 * z) * (1 - 0.2 * d.italic),
     // Outer curves a notch tauter at display size, where the tension is what reads as Renocrypt.
     t: d.superness + 0.005 * z,
     ti: d.superness + 0.005 * z + d.firmness * byWeight(w, 0.005, 0.01, 0.02),
@@ -256,7 +278,7 @@ export function resolve(loc: Location, d: Design): Metrics {
     sb,
     // Tracy's round side, 0.58 of the straight one, as Geist's and Helvetica's.
     rb: sb * 0.58,
-    counter: d.xHeight * 0.802 * d.width * (byWeight(w, 0.88, 1, 1.2) - 0.03 * z) - 2 * stem,
+    counter: d.xHeight * 0.802 * d.width * (1 - 0.075 * d.italic) * (byWeight(w, 0.88, 1, 1.255) - 0.03 * z) - 2 * stem,
     // A stem wide; 1.12 stems tall at Regular, falling to 0.74 at Black; Thin's after Geist's.
     dotW: byWeight(w, 34, 90.6, 195.7),
     dotH: byWeight(w, 70, 98.6, 140.6),
@@ -265,10 +287,13 @@ export function resolve(loc: Location, d: Design): Metrics {
     // 111 and Geist's 113, and as clear as theirs at 12 px.
     point: byWeight(w, 60, 108, 190),
     wordSpace: byWeight(w, 262, 252, 212),
+    track: d.spacing,
+    italic: d.italic,
+    serif: (loc.SERF ?? 0) / 100,
     // The axis runs from Helvetica Neue's aperture to SF Pro Text's, Geist's at its default;
     // display sizes close by ~24 units on c, as SF Pro Display closes from Text.
     ap: ((loc.APRT ?? 25) / 100) * (d.aperture / 0.25) - 0.42 * z,
-    term: d.terminal,
+    term: d.terminal * byWeight(w, 1, 1, 0.85),
     heavy: byWeight(w, 0, 0, 1),
     light: byWeight(w, 1, 0, 0),
     display: z,
@@ -285,6 +310,12 @@ export function resolve(loc: Location, d: Design): Metrics {
   // figures are re-proportioned on their own, not by the spacing.
   const figure = tabular - 2 * 1.1 * 0.68 * (sb / 0.95);
   const out = { ...m, tabular, figure, markGap: m.sb + 0.1 * m.stem } as Metrics;
-  out.black = w === 900 ? out : resolve({ ...loc, wght: 900 }, d);
+  const weights = new Map([[w, out]]);
+  out.at = (weight) => {
+    let k = weights.get(weight);
+    if (!k) weights.set(weight, (k = resolve({ ...loc, wght: weight }, d)));
+    return k;
+  };
+  out.black = out.at(900);
   return out;
 }
