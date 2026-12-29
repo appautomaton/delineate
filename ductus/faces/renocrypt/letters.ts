@@ -282,42 +282,6 @@ function j(m: Metrics, xj: number): Body {
   return { strokes: [pipe(m, { xs: xj, base: m.desc, top: m.xh, left: true }), dotOver(m, xj + m.stem / 2)], x1: xj + m.stem };
 }
 
-/** fi ligature: f's overhanging hook absorbs i's dot while one crossbar bridges cleanly into i's stem. */
-export function fiLig(m: Metrics, xBar: number): Body {
-  const xs = xBar + barLeft(m);
-  const gap = m.counter * 0.56 + m.stem * 0.34;
-  const xi = xs + m.stem + gap;
-  const thinHook = heavier(m, (k) => k.thin, 0.94, -0.14);
-  const hung = pipe(m, { xs, base: -m.o, top: m.asc, reach: gap + m.stem, thin: thinHook });
-  const head = flop({ strokes: [hung], advance: 0 }, m.asc / 2).strokes[0];
-  return {
-    strokes: [
-      head,
-      stem(xi, 0, m.xh, m.stem),
-      ends(bar(xBar, xi + m.stem * 0.5, m.xh - m.bar / 2, m.bar, { left: [m.round, m.round], right: 0 }), 'free', ['buried', 1]),
-    ],
-    x1: xi + m.stem,
-  };
-}
-
-/** fl ligature: f's top hook runs flush into l's ascender at the ascender line while one crossbar bridges both stems. */
-export function flLig(m: Metrics, xBar: number): Body {
-  const xs = xBar + barLeft(m);
-  const gap = m.counter * 0.56 + m.stem * 0.34;
-  const xl = xs + m.stem + gap;
-  const thinHook = heavier(m, (k) => k.thin, 0.94, -0.14);
-  const hung = pipe(m, { xs, base: 0, top: m.asc, reach: gap + m.stem * 0.5, thin: thinHook });
-  const head = ends(flop({ strokes: [hung], advance: 0 }, m.asc / 2).strokes[0], undefined, ['buried', 1]);
-  return {
-    strokes: [
-      head,
-      stem(xl, 0, m.asc, m.stem),
-      ends(bar(xBar, xl + m.stem * 0.5, m.xh - m.bar / 2, m.bar, { left: [m.round, m.round], right: 0 }), 'free', ['buried', 1]),
-    ],
-    x1: xl + m.stem,
-  };
-}
-
 // Diagonals ————————————————————————————————————————————————————————————————
 
 /** v: two diagonals meeting in a point a little wider than one, each thinning toward it. */
@@ -669,7 +633,7 @@ function u(m: Metrics, x0: number): Body {
 
 const DRAWN: Record<string, Draw<Metrics>> = { a, b, c, d, e, f, g, h, i, j, k, l, m: mm, n, o, p, q, r, s: sLetter, t, u, v, w, x, y, z };
 
-/** .notdef, the space, lowercase and unencoded letter alternates/ligatures, in the font's order. */
+/** .notdef, the space, lowercase and unencoded letter alternates, in the font's order. */
 export const LETTERS: Glyph<Metrics>[] = [
   { name: '.notdef', draw: notdef },
   { name: 'space', unicode: 0x20, draw: (_m, x0) => ({ strokes: [], x1: x0 }) },
@@ -677,8 +641,6 @@ export const LETTERS: Glyph<Metrics>[] = [
   ...[...'abcdefghijklmnopqrstuvwxyz'].map((ch) => ({ name: ch, unicode: ch.codePointAt(0), draw: DRAWN[ch] })),
   { name: 'dotlessi', unicode: 0x131, draw: dotless },
   { name: 'a.ss02', draw: aSingle },
-  { name: 'f_i', draw: fiLig },
-  { name: 'f_l', draw: flLig },
 ];
 
 /** The lowercase's punctuation, drawn from its point and hyphen, plus case-sensitive alternates. */

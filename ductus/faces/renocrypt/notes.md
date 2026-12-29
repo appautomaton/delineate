@@ -109,8 +109,11 @@ on the `g`'s tail. `k` closes a small bowl against its stem and leaves by a leg.
 ## 6. Features
 
 Alternates are glyphs of their own, compiled like any other: `tnum` (figures in one cell, linear in weight), `zero` (dotted),
-`ss01` (the `Et`), `ss02` (one-storey `a`), `liga` (`ff`, `fi`, `fl`, `ffi`, `ffl`), `case` (dashes, brackets and guillemets
-for capitals).
+`ss01` (the `Et`), `ss02` (one-storey `a`), `case` (dashes, brackets and guillemets for capitals).
+
+There are no ligatures. The `f`'s hook is short and clears the dot of an `i` at every weight, so there is nothing to mend; and
+in an even stroke a join is a bar as heavy as a stem, which puts a lid on `fi` and makes a fence of `ffl`. Set apart, the
+letters keep the line's own spacing.
 
 ## 7. Not yet done
 

@@ -1,5 +1,5 @@
 /**
- * Renocrypt's letters made of two: æ œ Æ Œ ß, the f's ligatures, and ø Ø, an o and a stroke.
+ * Renocrypt's letters made of two: æ œ Æ Œ ß, and ø Ø, an o and a stroke.
  *
  * Two letters that become one share a stroke. The a's stem is the e's side, the o and the e have one side between them, the
  * Œ's round comes home into the E's stem. Nothing is laid beside anything, so the join is as heavy as any other stroke, and
@@ -7,12 +7,12 @@
  */
 
 import type { Stroke } from '../../src/glyph/stroke.ts';
-import { S, bar, ends, flip, flop, oval, rib, stem, type Box } from '../../src/kit/shapes.ts';
+import { S, bar, ends, flip, oval, rib, stem, type Box } from '../../src/kit/shapes.ts';
 import { across, diagonal, inset, ovals } from '../../src/kit/anatomy.ts';
 import type { Body, Draw, Glyph } from '../../src/kit/spacing.ts';
 import { arms, armFoot, armMid, armTop, capBowl, capWidth, O } from './capitals.ts';
-import { aFoot, barLeft, barRight, belly, e, fiLig, flLig, o, roundW } from './letters.ts';
-import { LEG, after, bowlEnd, bowlRight, diagW, fair, nWidth, pipe, plate, settled, small } from './parts.ts';
+import { aFoot, belly, e, o, roundW } from './letters.ts';
+import { LEG, after, bowlEnd, bowlRight, diagW, fair, nWidth, plate, settled, small } from './parts.ts';
 import { heavier, type Metrics } from './space.ts';
 
 /** The e's width in æ and œ: narrower than alone, but not at Black, where its eye would close. */
@@ -162,38 +162,12 @@ function OE(m: Metrics, x0: number): Body {
   return { strokes: [...E.strokes, round], x1: E.x1 };
 }
 
-/** An f before another letter of its ligature: its hook stops short of the next stem, and its bar runs on into it. */
-function before(m: Metrics, xBar: number, next: Draw<Metrics>, hang: boolean): Body {
-  const xs = xBar + barLeft(m) + (hang ? 12 : 0);
-  const gap = m.counter * 0.5 + m.stem * 0.24 + 34;
-  const thin = heavier(m, (k) => k.thin, 0.96, -0.1);
-  const base = -m.o;
-  const hook = pipe(m, { xs, base, top: hang ? m.asc - m.desc * 0.98 : m.asc, reach: gap * 0.74, thin });
-  const f = flop({ strokes: [hook], advance: 0 }, m.asc / 2).strokes[0];
-  // The next letter's bar starts at this stem, so the two bars are one.
-  const second = next(m, xs + m.stem + gap - barLeft(m) - (hang ? 12 : 0));
-  const joined = ends(bar(xBar + (hang ? 12 : 0), xs + m.stem * 1.5 + gap, m.xh - m.bar / 2, m.bar, { right: 0 }), 'free', ['buried', 2]);
-  return { strokes: [f, joined, ...after(2, second.strokes)], x1: second.x1 };
-}
-export const beforeUpright = (next: Draw<Metrics>): Draw<Metrics> => (m, x0) => before(m, x0, next, false);
-export const beforeHung = (next: Draw<Metrics>): Draw<Metrics> => (m, x0) => before(m, x0, next, true);
-
-const f2: Draw<Metrics> = (m, x0) => {
-  const xs = x0 + barLeft(m);
-  const barEnd = xs + m.stem + barRight;
-  const head = flop({ strokes: [pipe(m, { xs, base: -m.o, top: m.asc, reach: barRight + 5 })], advance: 0 }, m.asc / 2).strokes[0];
-  return { strokes: [head, bar(x0, barEnd, m.xh - m.bar / 2, m.bar)], x1: barEnd + 5 };
-};
-
 const cp = (ch: string) => ch.codePointAt(0);
 export const JOINED: Glyph<Metrics>[] = [
   { name: 'germandbls', unicode: cp('ß'), draw: settled((m, x0) => sharpS(m, x0)) },
   { name: 'ae', unicode: cp('æ'), draw: settled(ae) },
   { name: 'oe', unicode: cp('œ'), draw: settled(oe) },
   { name: 'oslash', unicode: cp('ø'), draw: oslash },
-  { name: 'f_f', draw: beforeUpright(f2) },
-  { name: 'f_f_i', draw: beforeUpright(fiLig) },
-  { name: 'f_f_l', draw: beforeUpright(flLig) },
   { name: 'AE', unicode: cp('Æ'), draw: AE },
   { name: 'OE', unicode: cp('Œ'), draw: OE },
   { name: 'Oslash', unicode: cp('Ø'), draw: Oslash },

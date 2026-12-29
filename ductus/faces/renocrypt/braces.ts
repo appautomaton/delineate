@@ -352,10 +352,6 @@ export const BRACES: Record<string, Location[]> = {
     { wght: 250 },
     { wght: 250, ROND: 100 },
   ],
-  f_f: [
-    { wght: 250 },
-    { wght: 250, ROND: 100 },
-  ],
   five: [
     { APRT: 62.5 },
     { wght: 650 },

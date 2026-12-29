@@ -10,7 +10,7 @@ import { S, bar, cut, ends, flop, rib, stem, turn } from '../../src/kit/shapes.t
 import { across, diagonal } from '../../src/kit/anatomy.ts';
 import { barLeft, barRight, dotOver, h, mm, n, roundW, z as zUpright } from './letters.ts';
 import { arch, bowlRight, crossing, curl, diagBody, diagW, fair, nWidth, pipe, pointThin, settled, toPoint } from './parts.ts';
-import { aeWritten, beforeHung, sharpSWritten } from './joined.ts';
+import { aeWritten, sharpSWritten } from './joined.ts';
 import { ampersandEt } from './signs.ts';
 import { heavier, type Metrics } from './space.ts';
 
@@ -60,30 +60,14 @@ const u: Draw<Metrics> = (m, x0) => {
   return { strokes: [bowl, outStem(m, xr, m.xh)], x1: xr + m.stem + outReach(m) };
 };
 
-/** The f's stem from below the line, over into a hook that reaches `reach` past it, its top `over` past the ascender. */
-const hung = (m: Metrics, xs: number, reach: number, over = m.o, thin = m.thin): Stroke =>
-  flop({ strokes: [pipe(m, { xs, base: -over, top: m.asc - m.desc * 0.98, reach, thin })], advance: 0 }, m.asc / 2).strokes[0];
+/** The f's stem from below the line, over into a hook that reaches `reach` past it. */
+const hung = (m: Metrics, xs: number, reach: number): Stroke =>
+  flop({ strokes: [pipe(m, { xs, base: -m.o, top: m.asc - m.desc * 0.98, reach })], advance: 0 }, m.asc / 2).strokes[0];
 
 const f: Draw<Metrics> = (m, xBar) => {
   const xs = xBar + barLeft(m) + 12;
   const barEnd = xs + m.stem + barRight - 12;
   return { strokes: [hung(m, xs, barRight + 6), bar(xBar + 12, barEnd, m.xh - m.bar / 2, m.bar)], x1: barEnd + 5 };
-};
-
-/** f and a letter its hook runs into: i, whose dot the hook's end is, or l, whose top it joins. */
-const joined = (second: Draw<Metrics>, tall: boolean): Draw<Metrics> => (m, xBar) => {
-  const xs = xBar + barLeft(m) + 12;
-  const gap = m.counter * 0.56 + m.stem * 0.34;
-  const next = second(m, xs + m.stem + gap);
-  const hook = hung(m, xs, gap + m.stem * (tall ? 0.5 : 1), tall ? 0 : m.o, heavier(m, (k) => k.thin, 0.94, -0.14));
-  return {
-    strokes: [
-      tall ? ends(hook, undefined, ['buried', 1]) : hook,
-      next.strokes[0],
-      ends(bar(xBar + 12, xs + m.stem * 1.5 + gap, m.xh - m.bar / 2, m.bar, { left: [m.round, m.round], right: 0 }), 'free', ['buried', 1]),
-    ],
-    x1: next.x1,
-  };
 };
 
 const g: Draw<Metrics> = (m, x0) => {
@@ -228,6 +212,6 @@ const k: Draw<Metrics> = (m, x0) => {
 
 /** What the italic draws in place of the roman's letter, by glyph name; every other glyph is the roman's. Its & is the written one. */
 export const ITALICS: Record<string, Draw<Metrics>> = {
-  a, 'a.ss02': a, ae: aeWritten, ampersand: ampersandEt, d: bowled((m) => m.asc), dotlessi, f, f_f: beforeHung(f), f_f_i: beforeHung(joined(i, false)), f_f_l: beforeHung(joined(l, true)), f_i: joined(i, false), f_l: joined(l, true), g,
+  a, 'a.ss02': a, ae: aeWritten, ampersand: ampersandEt, d: bowled((m) => m.asc), dotlessi, f, g,
   germandbls: sharpSWritten, h: outLast(h), i, k: settled(k), l, m: outLast(mm), n: outLast(n), u, v, w, x: settled(x), y: settled(y), z,
 };
