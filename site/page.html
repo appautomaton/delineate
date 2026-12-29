@@ -314,7 +314,9 @@
     display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--beat) var(--between); }
   .small > .work { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: clamp(1rem, 2.2vw, 1.75rem); }
   .small > .work:nth-child(2n) { padding-top: var(--step); }
-  .small .piece-text { order: 2; }
+  .small .piece-text { order: 2; container-type: inline-size; }
+  /* In a narrow column a work says its first sentence, and in a wide one the rest (.more). */
+  @container (width < 15rem) { .more { display: none; } }
   /* What Moments and Mesh Gradient show is small itself, and comes and goes: they take a low row to themselves. */
   .small--low { --art: max(min(var(--col), 11rem), var(--col) * .285); }
   .small--low p { max-width: 32rem; }
@@ -535,7 +537,7 @@
         <article class="work" aria-labelledby="moments">
           <div class="piece-text">
             <h2 id="moments"><span>Moments</span></h2>
-            <p>Twenty monochrome controls driven by nonlinear spring, surface tension, gravity, and fluid slosh rather than flat easing. Open the sheet to touch, drag, pluck, or hear them all.</p>
+            <p>Twenty monochrome controls driven by nonlinear spring, surface tension, gravity, and fluid slosh<span class="more"> rather than flat easing</span>.<span class="more"> Open the sheet to touch, drag, pluck, or hear them all.</span></p>
             <div class="take"><a class="link" href="moments/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/moments">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/ui-moments">Skill</a></div>
           </div>
           <div class="work-art" data-work="moments"><a class="moments-host" href="moments/" aria-label="Open Moments"><div data-moments-card aria-hidden="true"></div></a></div>
@@ -543,7 +545,7 @@
         <article class="work" aria-labelledby="mesh">
           <div class="piece-text">
             <h2 id="mesh"><span>Mesh Gradient</span></h2>
-            <p>Four studies in how colour moves through a medium: a frosted ring with one sharp rim, warm plumes rising into clean paper, cut glass standing in the light it throws, and backlit glass vessels smearing as they slide.</p>
+            <p>Four studies in how colour moves through a medium<span class="more">: a frosted ring with one sharp rim, warm plumes rising into clean paper, cut glass standing in the light it throws, and backlit glass vessels smearing as they slide</span>.</p>
             <div class="take"><a class="link" href="mesh/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/mesh">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/optical-mesh">Skill</a></div>
           </div>
           <div class="work-art" data-work="mesh"><a class="mesh-host" href="mesh/" aria-label="Open Mesh Gradient"><div data-mesh-card aria-hidden="true"></div></a></div>
@@ -572,7 +574,7 @@
         <article class="work" aria-labelledby="patch">
           <div class="piece-text">
             <h2 id="patch"><span>Patch</span></h2>
-            <p>Six embroidered patches stitched in WebGL2 from standalone vector blueprints—twill, wool felt, cotton duck, and ripstop, bound in Merrow thread. Sweep across one to peel the stitches back to the drawing.</p>
+            <p>Six embroidered patches stitched in WebGL2 from standalone vector blueprints<span class="more">—twill, wool felt, cotton duck, and ripstop, bound in Merrow thread</span>.<span class="more"> Sweep across one to peel the stitches back to the drawing.</span></p>
             <div class="take"><a class="link" href="patch/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/patch">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/embroidered-micrographic">Skill</a></div>
           </div>
           <div class="work-art" data-work="patch"><a class="patch-host" href="patch/" aria-label="Open Patch"><div data-patch-card aria-hidden="true"></div></a></div>
@@ -580,7 +582,7 @@
         <article class="work" aria-labelledby="zoom">
           <div class="piece-text">
             <h2 id="zoom"><span>Zoom</span></h2>
-            <p>A picture that never stops opening. Across a lake one window is lit; in the room a cup of tea is still warm; in the cup there is a sea. Six worlds, painted by code, each inside the last.</p>
+            <p>A picture that never stops opening.<span class="more"> Across a lake one window is lit; in the room a cup of tea is still warm; in the cup there is a sea. Six worlds, painted by code, each inside the last.</span></p>
             <div class="take"><a class="link" href="zoom/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/zoom">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/infinite-zoom">Skill</a></div>
           </div>
           <div class="work-art" data-work="zoom"><a class="zoom-host" href="zoom/" aria-label="Open Zoom"><div data-zoom-card aria-hidden="true"></div></a></div>
@@ -588,7 +590,7 @@
         <article class="work" aria-labelledby="characters">
           <div class="piece-text">
             <h2 id="characters"><span>Characters</span></h2>
-            <p>A picture made of letters, gathering into shapes and letting go of them. From each edge inward they spell the name; at the heart, something grows.</p>
+            <p>A picture made of letters, gathering into shapes and letting go of them.<span class="more"> From each edge inward they spell the name; at the heart, something grows.</span></p>
             <div class="take"><a class="link" href="characters/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/characters">Source</a></div>
           </div>
           <div class="work-art" data-work="characters"><div class="field" data-field aria-hidden="true"><canvas></canvas></div></div>
@@ -596,7 +598,7 @@
         <article class="work" aria-labelledby="collage">
           <div class="piece-text">
             <h2 id="collage"><span>Collage</span></h2>
-            <p>One picture, drawn by many hands, laid down again and again among scraps of paper. Five sculptures from their museums’ scans, each a card that cuts from hand to hand on its own beat.</p>
+            <p>One picture, drawn by many hands, laid down again and again among scraps of paper.<span class="more"> Five sculptures from their museums’ scans, each a card that cuts from hand to hand on its own beat.</span></p>
             <div class="take"><a class="link" href="collage/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/collage">Source</a></div>
           </div>
           <div class="work-art" data-work="collage"><a class="collage-card" href="collage/" aria-label="Open Collage"><div data-collage></div></a></div>
@@ -604,7 +606,7 @@
         <article class="work" aria-labelledby="portraits">
           <div class="piece-text">
             <h2 id="portraits"><span>Portraits</span></h2>
-            <p>Illustrated portraits redrawn in vector as planes, each at its own depth. Pull them apart and they keep moving.</p>
+            <p>Illustrated portraits redrawn in vector as planes, each at its own depth.<span class="more"> Pull them apart and they keep moving.</span></p>
             <div class="take"><a class="link" href="portraits/paprika-girl/">Open</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/portraits">Source</a><a class="link" href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/layered-svg">Skill</a></div>
           </div>
           <div class="work-art" data-work="portraits"><a class="stage" href="portraits/paprika-girl/" aria-label="Open Portraits">
@@ -613,7 +615,7 @@
         <article class="work" aria-labelledby="monoline">
           <div class="piece-text">
             <h2 id="monoline"><span>Monoline</span></h2>
-            <p>Flowers from the Garden’s climates, cut and put in glass, drawn with one pen on three angles. Each vase grows in, stands a while, and gives way to the next, in another bottle, under another palette.</p>
+            <p>Flowers from the Garden’s climates, cut and put in glass, drawn with one pen on three angles.<span class="more"> Each vase grows in, stands a while, and gives way to the next, in another bottle, under another palette.</span></p>
             <div class="take"><a class="link" href="https://github.com/appautomaton/delineate/tree/main/monoline">Source</a></div>
           </div>
           <div class="work-art" data-work="monoline"><div data-monoline role="button" tabindex="0" aria-label="Another vase"></div></div>
