@@ -91,6 +91,11 @@ export interface FeatureSpec {
   name: string;
   /** Single substitutions: input glyph name -> substitute glyph name. */
   single?: Record<string, string>;
+  /**
+   * For `rvrn` alone: its substitutions hold only where this axis, in user units, is at `from` or past it, and always there.
+   * For a letter whose two forms are built of other strokes, so that no drawing lies between them.
+   */
+  when?: { axis: string; from: number };
   /** Ligature substitutions: [component glyph names, ligature glyph name]. */
   ligatures?: [components: readonly string[], ligature: string][];
 }

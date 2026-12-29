@@ -13,9 +13,11 @@ import { Word } from "./word.ts";
 /** What a page may tell the card: that its line has come up to it, and whether to come to rest. */
 export type TypeCard = { touch(): void; rest(on: boolean): void; destroy(): void };
 
-/** The room round the words, as a share of the card's height, and the lines' distance, in ems. */
+/** The room round the words, as a share of the card's height; the lines' distance, in ems, and the least there is from the foot of one
+    to the highest letter of the next. */
 const MARGIN = 0.06;
 const LEADING = 0.7;
+const CLEAR = 0.042;
 /** How long the card takes to turn, in seconds. */
 const TURN = 1;
 /** How many letters a second the press goes by itself, and how far past the ends of the word before it comes back. */
@@ -42,7 +44,7 @@ export function mountCard(host: HTMLElement): TypeCard {
 
   const sides = SHOWN.map((side) => {
     const press = new Press(new Word(side));
-    return { ...side, press, word: press.word, widest: press.widest(), size: 0, left: 0, base: 0, leading: 0 };
+    return { ...side, press, word: press.word, widest: press.widest(), apart: Math.max(LEADING, press.word.rise / 1000 + CLEAR), size: 0, left: 0, base: 0, leading: 0 };
   });
   type Shown = (typeof sides)[number];
   if (calm) for (const side of sides) {
@@ -60,9 +62,9 @@ export function mountCard(host: HTMLElement): TypeCard {
 
   const lay = (side: Shown) => {
     const margin = height * MARGIN, { word } = side;
-    const deep = (word.top - word.foot) / 1000 + (word.lines - 1) * LEADING;
+    const deep = (word.top - word.foot) / 1000 + (word.lines - 1) * side.apart;
     side.size = Math.min((height - 2 * margin) / deep, (width - 2 * margin) / (side.widest / 1000));
-    side.leading = side.size * LEADING;
+    side.leading = side.size * side.apart;
     side.left = margin;
     word.across = ((width - 2 * margin) / side.size) * 1000;
     word.set();
@@ -157,8 +159,8 @@ export function mountCard(host: HTMLElement): TypeCard {
 
     let moving = false;
     for (const side of turning ? [sides[up], sides[next]] : [sides[up]]) {
-      const { press, size, left, base } = side, k = 1000 / size;
-      if (hand && !writing) press.hand((wx - left) * k, (wy - base) * k, (hx - left) * k, (hy - base) * k, LEADING * 1000);
+      const { press, size, left, base, apart } = side, k = 1000 / size;
+      if (hand && !writing) press.hand((wx - left) * k, (wy - base) * k, (hx - left) * k, (hy - base) * k, apart * 1000);
       if (alone && !writing) press.stroll(at, alone);
       if (press.move(dt * going)) moving = true;
     }

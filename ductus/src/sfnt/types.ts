@@ -44,6 +44,7 @@ export interface GsubFeature {
   tag: string;
   single?: Record<string, string>;
   ligatures?: [components: readonly string[], ligature: string][];
+  when?: { axis: number; min: number }; // rvrn: only where this axis (by index) is at `min` or past it, normalized
 }
 export interface FontSource {
   familyName: string; styleName: string; version: string; vendorID: string; // version like "0.001"; vendorID 4 ASCII chars

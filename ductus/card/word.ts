@@ -23,8 +23,8 @@ const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t));
 
 function letter(face: string, char: string): Letter {
-  const { letters, weights } = BAKED[face];
-  const rows = unpack(letters[char].points, weights);
+  const { letters, weights, serifs } = BAKED[face];
+  const rows = unpack(letters[char].points, weights, serifs.length);
   const [thin] = rows;
   let at = 0;
   const strokes = letters[char].strokes.split(" ").map((said): Stroke => {
@@ -57,8 +57,9 @@ export class Word {
   /** Where each stands on its line, and how wide it is. */
   readonly x: Float32Array;
   readonly width: Float32Array;
-  /** How far up the first line reaches, and how far down the last. */
+  /** How far up the first line reaches, how far up the highest of those under it, and how far down the last. */
   readonly top: number;
+  readonly rise: number;
   readonly foot: number;
   /** How wide a line may be. The first begins at the left of it and the last ends at its right, and any between step across,
       so that a word on two lines fills a card from corner to corner; at nothing, every line begins at the left. */
@@ -74,18 +75,20 @@ export class Word {
   readonly #trail: readonly number[]; // and the white it ends with
   readonly #wide: Float32Array; // how wide each line is now
   readonly #stops: readonly number[];
+  readonly #grown: readonly number[]; // the serif's own stops
   readonly #points: Float32Array; // of the letter being traced, in px
-  // Where a letter stands: how far from one weight to the next, and from no serifs to serifs.
-  #stop = 0;
+  // Where a letter stands: the first row it lies between, and how far to the next weight and to the serif's next stop.
+  #row = 0;
   #heavier = 0;
   #serifed = 0;
 
   constructor({ face, lines }: Side) {
-    const { slant, weights, kerning } = BAKED[face];
+    const { slant, weights, serifs, kerning } = BAKED[face];
     const chars = lines.flatMap((said, line) => [...said].map((char, i) => ({ char, line, pair: char + said[i + 1] })));
     this.#letters = chars.map(({ char }) => letter(face, char));
     this.#kerning = chars.map(({ pair }) => kerning[pair]?.map((v) => Float32Array.of(v)));
     this.#stops = weights.map((w) => (w - weights[0]) / (weights.at(-1)! - weights[0]));
+    this.#grown = serifs;
     this.#points = new Float32Array(Math.max(...this.#letters.map((l) => l.advance)));
     this.length = chars.length;
     this.line = chars.map(({ line }) => line);
@@ -107,22 +110,24 @@ export class Word {
     this.#wide = new Float32Array(this.lines);
     const heights = (line: number) => on(line).flatMap(({ rows, advance }) => rows.flatMap((row) => [...row.subarray(0, advance).filter((_, i) => i % 2)]));
     this.top = Math.max(...heights(0));
+    this.rise = Math.max(0, ...lines.slice(1).flatMap((_, i) => heights(i + 1)));
     this.foot = Math.min(...heights(this.lines - 1));
     this.writing = Math.max(...this.#letters.map((l, i) => i * NEXT + l.length / HAND));
   }
 
   // Finds the place of `weight` and `serif` among those the letters were taken at.
   #stand(weight: number, serif: number): void {
-    const stops = this.#stops;
-    let k = 0;
+    const stops = this.#stops, grown = this.#grown;
+    let k = 0, j = 0;
     while (k < stops.length - 2 && weight > stops[k + 1]) k++;
-    this.#stop = k;
+    while (j < grown.length - 2 && serif > grown[j + 1]) j++;
+    this.#row = j * stops.length + k;
     this.#heavier = (weight - stops[k]) / (stops[k + 1] - stops[k]);
-    this.#serifed = serif;
+    this.#serifed = (serif - grown[j]) / (grown[j + 1] - grown[j]);
   }
 
   #at(rows: Rows, i: number): number {
-    const k = this.#stop, slab = k + this.#stops.length, w = this.#heavier, s = this.#serifed;
+    const k = this.#row, slab = k + this.#stops.length, w = this.#heavier, s = this.#serifed;
     return (rows[k][i] * (1 - w) + rows[k + 1][i] * w) * (1 - s) + (rows[slab][i] * (1 - w) + rows[slab + 1][i] * w) * s;
   }
 

@@ -134,7 +134,9 @@ function isSerifFace<D, M>(rawFace: Face<D, M>, design: D, at: Location): boolea
 }
 
 /** `at` is where the axes that are not measured along are held: a face that morphs is judged at both its ends. */
-export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design, at: Location = {}): Issue[] {
+export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design, held: Location = {}): Issue[] {
+  // Every axis given, or a face that reads one left out draws at no place at all.
+  const at: Location = { ...Object.fromEntries(rawFace.axes.map((a) => [a.tag, a.default])), ...held };
   const face = rawFace as Face<unknown, M>;
   const issues: Issue[] = [];
   const byName = new Map(face.glyphs.map((g) => [g.name, g]));
@@ -255,7 +257,7 @@ export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design, 
         const b = boundsOf(contours);
         const lsb = b.xMin;
         const rsb = advance - b.xMax;
-        if (!negExceptions.has(def.name) && (lsb < -2 || rsb < -2)) {
+        if (!negExceptions.has(def.name) && !negExceptions.has(baseName) && (lsb < -2 || rsb < -2)) {
           issues.push({
             severity: 'error',
             rule: 'negative-sb',
@@ -349,10 +351,13 @@ export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design, 
           const h = b.yMax - b.yMin;
           // Where a joined end comes to a point inside what it meets, a slice near its tip is narrow by design.
           const tips = [r0, r1].filter((r) => r.joint !== 'free').flatMap((r) => [r.l.y, r.r.y]);
+          const corners = [r0.l, r0.r, r1.l, r1.r];
           for (const yf of [0.18, 0.35, 0.5, 0.65, 0.82]) {
             if (tips.some((y) => Math.abs(y - (b.yMin + h * yf)) < 6)) continue;
             const runs = inkRunsAtY(stContours, b.yMin + h * yf);
             for (const [ra, rb] of runs) {
+              // A slice at the very corner of a slanted cut is as narrow as the corner is sharp, and is no break.
+              if (corners.some((p) => Math.abs(p.y - (b.yMin + h * yf)) < 16 && p.x > ra - 6 && p.x < rb + 6)) continue;
               if (rb - ra < 4 && runs.length >= 2) {
                 issues.push({
                   severity: 'error',

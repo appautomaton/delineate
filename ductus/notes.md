@@ -29,7 +29,7 @@ and what draws by hand can write with the same strokes: the landing page's headl
   tensions. Each stroke says what it is (`stem`, `bowl`, `arch`…) and what each end meets.
 - **`src/kit/`**: shapes and anatomy the faces share, spacing, kerning; and `flow.ts`, which solves a curve's handles so that its
   bend changes evenly. Renocrypt's rounds are drawn with it. **`src/face.ts`**: what a face has to provide.
-- **`faces/serif/`, `faces/sans/`, `faces/renocrypt/`, `faces/renocrypt-italic/`**: the drawings. `space.ts` has the axes and every measure a letter reads; `sides.ts`,
+- **`faces/`**: the drawings, a folder to a face: `serif`, `sans`, `renocrypt`, `delineate`, and the italics of the last two. `space.ts` has the axes and every measure a letter reads; `sides.ts`,
   `kerning.ts` and `braces.ts` are measured from the drawings and written by the checks, never by hand.
 - **`src/compile/`, `src/sfnt/`, `src/variation/`, `src/outline/`**: the compiler, from strokes to a variable TrueType
   font with kerning and OpenType features. **`woff2.ts`** packs it for the web. No package is used.
@@ -52,21 +52,30 @@ bench at `?face=renocrypt`.
 The day a page wants it, `type.ts` is where to compile both at their `web` target, under one family name, the italic as
 `font-style: italic`. The serif is `font-variation-settings: "SERF" 100`, or anything from 0.
 
+## Delineate
+
+A sans and a serif cut by one chisel, from Thin to Bold, with an italic that is calm on the sans and written on the serif: one family in two
+fonts (`faces/delineate/`, `faces/delineate-italic/`), and `faces/delineate/notes.md` is its brief. It is taken up in the same way as
+Renocrypt the day a page wants it. Its `g`, and the italic's `a`, `æ` and `f`, change their drawing halfway along `SERF`. A feature says so with
+`when` (`src/face.ts`), and the compiler writes it as a feature variation, so a page has nothing to switch on.
+
 ## The card
 
 `card/` is Ductus on delineate's page: one word, set as large as a card takes it, whose letters swell under a hand and grow
-their serifs a little after; a click turns it to its italic. It is a poster and not a specimen: no captions, no controls, no
+their serifs a little after; a click turns it to its italic, and on to the next family. It is a poster and not a specimen: no captions, no controls, no
 other letters. It has no page of its own. `node ductus/card/build.ts` builds it alone into `ductus/dist/card/`, and
 `node tools/serve.ts ductus/dist/card` serves it there, with `?night` for the night's colours.
 
 - **`shown.ts`** is all that is said about what it shows: a list of sides, each with its face, its lines and two colours by
-  day and by night. **To add a family, add a side**, or two where it has an italic, and the card turns through them in order.
+  day and by night. **To add a family, add a side**, or two where it has an italic, and the card turns through them in order, the newest first.
   Its face must be in `faces/index.ts`, have a `wght` axis, and be drawn alike at every weight; where it has `SERF`, that
   answers the hand as well. Choose lines of about the same length, five letters or so: the longest, pressed, sets the size.
   Then say in `site/page.html` what is now on the card.
 - **`bake.ts`** takes only the letters those lines need, from the drawings, when the site is built, so the card is never behind
-  them. It adds a weight between two others wherever a letter would stray; Renocrypt is taken at five, with and without
-  serifs, and stays within 1.6 thousandths of an em of its drawing. `pack.ts` makes text of the numbers, 6 KB packed for both sides.
+  them. It adds a weight between two others wherever a letter would stray by more than 2.4 thousandths of an em, and a stop of the serif
+  wherever one would stray by more than 6 on its way. Renocrypt is taken at five weights, with and without serifs. Delineate's italic is taken at
+  five stops of the serif, because its last strokes don't grow in a straight line. A letter that changes its form as the serif grows is shown
+  from the start in the form it comes to. `pack.ts` makes text of the numbers, 14 KB packed for all four sides.
 - **`word.ts`** runs a word between those places, letter by letter, sets it with its own advances and kerning, and traces it,
   whole or as far as a hand has written it. **`press.ts`** is how letters answer, and **`card.ts`** the turn, what the card
   does when left alone, and when it draws.
@@ -78,6 +87,8 @@ What holds for it:
   halfway between them is no letter. The edge leans as the italic does.
 - **The lines step from corner to corner.** The first stands to the left and the last to the right (`Word.across`). Both to the left,
   they left a third of a wide card empty and all its weight on one side.
+- **The lines are as near as their letters let them be**, 0.7 of an em or more: the highest letter of the second line keeps the same distance
+  from the first line's feet on every side.
 - **Letters are whole.** Cut by the foot of the card the word could be an eighth larger, but the italic `y` loses the tail it is
   worth showing for.
 - **The paper side is deeper than the page's paper.** At nearly the same colour it looked like a stain on the page.
@@ -100,8 +111,8 @@ What holds for it:
 
 ## After a change to a drawing
 
-In this order, with `<face>` as `serif`, `sans`, `renocrypt` or `renocrypt-italic` (the last two share their drawings, so do
-both):
+In this order, with `<face>` as `serif`, `sans`, `renocrypt`, `renocrypt-italic`, `delineate` or `delineate-italic` (a family and
+its italic share their drawings, so do both):
 
     node ductus/check/space.ts <face>        measures the sides of the letters
     node ductus/check/kern.ts <face>         measures the kerning on top of them
@@ -109,7 +120,7 @@ both):
     npm run ductus:check                     the font against the drawings, at every probe; must find no fault
     node ductus/check/typography.ts <face>   spacing, heights and weights a reader would trip on
 
-Kerning, braces and fidelity take minutes and heat the machine for a face with Renocrypt's seven axes. Look at a letter on the
+Kerning, braces and fidelity take minutes and heat the machine for a face with Renocrypt's seven axes. Delineate has three, and its take seconds. Look at a letter on the
 bench at every weight until it is right, and run them once, when the drawing is final.
 
 `node ductus/check/build.ts <out.ttf> <face> web` writes a TrueType file and the sidecar that `check/validate.py` reads, which

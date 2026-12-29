@@ -1,8 +1,8 @@
 // Takes from the drawings just the letters the card shows, at a few places of each face, for the browser to run between.
 //
 // A letter swells along the weights and grows its serifs along SERF, where its face has it; everything else stands where the
-// web font holds it, at the largest size's drawing. It is taken at the lightest, the regular and the heaviest weight, and
-// halfway between two of them wherever a straight run would leave the drawing by more than an eye could miss.
+// web font holds it, at the largest size's drawing. It is taken at the lightest, the regular and the heaviest weight, without serifs and
+// with them, and halfway between two of either wherever a straight run would leave the drawing by more than an eye could miss.
 
 import { build, type Built, type Face, type Location } from "../src/face.ts";
 import type { CubicSegment, Point } from "../src/sfnt/types.ts";
@@ -11,8 +11,10 @@ import type { Baked, BakedLetter } from "./letters.js";
 import { pack } from "./pack.ts";
 import { SHOWN } from "./shown.ts";
 
-/** How far, in thousandths of an em, a point may stray from its drawing between two of the places it is taken at. */
+/** How far, in thousandths of an em, an outline may stray from its drawing between two weights it is taken at, and between two stops of the
+    serif, which it runs past in a moment. */
 const STRAY = 2.4;
+const PASSING = 6;
 /** Ends shorter than this in every drawing are square, and their corners are left out. */
 const SHARP = 0.01;
 
@@ -25,37 +27,72 @@ function place(face: Any, wght: number, SERF: number): Location {
   return { ...Object.fromEntries(face.axes.map((a) => [a.tag, a.default])), ...face.targets.web?.pin, ...(size && { opsz: size.max }), wght, ...(axis(face, "SERF") && { SERF }) };
 }
 
+/** A letter's glyph. One that changes its form as the serif grows is shown from the start in the form it comes to: there is nothing halfway. */
+function glyph(face: Any, char: string) {
+  const plain = face.glyphs.find((g) => g.unicode === char.codePointAt(0));
+  if (!plain) throw new Error(`${face.family} has no "${char}"`);
+  const grown = face.features?.find((f) => f.when?.axis === "SERF")?.single?.[plain.name];
+  return face.glyphs.find((g) => g.name === grown) ?? plain;
+}
+
 function drawn(face: Any, char: string, wght: number, SERF: number): Built {
-  const glyph = face.glyphs.find((g) => g.unicode === char.codePointAt(0));
-  if (!glyph) throw new Error(`${face.family} has no "${char}"`);
-  return build(face, glyph, face.resolve(place(face, wght, SERF), face.design));
+  return build(face, glyph(face, char), face.resolve(place(face, wght, SERF), face.design));
 }
 
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const points = (s: CubicSegment) => (s.type === "line" ? [s.to] : [s.c1, s.c2, s.to]);
 const numbers = ({ contours, advance }: Built) => [...contours.flatMap((c) => [c.start, ...c.segments.flatMap(points)]).flatMap((p) => [p.x, p.y]), advance];
 
-/** The weights a face is taken at, so that no letter strays between them. */
-function weights(face: Any, chars: string[]): number[] {
+/** An outline's segments as short straight ones, from its numbers; `kinds` are its contours' segments. */
+function traced(row: number[], kinds: string[]): Point[][] {
+  const point = (i: number): Point => ({ x: row[i], y: row[i + 1] });
+  let at = 0;
+  return kinds.flatMap((contour) => {
+    at += 2;
+    return [...contour].map((kind) => {
+      const from = at - 2;
+      at += kind === "c" ? 6 : 2;
+      if (kind !== "c") return [point(from), point(from + 2)];
+      const [a, b, c, d] = [0, 2, 4, 6].map((i) => point(from + i));
+      return Array.from({ length: 13 }, (_, i) => {
+        const t = i / 12, u = 1 - t, on = (k: "x" | "y") => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k];
+        return { x: on("x"), y: on("y") };
+      });
+    });
+  });
+}
+
+const off = (p: Point, line: Point[]) => Math.min(...line.slice(1).map((b, i) => {
+  const a = line[i], [dx, dy] = [b.x - a.x, b.y - a.y], long = dx * dx + dy * dy;
+  const t = long && Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / long));
+  return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
+}));
+
+/** The weights and the stops of the serif a face is taken at, so that no letter strays between them. */
+function stops(face: Any, chars: string[]): { weights: number[]; serifs: number[] } {
   const { min, default: middle, max } = axis(face, "wght")!;
+  const thirds = [...new Set([min, middle, max])];
   const at = new Map<string, number[]>();
-  const all = (char: string, w: number, s: number) => {
+  const row = (char: string, w: number, s: number) => {
     const key = `${char}${w}/${s}`;
     return at.get(key) ?? at.set(key, numbers(drawn(face, char, w, s))).get(key)!;
   };
-  const strays = (char: string, from: number, to: number) => [0.25, 0.5, 0.75].some((t) => [0, 50, 100].some((s) => {
-    const w = from + (to - from) * t;
-    const run = (w: number) => all(char, w, 0).map((v, i) => v + ((all(char, w, 100)[i] - v) * s) / 100);
-    const [a, b, real] = [run(from), run(to), numbers(drawn(face, char, w, s))];
-    if (a.length !== real.length || b.length !== real.length) throw new Error(`${face.family}'s "${char}" is not drawn alike at every weight`);
-    return real.some((v, i) => Math.abs(a[i] + (b[i] - a[i]) * t - v) > STRAY);
-  }));
-  const between = (from: number, to: number): number[] => {
+  const kinds = new Map(chars.map((char) => [char, drawn(face, char, middle, 0).contours.map((c) => c.segments.map((s) => (s.type === "line" ? "l" : "c")).join(""))]));
+  // Whether a letter, run straight from a to b, leaves its drawing by more than `most` on the way.
+  const strays = (char: string, most: number, a: readonly [number, number], b: readonly [number, number]) => [0.25, 0.5, 0.75].some((t) => {
+    const [from, to, real] = [row(char, ...a), row(char, ...b), row(char, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)];
+    if (from.length !== real.length || to.length !== real.length) throw new Error(`${face.family}'s "${char}" is not drawn alike at every weight`);
+    const run = from.map((v, i) => v + (to[i] - v) * t), lines = traced(real, kinds.get(char)!);
+    return Math.abs(run.at(-1)! - real.at(-1)!) > most || traced(run, kinds.get(char)!).some((line, i) => line.some((p) => off(p, lines[i]) > most));
+  });
+  const between = (from: number, to: number, least: number, bad: (from: number, to: number) => boolean): number[] => {
     const half = Math.round((from + to) / 2);
-    return half - from > 25 && chars.some((c) => strays(c, from, to)) ? [...between(from, half), ...between(half, to)] : [from];
+    return half - from > least && bad(from, to) ? [...between(from, half, least, bad), ...between(half, to, least, bad)] : [from];
   };
-  const stops = [...new Set([min, middle, max])];
-  return [...stops.slice(1).flatMap((to, i) => between(stops[i], to)), max];
+  const heavier = (a: number, b: number) => chars.some((c) => [0, 100].some((s) => strays(c, STRAY, [a, s], [b, s])));
+  const weights = [...thirds.slice(1).flatMap((to, i) => between(thirds[i], to, 25, heavier)), max];
+  const grown = (a: number, b: number) => chars.some((c) => thirds.some((w) => strays(c, PASSING, [w, a], [w, b])));
+  return { weights, serifs: [...(axis(face, "SERF") ? between(0, 100, 10, grown) : [0]), 100] };
 }
 
 /** A letter's strokes, in the order they are made, and its points at every place it is taken at. */
@@ -101,7 +138,7 @@ function letter(places: Built[], weights: number[]): BakedLetter {
 
 function kerning(face: Any, places: Location[], pairs: string[]): Baked["kerning"] {
   const tables = places.map((p) => face.kerning?.(p));
-  const name = (char: string) => face.glyphs.find((g) => g.unicode === char.codePointAt(0))!.name;
+  const name = (char: string) => glyph(face, char).name;
   const among = (classes: Record<string, string[]>, char: string) => Object.keys(classes).find((c) => classes[c].includes(name(char)));
   return Object.fromEntries(pairs.map((pair) => [pair, tables.map((t) => Math.round(t?.pairs.find(([l, r]) => l === among(t.left, pair[0]) && r === among(t.right, pair[1]))?.[2] ?? 0))] as const).filter(([, values]) => values.some(Boolean)));
 }
@@ -113,12 +150,13 @@ export function bake(): string {
     const face = FACES[key];
     const lines = SHOWN.filter((side) => side.face === key).flatMap((side) => side.lines);
     const chars = [...new Set(lines.join(""))];
-    const at = weights(face, chars);
-    const places = [0, 100].flatMap((serif) => at.map((w) => [w, serif] as const));
+    const { weights, serifs } = stops(face, chars);
+    const places = serifs.flatMap((serif) => weights.map((w) => [w, serif] as const));
     baked[key] = {
       slant: face.slant ?? 0,
-      weights: at,
-      letters: Object.fromEntries(chars.map((char) => [char, letter(places.map(([w, s]) => drawn(face, char, w, s)), at)])),
+      weights,
+      serifs: serifs.map((s) => s / 100),
+      letters: Object.fromEntries(chars.map((char) => [char, letter(places.map(([w, s]) => drawn(face, char, w, s)), weights)])),
       kerning: kerning(face, places.map(([w, s]) => place(face, w, s)), [...new Set(lines.flatMap((line) => [...line].slice(1).map((char, i) => line[i] + char)))]),
     };
   }

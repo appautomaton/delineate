@@ -243,8 +243,8 @@ if sidecar:
             buf = hb.Buffer()
             buf.add_str(text)
             buf.guess_segment_properties()
-            # A ligature would take the pair away before it is kerned.
-            hb.shape(hbfont, buf, {"kern": on, "liga": False})
+            # A ligature, or a letter swapped along an axis, would take the pair away before it is kerned.
+            hb.shape(hbfont, buf, {"kern": on, "liga": False, "rvrn": False})
             return buf.glyph_positions[0].x_advance
 
         # At most 300 pairs, the same ones every run.
@@ -302,6 +302,9 @@ if sidecar:
             for feat in features:
                 tag = feat["tag"]
                 on = {**all_off, tag: True}
+                # An rvrn swap holds only from its place on its axis.
+                when = feat.get("when")
+                held = when is None or normal.get(font["fvar"].axes[when["axis"]].axisTag, 0) >= when["min"]
                 for src_g, dst_g in (feat.get("single") or {}).items():
                     if src_g not in char_of:
                         continue
@@ -311,10 +314,11 @@ if sidecar:
                     gsub_checks += 1
                     if [g for g, _ in off_res] != [src_g]:
                         fail(f"GSUB {tag} OFF at {normal}: {src_g} shaped to {off_res}")
-                    if [g for g, _ in on_res] != [dst_g]:
-                        fail(f"GSUB {tag} ON at {normal}: {src_g} shaped to {on_res}, expected {dst_g}")
+                    want_g = dst_g if held else src_g
+                    if [g for g, _ in on_res] != [want_g]:
+                        fail(f"GSUB {tag} ON at {normal}: {src_g} shaped to {on_res}, expected {want_g}")
                     else:
-                        gsub_worst_adv = max(gsub_worst_adv, abs(on_res[0][1] - adv_of(dst_g)))
+                        gsub_worst_adv = max(gsub_worst_adv, abs(on_res[0][1] - adv_of(want_g)))
                 for comps, lig_g in feat.get("ligatures") or []:
                     if not all(c in char_of for c in comps):
                         continue

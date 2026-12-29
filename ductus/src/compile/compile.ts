@@ -224,6 +224,14 @@ function targetFeatures(face: Face<any, any>, target: Target): FeatureSpec[] {
   });
 }
 
+/** Where along the font's own axes a swap begins. */
+function swapAt(axes: readonly AxisSpec[], { axis, from }: { axis: string; from: number }): { axis: number; min: number } {
+  const i = axes.findIndex((a) => a.tag === axis);
+  if (i < 0) throw new Error(`rvrn: the font does not vary "${axis}"`);
+  const { min, default: d, max } = axes[i];
+  return { axis: i, min: normalizeValue(from, [min, d, max]) };
+}
+
 function locKey(axes: readonly AxisSpec[], normal: Location): string {
   let s = '';
   for (let i = 0; i < axes.length; i++) {
@@ -341,8 +349,9 @@ export function compile<D, M>(face: Face<D, M>, design: D = face.design, target:
 
   const featureSpecs = targetFeatures(face, target);
   const gsubFeatures: GsubFeature[] | undefined = featureSpecs.length
-    ? featureSpecs.map(({ tag, single, ligatures }) => ({
+    ? featureSpecs.map(({ tag, single, ligatures, when }) => ({
         tag,
+        ...(when ? { when: swapAt(sp.axes, when) } : {}),
         ...(single ? { single } : {}),
         ...(ligatures ? { ligatures } : {}),
       }))
