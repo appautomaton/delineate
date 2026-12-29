@@ -29,6 +29,12 @@ Save a screenshot with `photograph()` from `portraits/harness/browser.ts`: WebP 
 PNG's size or less. PNG is for pixels that a tool measures. Look through headless Chrome (`launch()`), so that
 no window opens on the user's screen, and close it when done.
 
+## What is tested
+
+Look in Chrome, by day and by night, at the widths of a phone, a tablet and a desktop. A phone is tested for its width
+alone: no slowed processor, for today's phones are as fast as a desktop. Safari and Firefox are not opened. They are served by
+sound code: read what was changed for anything they lack, and give it a way round (`@supports`, a prefix, a still).
+
 ## Skills
 
 The skills in `.agents/skills/` hold how each work is made and what done means for it. Before changing

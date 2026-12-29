@@ -74,7 +74,8 @@
 }
 
 /* A plate comes out of the paper from the top, where the page's line runs, as light runs into a sheet, and goes back into
-   it the same way: a sheet of the page's paper lies over the window, and a soft hole in it opens and closes. */
+   it the same way: a sheet of the page's paper lies over the window, and a soft hole in it opens and closes. The way back has
+   names of its own: an animation whose name stays the same is not begun again, and the plate would be gone at once. */
 @property --mg-open { syntax: "<number>"; inherits: true; initial-value: 1; }
 .mg-slot:is(.is-coming, .is-leaving) .mg-window::after {
   content: "";
@@ -84,11 +85,13 @@
   mask: radial-gradient(ellipse 120% 150% at 50% -12%, transparent calc(var(--mg-open) * 150% - 50%), #000 calc(var(--mg-open) * 150%));
 }
 .mg-slot.is-coming { animation: mg-open 1.5s cubic-bezier(0.18, 0.4, 0.3, 1) both; }
-.mg-slot.is-leaving { animation: mg-open 0.52s cubic-bezier(0.4, 0, 0.8, 0.6) reverse both; }
+.mg-slot.is-leaving { animation: mg-close 0.52s cubic-bezier(0.2, 0.4, 0.6, 1) both; }
 .mg-slot.is-coming .mg-label { animation: mg-name 0.9s ease 0.3s both; }
-.mg-slot.is-leaving .mg-label { animation: mg-name 0.4s ease reverse both; }
+.mg-slot.is-leaving .mg-label { animation: mg-unname 0.4s ease both; }
 @keyframes mg-open { from { --mg-open: 0; } }
 @keyframes mg-name { from { opacity: 0; } }
+@keyframes mg-close { to { --mg-open: 0; } }
+@keyframes mg-unname { to { opacity: 0; } }
 
 .mg-label {
   display: flex;
