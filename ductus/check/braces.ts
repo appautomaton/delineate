@@ -4,7 +4,7 @@
 //   node check/braces.ts [face] [cap]    default: the first face, 48 braces a glyph
 
 import { writeFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
+import { availableParallelism, setPriority } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { DEFAULT_FACE, FACES } from '../faces/index.ts';
 import { chooseBraces, type Chosen } from '../src/compile/braces.ts';
@@ -120,6 +120,7 @@ async function chooseAllParallel(faceKey: string, face: Face<unknown, unknown>, 
 }
 
 if (isMainThread) {
+  setPriority(15); // It takes every core for minutes: whatever else the machine is doing goes first.
   const key = process.argv[2] && !process.argv[2].startsWith('-') ? process.argv[2] : DEFAULT_FACE;
   const face = FACES[key];
   if (!face) throw new Error(`No face "${key}"; faces: ${Object.keys(FACES).join(', ')}`);

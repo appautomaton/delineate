@@ -10,7 +10,7 @@ import { through, type Stroke } from '../../src/glyph/stroke.ts';
 import { S, bar, ends, rib, shift, stem, turn, type Box } from '../../src/kit/shapes.ts';
 import { diagonal, fit, inset, ovals } from '../../src/kit/anatomy.ts';
 import type { Body, Glyph } from '../../src/kit/spacing.ts';
-import { bowlEnd, fair, loop } from './parts.ts';
+import { bowlEnd, fair, loop, small } from './parts.ts';
 import { gradeShift, heavier, type Metrics } from './space.ts';
 
 const fs = (m: Metrics) => heavier(m, (k) => k.capStem, 0.96, -0.04);
@@ -25,12 +25,6 @@ const span = (m: Metrics, x0: number, k: number) => {
   return { x0, x1: x0 + w, w };
 };
 const inside = (m: Metrics) => ({ tl: m.ti, tr: m.t });
-/**
- * A small bowl's tension (3, 5, 6, 8, 9): rounder than the 0's. A curve half as tall at the 0's tension reads as a box with
- * its corners off.
- */
-const small = (m: Metrics) => ({ t: m.t - 0.05, ti: m.ti - 0.045 });
-
 function zero(m: Metrics, at: number): Body {
   const { x0, x1 } = span(m, at, 1);
   const box: Box = { x0, x1, y0: bot(m), y1: top(m) };

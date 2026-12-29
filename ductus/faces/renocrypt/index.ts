@@ -4,7 +4,7 @@
  * One family in two fonts, since a roman a cannot become an italic one: this one, and `renocrypt-italic`, which draws the same
  * glyphs with the italic's measures and leans them. In each the serifs grow out of the sans on an axis of their own (`SERF`),
  * kerning is measured from the outlines, and six OpenType features (tnum, zero, ss01, ss02, liga, case) reach the alternates
- * among its 134 glyphs. notes.md is its brief.
+ * among its 244 glyphs. notes.md is its brief.
  */
 
 import type { Face, FeatureSpec, Location } from '../../src/face.ts';
@@ -55,6 +55,9 @@ const FEATURES: FeatureSpec[] = [
     tag: 'liga',
     name: 'Standard ligatures',
     ligatures: [
+      [['f', 'f', 'i'], 'f_f_i'],
+      [['f', 'f', 'l'], 'f_f_l'],
+      [['f', 'f'], 'f_f'],
       [['f', 'i'], 'f_i'],
       [['f', 'l'], 'f_l'],
     ],
@@ -73,6 +76,10 @@ const FEATURES: FeatureSpec[] = [
       bracketright: 'bracketright.case',
       braceleft: 'braceleft.case',
       braceright: 'braceright.case',
+      guilsinglleft: 'guilsinglleft.case',
+      guilsinglright: 'guilsinglright.case',
+      guillemotleft: 'guillemotleft.case',
+      guillemotright: 'guillemotright.case',
     },
   },
 ];

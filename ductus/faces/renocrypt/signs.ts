@@ -18,17 +18,18 @@ const deg = (dy: number, dx: number) => (Math.atan2(dy, dx) * 180) / Math.PI;
 const body = (m: Metrics) => 2 * m.capStem + m.capCounter;
 /** The math axis: the figures' middle, where + − = < > ~ centre. */
 const axis = (m: Metrics) => m.cap * 0.47;
+export { axis as mathAxis };
 /** Horizontal and vertical strokes of the math signs: the hyphen's thin, a lighter stem. */
-const mThin = (m: Metrics) => m.thin * 1.08;
-const mStem = (m: Metrics) => m.stem * 0.9;
+export const mThin = (m: Metrics) => m.thin * 1.08;
+export const mStem = (m: Metrics) => m.stem * 0.9;
 /** Half the drawn width of a math sign: a share of the tabular width. */
-const half = (m: Metrics) => m.tabular * 0.34;
+export const half = (m: Metrics) => m.tabular * 0.34;
 /** Brackets, bars and slashes reach from here to here. */
 const reach = (m: Metrics) => ({ top: m.asc + 24, bot: m.desc * 0.82 });
 const inside = (m: Metrics) => ({ tl: m.ti, tr: m.t });
 
 /** A straight arm, cut square at both ends, or cut through a given angle at its start. Both ends free until `ends` says otherwise. */
-function arm(x0: number, y0: number, x1: number, y1: number, w: number, startCut?: number): Stroke {
+export function arm(x0: number, y0: number, x1: number, y1: number, w: number, startCut?: number): Stroke {
   const a = deg(y1 - y0, x1 - x0);
   const free = { joint: 'free', terminal: 'diagonal' } as const;
   const start: Rib = startCut === undefined ? rib(x0, y0, a, w, { round: 0, ...free }) : cut(x0, y0, a, w, startCut, { round: 0, ...free });
@@ -112,7 +113,7 @@ function asciitilde(m: Metrics, x0: number): Body {
 }
 
 /** ←: chevron head mitred on a level cut at the tip, with a horizontal shaft on the math axis. */
-function arrowleft(m: Metrics, x0: number): Body {
+export function arrowleft(m: Metrics, x0: number): Body {
   const y = axis(m);
   const W = body(m) * 1.24;
   const t = mThin(m);

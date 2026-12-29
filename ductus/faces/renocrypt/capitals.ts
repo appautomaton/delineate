@@ -13,13 +13,14 @@ import { gradeShift, heavier, type Metrics } from './space.ts';
 
 /** A capital's bars and straight horizontals: the face's capital bar (`capBar`), heavier than its thin as the weight rises. */
 const cbar = (m: Metrics) => m.capBar;
-const capBowl = (m: Metrics) => m.capStem * 1.05;
+export const capBowl = (m: Metrics) => m.capStem * 1.05;
 /**
  * The H's body, stem to stem: what every capital's width is a share of, held at every weight.
  * The shares are an inscription's, not a neo-grotesque's: rounds wide (O 1.25, G 1.19, C 1.17, D 1.12), what is stacked
  * narrow (B 0.90, S 0.88, P 0.86, E 0.77, F and L 0.73). It is most of what keeps the face from looking generic.
  */
 const body = (m: Metrics) => 2 * m.capStem + m.capCounter;
+export { body as capWidth };
 
 // Stems and bars ———————————————————————————————————————————————————————————
 
@@ -37,15 +38,15 @@ function I(m: Metrics, x0: number): Body {
 }
 
 /** A stem and its arms, each a capital bar buried in the stem, reaching to x0 plus its length. */
-function arms(m: Metrics, x0: number, arm: { y: number; to: number }[], t = cbar(m)): Body {
+export function arms(m: Metrics, x0: number, arm: { y: number; to: number }[], t = cbar(m)): Body {
   const s = m.capStem;
   return { strokes: [stem(x0, 0, m.cap, s), ...arm.map((a) => ends(bar(x0 + s / 2, x0 + a.to, a.y, t), ['buried', 0]))], x1: x0 + Math.max(...arm.map((a) => a.to)) };
 }
 
 /** The arms' heights: the top and foot flush with the capital, the middle with H's bar. */
-const armTop = (m: Metrics, t = cbar(m)) => m.cap - t / 2;
-const armMid = (m: Metrics) => m.cap * 0.505;
-const armFoot = (m: Metrics, t = cbar(m)) => t / 2;
+export const armTop = (m: Metrics, t = cbar(m)) => m.cap - t / 2;
+export const armMid = (m: Metrics) => m.cap * 0.505;
+export const armFoot = (m: Metrics, t = cbar(m)) => t / 2;
 
 /** E, narrow: 0.77 H, the foot its longest arm, the top a hundredth shorter, the middle 0.94 of the foot. */
 function E(m: Metrics, x0: number): Body {
@@ -77,7 +78,7 @@ function L(m: Metrics, x0: number): Body {
   return arms(m, x0, [{ y: armFoot(m), to: body(m) * 0.73 }]);
 }
 
-function T(m: Metrics, x0: number): Body {
+export function T(m: Metrics, x0: number): Body {
   const s = m.capStem;
   const w = body(m) * 0.95;
   const t = heavier(m, cbar, 1, -0.08);
@@ -90,13 +91,13 @@ const capBox = (m: Metrics, x0: number, w: number): Box => ({ x0, x1: x0 + w, y0
 /** O is 1.25 H wide, near a circle: the rounds are wide and the stacked letters narrow, as in an inscription. */
 const oWidth = (m: Metrics) => body(m) * 1.25;
 
-function O(m: Metrics, x0: number): Body {
+export function O(m: Metrics, x0: number): Body {
   const box = capBox(m, x0, oWidth(m));
   return { strokes: [loop(m, box, inset(box, capBowl(m), m.capThin))], x1: box.x1 };
 }
 
 /** C: c's logic at capital size, 1.17 H wide; its body, like c's, its box alone. */
-function C(m: Metrics, x0: number): Body {
+export function C(m: Metrics, x0: number): Body {
   const box = capBox(m, x0, body(m) * 1.17);
   return { strokes: [openRound(m, box, capBowl(m), m.capThin)], x1: box.x1 };
 }
@@ -196,7 +197,7 @@ function B(m: Metrics, x0: number): Body {
  * R: P's bowl on the stem, and a leg that kicks. It leaves the bowl's lower bar well inside it and steepens on the way to a
  * foot past the bowl's edge, 0.99 H from the stem, taking weight as it goes: it is 0.84 as wide where it leaves.
  */
-function R(m: Metrics, x0: number): Body {
+export function R(m: Metrics, x0: number): Body {
   const s = m.capStem;
   const t = plateBar(m);
   const yBowl = bowlBar(m, 0.465) - t / 2;
@@ -369,7 +370,7 @@ function K(m: Metrics, x0: number): Body {
 }
 
 /** M, 1.29 H, widening to 1.33 at Black as Geist's and Helvetica's do: plumb stems, and diagonals meeting at the baseline. */
-function M(m: Metrics, x0: number): Body {
+export function M(m: Metrics, x0: number): Body {
   const s = m.capStem;
   const wd = diagW(m, 0.88) * 1.06;
   const inner = heavier(m, body, 1.29, 0.04) - 2 * s + 40 * m.light;

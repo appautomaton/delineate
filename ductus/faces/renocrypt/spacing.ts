@@ -23,6 +23,7 @@ const byStraight = (kind: Kind, k: number) => ({ kind, units: (m: Metrics) => m.
 const TABLE: Record<string, Spacing<Metrics>> = {
   '.notdef': { left: 'straight', right: 'straight' },
   space: { advance: (m) => m.wordSpace },
+  nbspace: { advance: (m) => m.wordSpace },
 
   exclam: { left: ['straight', 0.9], right: ['straight', 0.9] },
   quotesingle: { left: ['straight', 0.9], right: ['straight', 0.9] },
@@ -41,6 +42,8 @@ const TABLE: Record<string, Spacing<Metrics>> = {
   semicolon: { left: ['straight', 0.9], right: ['straight', 0.9] },
   quoteright: { left: ['straight', 0.9], right: ['straight', 0.9] },
   quotedblright: { left: ['straight', 0.9], right: ['straight', 0.9] },
+  quotesinglbase: { left: ['straight', 0.9], right: ['straight', 0.9] },
+  quotedblbase: { left: ['straight', 0.9], right: ['straight', 0.9] },
 
   quotedbl: { left: ['straight', 0.9], right: ['straight', 0.9] },
   numbersign: { left: ['open', 0.45], right: ['open', 0.45] },
@@ -66,6 +69,18 @@ const TABLE: Record<string, Spacing<Metrics>> = {
   bar: { left: ['straight', 1.05], right: ['straight', 1.05] },
   asciitilde: { advance: tabular },
   arrowleft: { left: ['open', 0.75], right: ['open', 0.75] },
+  arrowup: { left: ['open', 0.75], right: ['open', 0.75] },
+  divide: { advance: tabular },
+  plusminus: { advance: tabular },
+  degree: { left: byStraight('round', 0.8), right: byStraight('round', 0.8) },
+  copyright: { left: byStraight('round', 0.85), right: byStraight('round', 0.85) },
+  registered: { left: byStraight('round', 0.85), right: byStraight('round', 0.85) },
+  trademark: { left: ['open', 0.5], right: ['straight', 0.8] },
+  bullet: { left: ['straight', 1.05], right: ['straight', 1.05] },
+  guilsinglleft: { left: ['open', 0.7], right: ['open', 0.8] },
+  'guilsinglleft.case': { left: ['open', 0.7], right: ['open', 0.8] },
+  guillemotleft: { left: ['open', 0.7], right: ['open', 0.8] },
+  'guillemotleft.case': { left: ['open', 0.7], right: ['open', 0.8] },
 
   // Tabular figures (`tnum`), centred in one cell
   ...Object.fromEntries(

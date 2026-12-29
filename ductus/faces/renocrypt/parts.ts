@@ -14,6 +14,9 @@
  *   plate(m, ...)                 a bowl on a stem, at Renocrypt's roundness (D, B, P, R)
  *   fair(m, stroke, o?)           a stroke with its curves solved; at Thin its two sides as one
  *   loop(m, outer, inner)         a closed bowl, faired (o, O, 0)
+ *   small(m)                      a small bowl's tensions, rounder than the o's (3, 5, 6, 8, 9, ß, §)
+ *   settled(draw)                 a letter solved at Thin, Regular and Black alone, and run straight between them
+ *   after(n, strokes)             strokes that follow `n` others in a glyph, what they meet counted on by as many
  *   openRound(m, box, side, top)  c's round, both ends at θ
  *   serpentine(m, box, ...)       the S, its ends at s's θ
  *   diagBody(m, k), diagW(m, k)   a diagonal letter's body and its strokes' width
@@ -26,11 +29,12 @@
  *   dot(m, cx, y0), point(...)    the i's dot, and the punctuation's square point
  */
 
-import { through, type Rib, type Stroke } from '../../src/glyph/stroke.ts';
+import { through, type Rib, type Side, type Stroke } from '../../src/glyph/stroke.ts';
 import * as kit from '../../src/kit/anatomy.ts';
 import { flow, type Flow } from '../../src/kit/flow.ts';
 import { S, flip, oval, rib, type Box, type Oval } from '../../src/kit/shapes.ts';
-import type { Metrics } from './space.ts';
+import type { Draw } from '../../src/kit/spacing.ts';
+import { between, type Metrics } from './space.ts';
 
 /**
  * How much further each kind of end opens than a bowl's, at Regular, more at Black, with the aperture and at display size. e's
@@ -193,6 +197,37 @@ export const fair = (m: Metrics, s: Stroke, o: Flow = {}): Stroke => flow(s, { t
 
 /** A closed bowl from its outer box and its counter's, its curves faired. */
 export const loop = (m: Metrics, outer: Box, inner: Box): Stroke => fair(m, kit.loop(m, outer, inner));
+
+/**
+ * A small bowl's tension (3, 5, 6, 8, 9, ß, §): rounder than the 0's. A curve half as tall at the 0's tension reads as a box
+ * with its corners off.
+ */
+export const small = (m: Metrics) => ({ t: m.t - 0.05, ti: m.ti - 0.045 });
+
+/** One side of a stroke on its way to another drawing of it. */
+const toward = (p: Side, q: Side, t: number): Side => {
+  const go = (a: number, b: number) => a + (b - a) * t;
+  return { x: go(p.x, q.x), y: go(p.y, q.y), a: go(p.a, q.a), tin: go(p.tin ?? 0.6, q.tin ?? 0.6), tout: go(p.tout ?? 0.6, q.tout ?? 0.6) };
+};
+/** Strokes `t` of the way from one drawing of them to another. */
+export const partway = (a: Stroke[], b: Stroke[], t: number): Stroke[] =>
+  t === 0 ? a : a.map((s, i) => ({ ...s, ribs: s.ribs.map((r, j) => ({ ...r, l: toward(r.l, b[i].ribs[j].l, t), r: toward(r.r, b[i].ribs[j].r, t) })) }));
+
+/**
+ * A letter whose curves are solved at the weights a font is drawn at, and run straight between them, as the font runs them. A
+ * letter of many joints finds a slightly different answer at every weight, and no font could follow it from one to the next.
+ */
+export const settled = (draw: Draw<Metrics>): Draw<Metrics> => (m, x0) => {
+  const [lo, hi, t] = between(m);
+  const a = draw(lo, x0);
+  if (t === 0) return a;
+  const b = draw(hi, x0);
+  return { strokes: partway(a.strokes, b.strokes, t), x1: a.x1 + (b.x1 - a.x1) * t };
+};
+
+/** The strokes of one letter where `n` strokes of another stand before them in a glyph: what they meet is counted on by as many. */
+export const after = (n: number, strokes: Stroke[]): Stroke[] =>
+  strokes.map((s) => ({ ...s, ribs: s.ribs.map((r) => (r.meets === undefined ? r : { ...r, meets: r.meets + n })) }));
 
 /** An o opened on the right, both ends at θ: cut level, the same height above and below the middle, so plumb with each other. */
 export function openRound(m: Metrics, box: Box, side: number, top: number, up: keyof typeof OPENS = 'bowl'): Stroke {

@@ -77,6 +77,9 @@ both):
     npm run ductus:check                     the font against the drawings, at every probe; must find no fault
     node ductus/check/typography.ts <face>   spacing, heights and weights a reader would trip on
 
+Kerning, braces and fidelity take minutes and heat the machine for a face with Renocrypt's seven axes. Look at a letter on the
+bench at every weight until it is right, and run them once, when the drawing is final.
+
 `node ductus/check/build.ts <out.ttf> <face> web` writes a TrueType file and the sidecar that `check/validate.py` reads, which
 puts it through fontTools, the OpenType Sanitizer and HarfBuzz (`uv`).
 

@@ -243,7 +243,8 @@ if sidecar:
             buf = hb.Buffer()
             buf.add_str(text)
             buf.guess_segment_properties()
-            hb.shape(hbfont, buf, {"kern": on})
+            # A ligature would take the pair away before it is kerned.
+            hb.shape(hbfont, buf, {"kern": on, "liga": False})
             return buf.glyph_positions[0].x_advance
 
         # At most 300 pairs, the same ones every run.

@@ -21,21 +21,25 @@ const BOTH: Reach = [1, 1];
 
 /** What a letter's heads take, and its feet, where that is not a serif on both sides. */
 const HEADS: Record<string, Reach> = {
-  ...Object.fromEntries([...'bdhijklmnpru'].map((c) => [c, [1, 0]])),
+  ...Object.fromEntries([...'bdhijklmnpru', 'dotlessi'].map((c) => [c, [1, 0]])),
   // A bowl stands to the left of these heads, and a serif would close the notch between them.
-  ...Object.fromEntries(['a', 'q', 'g', 'a.ss02', 'one', 'one.tnum', 'f_i', 'f_l', 't', 'Q'].map((c) => [c, [0, 0]])),
+  ...Object.fromEntries(['a', 'q', 'g', 'a.ss02', 'one', 'one.tnum', 'f_i', 'f_l', 'f_f', 'f_f_i', 'f_f_l', 't', 'Q', 'AE', 'OE'].map((c) => [c, [0, 0]])),
 };
 const FEET: Record<string, Reach> = {
   ...Object.fromEntries(['a', 'd', 'u', 'a.ss02'].map((c) => [c, [0, 0.9]])),
   b: [0, 0],
+  germandbls: [1, 0],
   Q: [0, 0],
+  OE: [0, 0],
 };
+/** What the italic's own k, x and y take instead: heads as a u's, and no serif in the way of a leg that runs out. */
+const WRITTEN: Record<string, { head?: Reach; foot?: Reach }> = { y: { head: [1, 0] }, k: { foot: [1, 0] }, x: { foot: [1, 0] }, germandbls: { foot: BOTH } };
 /** Letters whose arms take one across their plumb ends; the ends of a Z's that its diagonal leaves by do not. */
-const ARMS = /^[EFLTZz]$/;
+const ARMS = /^(?:[EFLTZz]|[AO]E)$/;
 /** What takes serifs at all: the letters, their ligatures, and the 1, whose stem would stand bare among slabs. */
-const TAKES = /^(?:[A-Za-z]|a\.ss02|f_[il]|one(?:\.tnum)?)$/;
+const TAKES = /^(?:[A-Za-z]|[AO]E|dotlessi|germandbls|a\.ss02|f_[fil_]+|one(?:\.tnum)?)$/;
 /** Letters that may have no end a serif stands on: rounds, hooks, and what the italic runs on. */
-const ROUND = /^(?:[COQGSacefgost]|a\.ss02|f_[il])$/;
+const ROUND = /^(?:[COQGSacefgost]|a\.ss02|f_[fil_]+)$/;
 
 /** A serif's tips are cut square whatever the roundness: it is what makes it a slab. */
 const free = { joint: 'free', terminal: 'bar', round: 0 } as const;
@@ -156,7 +160,7 @@ function serifs(name: string, strokes: Stroke[], m: Metrics, shown: boolean): St
       if (r.joint !== 'free') continue;
       if (levelEnd(r) && (r.terminal === 'stem' || r.terminal === 'diagonal')) {
         const head = next.l.y < r.l.y;
-        const [left, right] = (head ? HEADS : FEET)[name] ?? BOTH;
+        const [left, right] = (m.italic ? WRITTEN[name]?.[head ? 'head' : 'foot'] : undefined) ?? (head ? HEADS : FEET)[name] ?? BOTH;
         // A diagonal's foot is wide already.
         const k = reach * (r.terminal === 'diagonal' ? 0.72 - 0.22 * m.heavy : 1);
         if (left || right) out.push(across(strokes, s, r, head ? -1 : 1, left * k, right * k, g));

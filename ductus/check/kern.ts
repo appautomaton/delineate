@@ -4,9 +4,11 @@
 //   node check/kern.ts [face]    default: the first face
 
 import { writeFileSync } from 'node:fs';
+import { setPriority } from 'node:os';
 import { DEFAULT_FACE, FACES } from '../faces/index.ts';
 import { CHOOSE_OPTIONS, chooseKerning } from '../src/compile/kerning.ts';
 
+setPriority(15); // Minutes of work: whatever else the machine is doing goes first.
 const args = process.argv.slice(2);
 const dry = args.includes('--dry');
 const key = args.find((a) => !a.startsWith('--')) ?? DEFAULT_FACE;

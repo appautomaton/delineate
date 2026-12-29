@@ -23,7 +23,7 @@ What can run from one shape into another is one font. Sans to slab can: a serif 
 in the end it stands on. Roman to italic cannot: `a`, `f`, `g` and `&` are built from other strokes, and halfway between two
 such letters is no letter.
 
-`Renocrypt Flex` also has roundness, aperture and contrast. A page takes `web`, under 60 KB a font.
+`Renocrypt Flex` also has roundness, aperture and contrast. A page takes `web`, about 100 KB a font.
 
 ## 2. The rules every glyph keeps
 
@@ -51,7 +51,20 @@ such letters is no letter.
   square and heavier, or it would be a dash at Black.
 - **Strokes overlap, and never fold.** Where a stroke would come back on itself, it is two: the `g` is a bowl, a loop and the
   link between them, both storeys whole rounds.
-- **Every rule holds on every axis.** Each point moves nearly linearly between masters (`npm run ductus:check`).
+- **An accent is one even stroke**, lighter than a stem and lighter still with weight. The dieresis is two of the i's dots on
+  the i's own line, so `ï` beside `i` is one more dot and not another height. Over a capital a mark is flatter and nearer. An
+  accented letter keeps its letter's advance and sides, so an accent never moves a line; the `ď` alone is wider, for its caron
+  is a tick outside the stem (`marks.ts`). They set western Latin, the Nordic languages and Czech.
+- **Two letters that become one share a stroke.** The stem of the `a` in `æ` is the side of its `e`; the `o` and the `e` of `œ`
+  have one side between them; the round of `Œ` comes home into the stem of its `E`. `ß` is a long s that turns over into the
+  3's two bowls (`joined.ts`).
+- **A symbol borrows its gesture** from a letter or a figure it stands beside: `¢ €` are the c's round, `£` lands on a foot as
+  the 2 does, `§` is an S said twice round an eye. Money is as wide as the figures. The letters in `© ®` are drawn small with
+  a pen of their own, not shrunk (`symbols.ts`).
+- **Every rule holds on every axis.** Each point moves nearly linearly between masters (`npm run ductus:check`). A letter of
+  many joints (`ß æ œ`, the written `k x y`) is solved at Thin, Regular and Black alone and run straight between (`settled` in
+  `parts.ts`): solved at every weight, it would find a slightly different answer each time, and no font could follow it. A
+  width that grows with weight is written `heavier(m, f, a, b)`, never `f(m) * (a + b * m.heavy)`.
 
 ## 3. The serifs
 
@@ -77,7 +90,10 @@ and `g` have one storey; the `f` hangs below the line; stems that would end on t
 is the written `Et`. It is drawn upright, spaced upright and leant last (`src/kit/slant.ts`), all letters about one height, so
 the white between them is what was measured. A lean swells a round at one shoulder, so rounds are faired again after it.
 
-`v w x y z k` and the capitals are the roman's, leant. A more written `v w` and `k` would be the next thing to draw.
+A letter begins plainly and runs out: heads are cut level, and what ends on the line goes on toward the next letter (`k`'s and
+`x`'s legs, `z`'s foot). `v` and `w` go down straight and come up in one even curve that ends beside the stems. `y` is the `u`
+on the `g`'s tail. `k` closes a small bowl against its stem and leaves by a leg. `ß` hangs below the line as the `f` does.
+`b c e j o p q r s t` and the capitals are the roman's, leant: the `j` keeps its flat turn because it is the `f`'s, upside down.
 
 ## 5. Spacing and kerning
 
@@ -93,11 +109,10 @@ the white between them is what was measured. A lean swells a round at one should
 ## 6. Features
 
 Alternates are glyphs of their own, compiled like any other: `tnum` (figures in one cell, linear in weight), `zero` (dotted),
-`ss01` (the `Et`), `ss02` (one-storey `a`), `liga` (`fi`, `fl`), `case` (dashes and brackets for capitals).
+`ss01` (the `Et`), `ss02` (one-storey `a`), `liga` (`ff`, `fi`, `fl`, `ffi`, `ffl`), `case` (dashes, brackets and guillemets
+for capitals).
 
 ## 7. Not yet done
 
-- Accents, and `€ £ ©`: 134 glyphs against the pair's 230.
 - A ball or a beak on `a c f r` in the slab, and heads cut at a slant, if it is to be more of a book face.
-- A written `v w k x z` for the italic.
 - Safari and Firefox.

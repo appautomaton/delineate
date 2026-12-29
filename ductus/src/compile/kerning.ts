@@ -73,7 +73,7 @@ export const KERNING_OPTIONS: KerningOptions = {
   slope: 1,
   facing: 4,
   quoteFacing: 3.4,
-  punctuation: `.,:;!?'"‘’“”-–—()[]{}‹›«»`,
+  punctuation: `.,:;!?'"‘’‚“”„-–—()[]{}‹›«»`,
   straight: { cap: 'H', x: 'n' },
   depth: 0.75,
   clear: 0.5,
@@ -559,7 +559,7 @@ export interface ChooseOptions extends KerningOptions {
   marks: number;
 }
 
-export const CHOOSE_OPTIONS: ChooseOptions = { ...KERNING_OPTIONS, threshold: 10, tolerance: 20, punctuation: `.,:;!?'"‘’“”-–—()[]{}`, marks: 0.8 };
+export const CHOOSE_OPTIONS: ChooseOptions = { ...KERNING_OPTIONS, threshold: 10, tolerance: 20, punctuation: `.,:;!?'"‘’‚“”„-–—()[]{}`, marks: 0.8 };
 
 export interface Chosen {
   table: KerningTable;

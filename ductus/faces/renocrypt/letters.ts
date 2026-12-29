@@ -56,8 +56,7 @@ function r(m: Metrics, x0: number): Body {
 // Rounds ———————————————————————————————————————————————————————————————————
 
 /** The o: 1.165 n wide, a little less at Black, its counter what its sides leave. */
-function o(m: Metrics, x0: number): Body {
-  const w = roundW(m, 1.165);
+export function o(m: Metrics, x0: number, w = roundW(m, 1.165)): Body {
   const box: Box = { x0, x1: x0 + w, y0: -m.o, y1: m.xh + m.o };
   return { strokes: [loop(m, box, inset(box, m.bowl, m.thin))], x1: box.x1 };
 }
@@ -88,8 +87,7 @@ function c(m: Metrics, x0: number): Body {
  * as the weight rises (0.94 of it at Regular, 0.77 at Black, about 104, as Geist's and SF's), so
  * the eye above it stays open as the bowl thickens round it.
  */
-function e(m: Metrics, x0: number): Body {
-  const w = roundW(m, 1.1);
+export function e(m: Metrics, x0: number, w = roundW(m, 1.1)): Body {
   const box: Box = { x0, x1: x0 + w, y0: -m.o, y1: m.xh + m.o };
   const ib = inset(box, m.bowl, m.thin);
   const { outer, inner } = ovals(m, box, m.bowl, m.thin);
@@ -112,6 +110,35 @@ function e(m: Metrics, x0: number): Body {
   };
 }
 
+/** The a's belly, from x0 to a stem whose left edge is xs: it leaves the stem rising a little, so its top arches instead of sagging, and springs back into it at its foot. */
+export function belly(m: Metrics, x0: number, xs: number, s = m.stem): Stroke {
+  const bw = heavier(m, (k) => k.bowl, 0.92, -0.08);
+  const thinB = heavier(m, (k) => k.thin, 0.88, -0.15);
+  // Its middle line keeps its height at every weight, so the bar thickens up and down alike.
+  const yTop = m.xh * (0.525 - 0.005 * m.heavy) + thinB / 2;
+  const yMid = m.xh * (0.27 - 0.005 * m.heavy);
+  const cxo = x0 + (xs - x0) * 0.48;
+  const cxi = x0 + bw + (xs - x0 - bw) * 0.47;
+  const bowl = footed(
+    m,
+    {
+      role: 'bowl',
+      ribs: [
+        { l: S(xs + 0.5, yTop - thinB + m.xh * 0.03, 189, 0.5), r: S(xs + s * 0.25, yTop + m.xh * 0.045, 189, 0.5), round: 0, joint: 'buried', meets: 0 },
+        { l: S(x0 + bw, yMid + m.xh * 0.01, 270, 0.6, 0.66), r: S(x0, yMid, 270, 0.6, 0.66) },
+        { l: S(cxi, -m.o + thinB, 0, 0.62, 0.6), r: S(cxo, -m.o, 0, m.t, 0.62) },
+      ],
+    },
+    xs,
+    aFoot(m),
+    s * 0.76,
+  );
+  return fair(m, bowl, { free: { 1: [m.xh * 0.03, 0], 2: [(xs + s - x0) * 0.05, 0] } });
+}
+
+/** Where the belly's foot meets the stem. */
+export const aFoot = (m: Metrics) => m.xh * (0.33 - 0.03 * m.heavy);
+
 /**
  * a: as wide as the n, and a small tail past it. One stroke comes in from the tail, up the stem and over a shoulder as round
  * as the belly, to c's upper end mirrored. The belly leaves the stem rising a little at a middle line that keeps its height,
@@ -129,8 +156,6 @@ function a(m: Metrics, x0: number): Body {
   const yTurn = m.xh * LEG;
   const tail = 30 + 0.16 * s;
   const tailW = m.thin * (0.86 - 0.12 * m.heavy);
-  // Where the belly's foot meets the stem; the stem runs straight down to it before it turns into the tail.
-  const foot = m.xh * (0.33 - 0.03 * m.heavy);
   const shoulder = fair(m, {
     role: 'hook',
     ribs: [
@@ -143,29 +168,7 @@ function a(m: Metrics, x0: number): Body {
       bowlEnd(m, inner, outer, { kind: 'a', at: [-1, 1], side: m.bowl * 0.95, innerLeft: true }),
     ],
   });
-  // The bowl leaves the stem rising a little, so the top of the belly arches instead of sagging and both whites stay open.
-  const bw = heavier(m, (k) => k.bowl, 0.92, -0.08);
-  const thinB = heavier(m, (k) => k.thin, 0.88, -0.15);
-  // Its middle line keeps its height at every weight, so the bar thickens up and down alike.
-  const yTop = m.xh * (0.525 - 0.005 * m.heavy) + thinB / 2;
-  const yMid = m.xh * (0.27 - 0.005 * m.heavy);
-  const cxo = x0 + (xs - x0) * 0.48;
-  const cxi = x0 + bw + (xs - x0 - bw) * 0.47;
-  const bowlStroke = footed(
-    m,
-    {
-      role: 'bowl',
-      ribs: [
-        { l: S(xs + 0.5, yTop - thinB + m.xh * 0.03, 189, 0.5), r: S(xs + s * 0.25, yTop + m.xh * 0.045, 189, 0.5), round: 0, joint: 'buried', meets: 0 },
-        { l: S(x0 + bw, yMid + m.xh * 0.01, 270, 0.6, 0.66), r: S(x0, yMid, 270, 0.6, 0.66) },
-        { l: S(cxi, -m.o + thinB, 0, 0.62, 0.6), r: S(cxo, -m.o, 0, m.t, 0.62) },
-      ],
-    },
-    xs,
-    foot,
-    s * 0.76,
-  );
-  return { strokes: [shoulder, fair(m, bowlStroke, { free: { 1: [m.xh * 0.03, 0], 2: [w * 0.05, 0] } })], x1: xs + s + tail * 0.7 };
+  return { strokes: [shoulder, belly(m, x0, xs)], x1: xs + s + tail * 0.7 };
 }
 
 /** a.ss02: one storey, a little narrower than d. */
@@ -234,6 +237,9 @@ function i(m: Metrics, x0: number): Body {
   return { strokes: [stem(x0, 0, m.xh, m.stem), dotOver(m, x0 + m.stem / 2)], x1: x0 + m.stem };
 }
 
+/** ı: what an accent stands on in place of the dot. */
+const dotless = (m: Metrics, x0: number): Body => ({ strokes: [stem(x0, 0, m.xh, m.stem)], x1: x0 + m.stem });
+
 function l(m: Metrics, x0: number): Body {
   return { strokes: [stem(x0, 0, m.asc, m.stem)], x1: x0 + m.stem };
 }
@@ -277,7 +283,7 @@ function j(m: Metrics, xj: number): Body {
 }
 
 /** fi ligature: f's overhanging hook absorbs i's dot while one crossbar bridges cleanly into i's stem. */
-function fiLig(m: Metrics, xBar: number): Body {
+export function fiLig(m: Metrics, xBar: number): Body {
   const xs = xBar + barLeft(m);
   const gap = m.counter * 0.56 + m.stem * 0.34;
   const xi = xs + m.stem + gap;
@@ -295,7 +301,7 @@ function fiLig(m: Metrics, xBar: number): Body {
 }
 
 /** fl ligature: f's top hook runs flush into l's ascender at the ascender line while one crossbar bridges both stems. */
-function flLig(m: Metrics, xBar: number): Body {
+export function flLig(m: Metrics, xBar: number): Body {
   const xs = xBar + barLeft(m);
   const gap = m.counter * 0.56 + m.stem * 0.34;
   const xl = xs + m.stem + gap;
@@ -409,7 +415,7 @@ function x(m: Metrics, x0: number): Body {
   };
 }
 
-function z(m: Metrics, x0: number): Body {
+export function z(m: Metrics, x0: number): Body {
   const body = diagBody(m, 0.92);
   const x1 = x0 + body;
   const w0 = heavier(m, (k) => diagW(k, 0.95), 1, -0.14);
@@ -600,9 +606,8 @@ const quoteMid = (m: Metrics) => {
 /** The apostrophe / right single curly quote: the comma raised, its point's top at the i's dot's. */
 const quoteright = (m: Metrics, x0: number): Body => comma(m, x0, dotTop(m) - pointW(m));
 
-/** Right double curly quote: two raised commas with weight-balanced spacing (~60u Thin, ~75u Reg, ~100u Black). */
-function quotedblright(m: Metrics, x0: number): Body {
-  const lift = dotTop(m) - pointW(m);
+/** Two commas with weight-balanced spacing (~60u Thin, ~75u Reg, ~100u Black): raised, the right double quote; on the line, German's opening one. */
+function quotedblright(m: Metrics, x0: number, lift = dotTop(m) - pointW(m)): Body {
   const step = pointW(m) + pointW(m) * 0.42 + m.sb * 0.4;
   const first = comma(m, x0, lift);
   const second = comma(m, x0 + step, lift);
@@ -668,7 +673,9 @@ const DRAWN: Record<string, Draw<Metrics>> = { a, b, c, d, e, f, g, h, i, j, k, 
 export const LETTERS: Glyph<Metrics>[] = [
   { name: '.notdef', draw: notdef },
   { name: 'space', unicode: 0x20, draw: (_m, x0) => ({ strokes: [], x1: x0 }) },
+  { name: 'nbspace', unicode: 0xa0, draw: (_m, x0) => ({ strokes: [], x1: x0 }) },
   ...[...'abcdefghijklmnopqrstuvwxyz'].map((ch) => ({ name: ch, unicode: ch.codePointAt(0), draw: DRAWN[ch] })),
+  { name: 'dotlessi', unicode: 0x131, draw: dotless },
   { name: 'a.ss02', draw: aSingle },
   { name: 'f_i', draw: fiLig },
   { name: 'f_l', draw: flLig },
@@ -690,6 +697,8 @@ export const PUNCTUATION: Glyph<Metrics>[] = [
   { name: 'quoteleft', unicode: 0x2018, draw: { from: 'quoteright', move: 'turn', cy: quoteMid } },
   { name: 'quotedblright', unicode: 0x201d, draw: quotedblright },
   { name: 'quotedblleft', unicode: 0x201c, draw: { from: 'quotedblright', move: 'turn', cy: quoteMid } },
+  { name: 'quotesinglbase', unicode: 0x201a, draw: comma },
+  { name: 'quotedblbase', unicode: 0x201e, draw: (m, x0) => quotedblright(m, x0, 0) },
   { name: 'ellipsis', unicode: 0x2026, draw: ellipsis },
   { name: 'hyphen.case', draw: raised(hyphen, dashCaseDy) },
   { name: 'endash.case', draw: raised(endash, dashCaseDy) },
