@@ -81,6 +81,8 @@ is the browser's own and is never held back.
 - **A work is as large as what it shows.** Moments and Mesh Gradient show small things, and have a low row to themselves,
   about eleven rem high. They were once made as high as the film, and six controls and four tall windows stood in a great
   deal of nothing. Now a few are out at a time, dealt at random, with one place bare for the next.
+- **The words go by the width of their column.** Under fifteen rem a small work says its first sentence only; the rest is in
+  `.more`, there in the markup for search engines and AI, and shown where there is room. Write a first sentence that stands alone.
 - On a phone the film keeps its shape, and Assembly and Cabinet are between four by three and a little taller than square.
 - A card fills the height the page gives it: the rule is in its own stylesheet.
 
