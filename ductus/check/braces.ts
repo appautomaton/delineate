@@ -4,13 +4,14 @@
 //   node check/braces.ts [face] [cap]    default: the first face, 48 braces a glyph
 
 import { writeFileSync } from 'node:fs';
-import { availableParallelism, setPriority } from 'node:os';
+import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { DEFAULT_FACE, FACES } from '../faces/index.ts';
 import { chooseBraces, type Chosen } from '../src/compile/braces.ts';
 import { braces as projected, masters, space } from '../src/compile/compile.ts';
 import { bench, type Bench } from '../src/compile/fidelity.ts';
 import type { Face, GlyphDef, Location } from '../src/face.ts';
+import { gently } from './gently.ts';
 
 type WorkerRequest = { id: number; targetKey: string; glyph: string; from: Location[] };
 type WorkerResponse = { id: number; glyph: string; chosen: Chosen };
@@ -51,7 +52,8 @@ async function chooseAllParallel(faceKey: string, face: Face<unknown, unknown>, 
   const pending = new Map<string, Set<string> | undefined>(targets.map(([k]) => [k, undefined]));
   const allNames = face.glyphs.map((g) => g.name);
 
-  const nWorkers = Math.min(Math.max(1, availableParallelism()), 12, allNames.length);
+  // Six at most: more would heat the machine for minutes and win little.
+  const nWorkers = Math.min(Math.max(1, Math.floor(availableParallelism() / 2)), 6, allNames.length);
   const workers = Array.from({ length: nWorkers }, () => new Worker(new URL(import.meta.url), { workerData: { faceKey, cap } }));
 
   const runBatch = (targetKey: string, glyphs: string[]): Promise<Record<string, Chosen>> =>
@@ -120,7 +122,7 @@ async function chooseAllParallel(faceKey: string, face: Face<unknown, unknown>, 
 }
 
 if (isMainThread) {
-  setPriority(15); // It takes every core for minutes: whatever else the machine is doing goes first.
+  gently();
   const key = process.argv[2] && !process.argv[2].startsWith('-') ? process.argv[2] : DEFAULT_FACE;
   const face = FACES[key];
   if (!face) throw new Error(`No face "${key}"; faces: ${Object.keys(FACES).join(', ')}`);

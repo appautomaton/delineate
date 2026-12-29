@@ -6,13 +6,13 @@
 // a fault, or where a glyph's braces lack a projection of their own.
 //   node check/fidelity.ts [face] [target]    default: the first face, every target
 
-import { setPriority } from 'node:os';
 import { DEFAULT_FACE, FACES } from '../faces/index.ts';
 import { RELATIVE, TOLERANCE } from '../src/compile/fidelity.ts';
 import { fidelity } from '../src/compile/judge.ts';
 import { CONVERSION } from '../src/compile/quadratic.ts';
+import { gently } from './gently.ts';
 
-setPriority(15); // Minutes of work for a face of many axes: whatever else the machine is doing goes first.
+gently();
 const face = FACES[process.argv[2] ?? DEFAULT_FACE];
 if (!face) throw new Error(`No face "${process.argv[2]}"; faces: ${Object.keys(FACES).join(', ')}`);
 const keys = process.argv[3] ? [process.argv[3]] : Object.keys(face.targets);
