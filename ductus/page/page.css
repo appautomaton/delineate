@@ -176,7 +176,7 @@ tbody th { font-weight: 600; }
 
 [data-plate="cut"] { padding-top: 0; }
 .plate > .cut { position: relative; flex: 1; min-height: 46svh; margin-inline: calc(-1 * var(--margin)); --size: min(16.8vw, 52svh); }
-.cut > * { position: absolute; inset: 0; display: grid; align-content: center; padding: 0 var(--margin) .06em; font-variation-settings: "wght" 640, "SERF" 0, "opsz" 120; }
+.cut > * { position: absolute; inset: 0; display: grid; align-content: center; padding: 0 var(--margin) .06em; font-variation-settings: "wght" 560, "SERF" 200, "opsz" 120; }
 .cut > i { background: var(--green-paper); color: var(--green-ink); }
 
 .figures { flex: 1; display: grid; align-content: center; gap: .1em; font-size: min(9.4vw, 12.5svh); line-height: 1.02; font-weight: 420; letter-spacing: -.01em; }

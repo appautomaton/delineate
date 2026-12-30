@@ -3,11 +3,11 @@
 
 import { calm, clamp, mix, need, perform, wake } from "./plate.ts";
 
-/** What weight each name goes between, and whether it has serifs to grow. */
-const NAMES: Record<string, { light: number; bold: number; serif: boolean }> = {
-  delineate: { light: 100, bold: 700, serif: true },
-  renocrypt: { light: 100, bold: 900, serif: true },
-  appautomaton: { light: 300, bold: 700, serif: false },
+/** What weight each name goes between, and how far its serif's axis runs, where it has one. */
+const NAMES: Record<string, { light: number; bold: number; serif: number }> = {
+  delineate: { light: 100, bold: 700, serif: 100 },
+  renocrypt: { light: 100, bold: 900, serif: 200 },
+  appautomaton: { light: 300, bold: 700, serif: 0 },
 };
 /** Letters a second for the press, and how many it goes over from one name to the next. */
 const STROLL = 3.4;
@@ -32,7 +32,7 @@ export function opening(host: HTMLElement): void {
   }
   const put = (l: Letter) => {
     const { light, bold, serif } = NAMES[l.name];
-    const words = `"wght" ${Math.round(mix(light, bold, l.weight))}${serif ? `, "SERF" ${Math.round(l.serif * 100)}` : ""}`;
+    const words = `"wght" ${Math.round(mix(light, bold, l.weight))}${serif ? `, "SERF" ${Math.round(l.serif * serif)}` : ""}`;
     if (words !== l.put) l.el.style.fontVariationSettings = l.put = words;
   };
   if (calm) {

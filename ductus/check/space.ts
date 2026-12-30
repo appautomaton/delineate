@@ -15,18 +15,11 @@ import { measureSides, SIDE_OPTIONS } from '../src/compile/sides.ts';
  */
 type Share = { x: number; cap: number };
 type Rhythm = { text: Share; display?: Share; least: number; within?: RegExp };
-// Renocrypt grows from sans to slab, so it is measured at both ends, the slab a sixth wider for its serifs too.
-const RENOCRYPT: { sans: Rhythm; slab: Rhythm } = {
-  sans: { text: { x: 0.66, cap: 0.6 }, display: { x: 0.56, cap: 0.51 }, least: 0.18 },
-  slab: { text: { x: 0.77, cap: 0.7 }, display: { x: 0.65, cap: 0.59 }, least: 0.12, within: /^[bhkl]$/ },
-};
 // Delineate has one size, so it is measured once and read at both.
 const DELINEATE = { text: { x: 0.58, cap: 0.45 }, least: 0.12, slab: { text: { x: 0.73, cap: 0.5 }, least: 0.04, within: /^[bhkl]$/ }, named: 'SERIF' };
 const RHYTHM: Record<string, Rhythm & { slab?: Rhythm; named?: string }> = {
   sans: { text: { x: 0.61, cap: 0.5 }, display: { x: 0.5, cap: 0.41 }, least: 0.12 },
   serif: { text: { x: 0.75, cap: 0.6 }, display: { x: 0.56, cap: 0.46 }, least: 0.05 },
-  renocrypt: { ...RENOCRYPT.sans, slab: RENOCRYPT.slab },
-  'renocrypt-italic': { ...RENOCRYPT.sans, slab: RENOCRYPT.slab },
   delineate: DELINEATE,
   // Its written letters are narrower inside, and the white between them is a larger share of that.
   'delineate-italic': { ...DELINEATE, slab: { ...DELINEATE.slab, text: { x: 0.8, cap: 0.5 } } },
@@ -36,6 +29,7 @@ const SIGNS = ['ampersand', 'ampersand.ss02', 'question', 'dollar', 'sterling', 
 const key = process.argv[2] ?? '';
 const rhythm = RHYTHM[key];
 const face = FACES[key];
+// Renocrypt is not among them: its letters were spaced one by one, and nothing writes its sides anew.
 if (!rhythm || !face) throw new Error(`usage: node check/space.ts <face>; faces: ${Object.keys(RHYTHM).join(', ')}`);
 const { BODIES } = await import(`../faces/${key}/glyphs.ts`);
 const opsz = face.axes.find((a) => a.tag === 'opsz');

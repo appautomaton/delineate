@@ -13,10 +13,11 @@
 import type { Drawn, GlyphDef } from '../../src/face.ts';
 import type { Rib, Stroke } from '../../src/glyph/stroke.ts';
 import { WESTERN_LATIN_DIACRITICS, type DiacriticSpec, type MarkKind } from '../../src/kit/diacritics.ts';
-import { S, bar, cut, ends, rib, type Box } from '../../src/kit/shapes.ts';
+import { S, cut, ends, rib, type Box } from '../../src/kit/shapes.ts';
 import { inset } from '../../src/kit/anatomy.ts';
-import { fair, loop, partway } from './parts.ts';
-import { between, heavier, type Metrics } from './space.ts';
+import { disc, fair, loop, blend } from './parts.ts';
+import { squared } from './serifs.ts';
+import { heavier, type Metrics } from './space.ts';
 
 type Mark = MarkKind | 'tick';
 /** Czech, beside what western Latin has. Its d and t take their caron as a tick at the shoulder, for a hat would not clear their stems. */
@@ -41,6 +42,8 @@ interface Seat {
   upper: boolean;
   /** On a stem alone (i, I): narrower, for its neighbours stand close. */
   narrow: boolean;
+  /** How much narrower a mark stands on each side of a letter that ends in an open arm (r), so as not to reach past it. */
+  trim: number;
   /** The right edge of the letter's stem, where a tick stands beside it. */
   stem: number;
 }
@@ -63,7 +66,7 @@ function acute(m: Metrics, at: Seat, way: 1 | -1): Stroke[] {
   const w = pen(m);
   const y = at.y + gap(m, at.upper);
   // Its middle leans over the letter's, toward the side it falls from.
-  const x = at.cx - way * run * 0.4;
+  const x = at.cx - way * run * (at.narrow ? 0.5 : 0.4);
   const turn = (deg: number) => (way > 0 ? deg : 180 - deg);
   const square = turn(a - 90 + 18);
   return [
@@ -80,7 +83,8 @@ function acute(m: Metrics, at: Seat, way: 1 | -1): Stroke[] {
 /** ˆ and ˇ: one stroke bent to a point, its two ends cut as the acute's. */
 function chevron(m: Metrics, at: Seat, up: boolean): Stroke[] {
   const w = heavier(m, (k) => k.stem, 0.76, -0.27);
-  const half = (at.narrow ? 84 : 118) + (at.narrow ? 12 : 30) * m.heavy - 10 * m.light;
+  const wide = at.narrow ? (at.upper ? 84 + 12 * m.heavy : 73 - 4 * m.display + 23 * m.heavy) : 118 + 30 * m.heavy - at.trim;
+  const half = wide - 10 * m.light;
   const a = at.upper ? 34 : 39 - 3 * m.heavy;
   const [c, s] = [Math.cos(a * RAD), Math.sin(a * RAD)];
   // As steep at every weight, or at Black it would lie down into a macron.
@@ -101,11 +105,12 @@ function chevron(m: Metrics, at: Seat, up: boolean): Stroke[] {
 
 /** ¨: two of the i's dots, a little smaller, on its line. */
 function dieresis(m: Metrics, at: Seat): Stroke[] {
-  const w = heavier(m, (k) => k.dotW, at.narrow ? 0.8 : 0.92, at.narrow ? -0.29 : -0.16);
+  const small = at.narrow && !at.upper;
+  const w = heavier(m, (k) => k.dotW, small ? 0.64 : at.narrow ? 0.8 : 0.92, small ? -0.13 : at.narrow ? -0.29 : -0.16);
   const h = m.dotH;
   const y = at.upper ? at.y + gap(m, true) + 14 : m.dotTop - m.dotH;
-  const white = (at.narrow ? 50 : 76) - (at.narrow ? 16 : 14) * m.heavy + 14 * m.light;
-  const dot = (cx: number): Stroke => ({ ...bar(cx - w / 2, cx + w / 2, y + h / 2, h), role: 'dot', ribs: bar(cx - w / 2, cx + w / 2, y + h / 2, h).ribs.map((r) => ({ ...r, terminal: 'stem' as const })) });
+  const white = (small ? 45 - 11 * m.display - 11 * m.heavy : at.narrow ? 50 - 16 * m.heavy : 76 - 14 * m.heavy) + 14 * m.light;
+  const dot = (cx: number): Stroke => disc(cx, y + h / 2, w, h * (small ? 0.68 : 0.96));
   return [dot(at.cx - (white + w) / 2), dot(at.cx + (white + w) / 2)];
 }
 
@@ -179,7 +184,7 @@ const DRAW: Record<Mark, (m: Metrics, at: Seat) => Stroke[]> = {
 };
 
 /** What an eye takes for the middle of a letter's top, against the middle of its ink there: an open side weighs less. The italic's i leans to its stroke out. */
-const LEAN: Record<string, number> = { a: -6, C: 10, c: 6, E: -8, n: 4 };
+const LEAN: Record<string, number> = { a: -6, C: 10, c: 6, E: -8, n: 4, r: -4 };
 
 /** Where a mark stands on a letter: over the middle of what stands in its upper part, or under the foot of its round. A serif is no part of that. */
 function seat(base: Drawn, m: Metrics, spec: Spec): Seat {
@@ -187,14 +192,15 @@ function seat(base: Drawn, m: Metrics, spec: Spec): Seat {
   const over = /^[aceosCOS]$/.test(spec.base) ? (spec.upper ? m.capO : m.o) : 0;
   const ribs = base.strokes.filter((s) => !s.ungraded).flatMap((s) => s.ribs.map((r) => [r.l, r.r]));
   const narrow = spec.base === 'dotlessi' || spec.base === 'I';
+  const trim = spec.base === 'r' ? 8 : 0;
   const tall = ribs.reduce((a, b) => (Math.max(b[0].y, b[1].y) > Math.max(a[0].y, a[1].y) ? b : a));
   const stem = Math.max(tall[0].x, tall[1].x);
   if (spec.placement === 'bottom') {
     const low = ribs.reduce((a, b) => (Math.min(b[0].y, b[1].y) < Math.min(a[0].y, a[1].y) ? b : a));
-    return { cx: low[0].y < low[1].y ? low[0].x : low[1].x, y: -over, upper: spec.upper, narrow, stem };
+    return { cx: low[0].y < low[1].y ? low[0].x : low[1].x, y: -over, upper: spec.upper, narrow, trim, stem };
   }
   const xs = ribs.filter((r) => Math.max(r[0].y, r[1].y) > height * 0.4).flatMap((r) => [r[0].x, r[1].x]);
-  return { cx: (Math.min(...xs) + Math.max(...xs)) / 2 + (LEAN[spec.base] ?? 0) + (spec.base === 'dotlessi' ? 7 * m.italic : 0), y: height + over, upper: spec.upper, narrow, stem };
+  return { cx: (Math.min(...xs) + Math.max(...xs)) / 2 + (LEAN[spec.base] ?? 0) + (spec.base === 'dotlessi' ? 7 * m.italic : 0), y: height + over, upper: spec.upper, narrow, trim, stem };
 }
 
 /** Every accented letter, each its letter as spaced, with its mark; only the ď is wider than its d, by the tick that stands outside it. */
@@ -208,18 +214,17 @@ export function accented(glyphs: readonly GlyphDef<Metrics>[]): GlyphDef<Metrics
       unicode: spec.unicode,
       draw: (m) => {
         const letter = base.draw(m);
-        // Solved where a letter is drawn, and run between: see `settled`.
-        const [lo, hi, t] = between(m);
-        const at = (k: Metrics) => DRAW[spec.mark](k, seat(k === m ? letter : base.draw(k), k, spec));
-        const mark = partway(at(lo), t === 0 ? [] : at(hi), t);
+        // Drawn where the letter is solved, and run between: see `settled`.
+        const places = m.corners().map(([k, share]) => ({ k, share, base: k === m ? letter : base.draw(k) }));
+        const mark = squared(blend(places.map(({ k, share, base }) => [DRAW[spec.mark](k, seat(base, k, spec)), share])), m);
         // A mark's strokes count from the letter's own.
         const n = letter.strokes.length;
         const meets = (r: Rib): Rib => (r.meets ? { ...r, meets: r.meets + n - 1 } : r);
-        const past = (k: Metrics) => {
-          const { x, w } = beside(k, seat(k === m ? letter : base.draw(k), k, spec));
+        const past = (k: Metrics, on: Drawn) => {
+          const { x, w } = beside(k, seat(on, k, spec));
           return x + w + k.sb * 0.55;
         };
-        const advance = spec.name === 'dcaron' ? past(lo) + (t && (past(hi) - past(lo)) * t) : letter.advance;
+        const advance = spec.name === 'dcaron' ? places.reduce((n, { k, share, base }) => n + past(k, base) * share, 0) : letter.advance;
         return { advance, strokes: [...letter.strokes, ...mark.map((s) => ({ ...s, ribs: s.ribs.map(meets) }))] };
       },
     };

@@ -1,8 +1,8 @@
 // Takes from the drawings just the letters the card shows, at a few places of each face, for the browser to run between.
 //
 // A letter swells along the weights and grows its serifs along SERF, where its face has it; everything else stands where the
-// web font holds it, at the largest size's drawing. It is taken at the lightest, the regular and the heaviest weight, without serifs and
-// with them, and halfway between two of either wherever a straight run would leave the drawing by more than an eye could miss.
+// web font holds it, at the largest size's drawing. It is taken at the lightest, the regular and the heaviest weight, at every design the
+// serif's axis names, and halfway between two of either wherever a straight run would leave the drawing by more than an eye could miss.
 
 import { build, type Built, type Face, type Location } from "../src/face.ts";
 import type { CubicSegment, Point } from "../src/sfnt/types.ts";
@@ -71,6 +71,9 @@ const off = (p: Point, line: Point[]) => Math.min(...line.slice(1).map((b, i) =>
   return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
 }));
 
+/** The designs the serif's axis goes through, from the first to the last; a face without one stands at 0 the whole way. */
+const grownTo = (face: Any): number[] => [...new Set((axis(face, "SERF")?.stops ?? [{ value: 0 }, { value: 100 }]).map((s) => s.value))].sort((a, b) => a - b);
+
 /** The weights and the stops of the serif a face is taken at, so that no letter strays between them. */
 function stops(face: Any, chars: string[]): { weights: number[]; serifs: number[] } {
   const { min, default: middle, max } = axis(face, "wght")!;
@@ -92,10 +95,11 @@ function stops(face: Any, chars: string[]): { weights: number[]; serifs: number[
     const half = Math.round((from + to) / 2);
     return half - from > least && bad(from, to) ? [...between(from, half, least, bad), ...between(half, to, least, bad)] : [from];
   };
-  const heavier = (a: number, b: number) => chars.some((c) => [0, 100].some((s) => strays(c, STRAY, [a, s], [b, s])));
+  const named = grownTo(face);
+  const heavier = (a: number, b: number) => chars.some((c) => named.some((s) => strays(c, STRAY, [a, s], [b, s])));
   const weights = [...thirds.slice(1).flatMap((to, i) => between(thirds[i], to, 25, heavier)), max];
   const grown = (a: number, b: number) => chars.some((c) => thirds.some((w) => strays(c, PASSING, [w, a], [w, b])));
-  return { weights, serifs: [...(axis(face, "SERF") ? between(0, 100, 10, grown) : [0]), 100] };
+  return { weights, serifs: [...named.slice(1).flatMap((to, i) => between(named[i], to, 10, grown)), named.at(-1)!] };
 }
 
 /** A letter's strokes, in the order they are made, and its points at every place it is taken at. */
@@ -158,7 +162,7 @@ export function bake(): string {
     baked[key] = {
       slant: face.slant ?? 0,
       weights,
-      serifs: serifs.map((s) => s / 100),
+      serifs: serifs.map((s) => s / serifs.at(-1)!),
       letters: Object.fromEntries(chars.map((char) => [char, letter(places.map(([w, s]) => drawn(face, char, w, s)), weights)])),
       kerning: kerning(face, places.map(([w, s]) => place(face, w, s)), [...new Set(lines.flatMap((line) => [...line].slice(1).map((char, i) => line[i] + char)))]),
     };

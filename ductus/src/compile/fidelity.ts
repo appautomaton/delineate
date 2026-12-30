@@ -228,8 +228,8 @@ export interface GlyphBench {
   code(m: Master): { built: Built; v: Float64Array; faults: string[] };
   /**
    * The font's outline anywhere, as gvar interpolates it: from the shared masters alone, or
-   * with `own` masters of this glyph, its model then built over both. At its own masters the
-   * advance is the shared masters' there, as HVAR keeps it.
+   * with `own` masters of this glyph, its model then built over both. The advance is always the
+   * shared masters', as HVAR keeps it.
    */
   font(own?: readonly Master[]): (normal: Location) => Float64Array;
   /** How far a vector of the font strays from the code at a location. */
@@ -275,21 +275,19 @@ export function glyphBench<M>(b: Bench<unknown, M>, def: GlyphDef<M>): GlyphBenc
     return c;
   };
   const shared = interpolator(b.model, b.model.getDeltas(b.ms.map((m) => code(m).v)));
+  const advance = interpolator(b.model, b.model.getDeltas(b.ms.map((m) => code(m).v.slice(0, 1))));
   const font = (own: readonly Master[] = []) => {
     if (!own.length) return shared;
     const model = new VariationModel(
       [...b.ms, ...own].map((m) => m.normal),
       b.sp.axes.map((a) => a.tag),
     );
-    const vectors = [
-      ...b.ms.map((m) => code(m).v),
-      ...own.map((m) => {
-        const v = Float64Array.from(code(m).v);
-        v[0] = shared(m.normal)[0];
-        return v;
-      }),
-    ];
-    return interpolator(model, model.getDeltas(vectors));
+    const outline = interpolator(model, model.getDeltas([...b.ms, ...own].map((m) => code(m).v)));
+    return (normal: Location) => {
+      const v = outline(normal);
+      v[0] = advance(normal)[0];
+      return v;
+    };
   };
   const deviation = (v: Float64Array, m: Master) => {
     const c = code(m);

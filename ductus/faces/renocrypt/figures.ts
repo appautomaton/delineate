@@ -6,11 +6,11 @@
  * align in tables and timecode and do not reflow while a weight animates.
  */
 
-import { through, type Stroke } from '../../src/glyph/stroke.ts';
+import { through, type Rib, type Stroke } from '../../src/glyph/stroke.ts';
 import { S, bar, ends, rib, shift, stem, turn, type Box } from '../../src/kit/shapes.ts';
-import { diagonal, fit, inset, ovals } from '../../src/kit/anatomy.ts';
+import { diagonal, inset, ovals } from '../../src/kit/anatomy.ts';
 import type { Body, Glyph } from '../../src/kit/spacing.ts';
-import { bowlEnd, fair, loop, small } from './parts.ts';
+import { bowlEnd, disc, fair, loop, small } from './parts.ts';
 import { gradeShift, heavier, type Metrics } from './space.ts';
 
 const fs = (m: Metrics) => heavier(m, (k) => k.capStem, 0.96, -0.04);
@@ -31,107 +31,70 @@ function zero(m: Metrics, at: number): Body {
   return { strokes: [loop(m, box, inset(box, side(m), thin(m)))], x1 };
 }
 
-/** Dotted zero (`zero` feature): 0 with a centred square/rounded point sized to stay crisp inside the counter at Black. */
+/** Dotted zero (`zero` feature): 0 with a round point in the middle, small enough to stay clear of the counter's sides at Black. */
 function zeroDot(m: Metrics, at: number): Body {
   const z = zero(m, at);
-  const cx = (at + z.x1) / 2;
-  const cy = m.cap / 2;
-  const sz = heavier(m, (k) => k.point, 0.86, -0.3);
-  const dot: Stroke = {
-    role: 'dot',
-    ribs: [
-      rib(cx - sz / 2, cy, 0, sz, { line: true, joint: 'free', terminal: 'stem' }),
-      rib(cx + sz / 2, cy, 0, sz, { joint: 'free', terminal: 'stem' }),
-    ],
-  };
-  return { strokes: [...z.strokes, dot], x1: z.x1 };
+  return { strokes: [...z.strokes, disc((at + z.x1) / 2, m.cap / 2, heavier(m, (k) => k.point, 0.86, -0.3))], x1: z.x1 };
 }
 
-/**
- * 1: a stem and a straight flag, its upper edge running into the stem's top left corner, cut plumb at its tip.
- */
+/** How far the 1's foot reaches past its stem, left and right. */
+const footL = (m: Metrics) => 160 - 26 * m.heavy;
+const footR = (m: Metrics) => 130 - 14 * m.heavy;
+
+/** 1: a stem, a flag cut square to its way, whose upper edge runs into the stem's top, and a foot, so that no one reads it for an l or an I. */
 function oneDraw(m: Metrics, xNose: number, xStem: number, x1: number): Body {
   const s = fs(m);
-  const a = 37 - 3 * m.heavy;
-  const slope = Math.tan((37 * Math.PI) / 180) * (1 - 0.1 * m.heavy);
-  const tall = heavier(m, fbar, 1.14, -0.08);
+  const slope = Math.tan((30 * Math.PI) / 180);
+  const tall = heavier(m, fbar, 1.1, -0.1);
   const deep = s * 0.4;
   const yNose = m.cap - (xStem - xNose) * slope;
   const flag: Stroke = {
     role: 'bar',
     fair: false,
     ribs: [
-      { l: S(xNose, yNose, a), r: S(xNose, yNose - tall, a), line: true, joint: 'free', terminal: 'bar' },
-      { l: S(xStem, m.cap, a), r: S(xStem + deep, m.cap - tall + deep * slope, a), round: 0, joint: 'buried', meets: 0 },
+      { l: S(xNose, yNose, 30), r: S(xNose + tall * 0.42, yNose - tall * 0.76, 30), line: true, joint: 'free', terminal: 'bar' },
+      { l: S(xStem, m.cap, 30), r: S(xStem + deep, m.cap - tall + deep * slope, 30), round: 0, joint: 'buried', meets: 0 },
     ],
   };
-  return { strokes: [stem(xStem, 0, m.cap, s, { top: [0, m.round] }), flag], x1 };
+  const t = fbar(m);
+  return { strokes: [stem(xStem, 0, m.cap, s, { top: [0, m.round] }), flag, bar(xStem - footL(m), xStem + s + footR(m), t / 2, t)], x1 };
 }
 
 /** In a cell: the body is the full figure width, so the stem stands a little right of the middle, where the flag balances it. */
 function oneInCell(m: Metrics, at: number): Body {
   const { x1, w } = span(m, at, 1);
-  const s = fs(m);
-  const xStem = at + w * 0.54 - s / 2;
-  const xNose = xStem - w * (0.31 - 0.02 * m.heavy);
-  return oneDraw(m, xNose, xStem, x1);
+  const xStem = at + w * 0.53 - fs(m) / 2;
+  return oneDraw(m, xStem - w * (0.34 - 0.03 * m.heavy), xStem, x1);
 }
 
-/** 1 by default: from its flag's tip to its stem. */
+/** 1 by default: from its flag's tip to the end of its foot. */
 function one(m: Metrics, at: number): Body {
-  const w = m.figure;
-  const s = fs(m);
-  const reach = w * (0.31 - 0.02 * m.heavy);
-  const xStem = at + reach;
-  return oneDraw(m, at, xStem, xStem + s);
+  const xStem = at + m.figure * (0.34 - 0.03 * m.heavy);
+  return oneDraw(m, at, xStem, xStem + fs(m) + footR(m));
 }
 
-/**
- * 2: a hook that runs into a straight diagonal, and a foot. The diagonal leaves the foot's left corner and stays straight for
- * half its way, so it takes its weight on both sides and has no belly; the hook gathers its turn out of it.
- */
+/** 2: from a head that hangs low, over the crown, round the shoulder and down one long bend that opens as it falls and runs in along the base. */
 function two(m: Metrics, at: number): Body {
-  const { x0, x1, w } = span(m, at, 0.95);
+  const { x0, x1, w } = span(m, at, 0.91);
   const sd = side(m) * 0.98;
   const th = thin(m);
   const t = fbar(m);
-  const { outer, inner } = ovals(m, { x0: x0 + w * 0.02, x1: x1 - w * 0.015, y0: top(m) - m.cap * 0.66, y1: top(m) }, sd, th);
-  const cy = m.cap * (0.72 - 0.01 * m.heavy);
-  const wd = heavier(m, (k) => k.capStem, 0.95, -0.12);
-  // It runs straight to 0.44 of the capital, at the slant from which the hook, all turning one way, can take it over.
-  const x1r = x1 - w * 0.015;
-  const reach = (deg: number) => {
-    const [cos, sin] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
-    return { cos, sin, run: (m.cap * 0.44 - t + (cos * wd) / 2) / sin };
-  };
-  const past = (deg: number) => {
-    const { cos, run } = reach(deg);
-    const from = x0 + cos * run + (Math.sin((deg * Math.PI) / 180) * wd) / 2;
-    return (Math.atan2(cy - m.cap * 0.44, x1r - sd / 2 - from) * 180) / Math.PI - deg - 0.4 * (90 - deg);
-  };
-  const a = fit(0, 30, 55, (deg) => -past(deg));
-  const { run } = reach(a);
-  const u = { x: Math.cos((a * Math.PI) / 180), y: Math.sin((a * Math.PI) / 180) };
-  // The diagonal's upper edge, from the foot's corner, and its lower one a stroke's width below.
-  const y0 = t;
-  const up = (d: number) => S(x0 + u.x * d, y0 + u.y * d, a, 0.4, 0.5);
-  const low = (d: number) => S(x0 + u.x * d + u.y * wd, y0 + u.y * d - u.x * wd, a, 0.4, 0.5);
-  const toFoot = (y0 - u.x * wd - t * 0.9) / u.y;
-  const spine = fair(
-    m,
-    {
-      role: 'spine',
-      ribs: [
-        { l: up(0), r: low(-toFoot), line: true, round: 0, joint: 'buried', meets: 1 },
-        { l: up(run), r: low(run) },
-        { l: S(x1r - sd, cy, 90, 0.6, 0.72), r: S(x1r, cy, 90, 0.6, 0.72) },
-        { l: S(inner.cx, top(m) - th, 180, m.ti), r: S(outer.cx, top(m), 180, m.t) },
-        bowlEnd(m, inner, outer, { kind: 'figure', at: [-1, 1], side: sd, innerLeft: true }),
-      ],
-    },
-    { free: { 2: [m.cap * 0.04, 0], 3: [w * 0.04, 0] } },
-  );
-  return { strokes: [spine, bar(x0, x1, t / 2, t)], x1 };
+  const { outer, inner } = ovals(m, { x0: x0 + w * 0.02, x1: x1 - w * 0.03, y0: top(m) - m.cap * 0.62, y1: top(m) }, sd, th);
+  const xr = x1 - w * 0.03;
+  // How the bend arrives: its slope there, and how thick it still is.
+  const a = 41 - 2 * m.light;
+  const [cos, sin] = [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)];
+  const wd = heavier(m, (k) => k.capStem, 0.92, -0.12);
+  const bend = fair(m, {
+    role: 'spine',
+    ribs: [
+      { ...bowlEnd(m, inner, outer, { kind: 'two', at: [-1, 1], side: sd, innerLeft: false, cw: true }) },
+      { l: S(outer.cx, top(m), 0, m.t), r: S(inner.cx, top(m) - th, 0, m.ti) },
+      { l: S(xr, m.cap * 0.715, 270), r: S(xr - sd, m.cap * 0.72, 270) },
+      { l: S(x0 + (wd - t * 0.5 * cos) / sin, t * 0.5, 180 + a), r: S(x0, t - 0.5, 180 + a), round: 0, joint: 'buried', meets: 1 },
+    ],
+  }, { hold: 0.8, free: { 1: [w * 0.04, 0], 2: [m.cap * 0.04, 0] } });
+  return { strokes: [bend, bar(x0, x1, t / 2, t)], x1 };
 }
 
 /**
@@ -198,7 +161,7 @@ function four(m: Metrics, at: number): Body {
   const { x0, x1 } = span(m, at, 0.98);
   const s = fs(m);
   const t = heavier(m, fbar, 0.98, -0.04);
-  const xs = x0 + heavier(m, (k) => k.figure * 0.98, 0.67, 0.03);
+  const xs = x0 + heavier(m, (k) => k.figure * 0.98, 0.723, 0.02);
   const yBar = m.cap * (0.275 - 0.025 * m.heavy);
   const c = heavier(m, fs, 1.0, -0.08);
   const xStemL = xs - s / 2;
@@ -228,8 +191,8 @@ function five(m: Metrics, at: number): Body {
   const sd = side(m) * 0.99;
   const th = thin(m) * 0.97;
   const t = fbar(m);
-  const xBot = x0 + w * 0.055;
-  const xTop = x0 + w * 0.115;
+  const xBot = x0 + w * 0.175;
+  const xTop = x0 + w * 0.215;
   const yB = m.cap * (0.625 + 0.02 * m.heavy);
   // The stem's foot all but keeps its height as the weight rises, a little below the bowl's inner crown, so a notch parts them.
   const yIn = m.cap * (0.43 - 0.03 * m.heavy + 0.03 * m.light);
@@ -319,20 +282,49 @@ function nine(m: Metrics, at: number): Body {
   return { strokes: shift({ strokes, advance: 0 }, at).strokes, x1: at + d.x1 };
 }
 
-/** 8: a smaller bowl over a larger, both round, sharing one thin waist a little above the middle, so it stands on its lower bowl. */
+/**
+ * 8: one line that crosses itself at the waist, on a slant, so that both bowls share the crossing and are not two rings, one set on
+ * the other. It is solved whole, then cut at the crown and the foot into the two strokes that cross; the one that falls from the upper
+ * left is the thicker, as an S's spine is.
+ */
 function eight(m: Metrics, at: number): Body {
   const { x0, x1, w } = span(m, at, 0.98);
+  const i = w * 0.045;
   const sd = side(m) * 0.96;
   const sdU = sd * 0.94;
   const th = thin(m);
-  const waist = heavier(m, (k) => k.capThin, 0.94, -0.14);
-  const yW = m.cap * (0.54 - 0.015 * m.heavy);
-  const pen = { ...m, ...small(m) };
-  const lo: Box = { x0, x1, y0: bot(m), y1: yW + waist / 2 };
-  const loIn: Box = { x0: lo.x0 + sd, x1: lo.x1 - sd, y0: lo.y0 + th, y1: yW - waist / 2 };
-  const up: Box = { x0: x0 + w * 0.05, x1: x1 - w * 0.05, y0: yW - waist / 2, y1: top(m) };
-  const upIn: Box = { x0: up.x0 + sdU, x1: up.x1 - sdU, y0: yW + waist / 2, y1: up.y1 - th };
-  return { strokes: [loop(pen, lo, loIn), loop(pen, up, upIn)], x1 };
+  const [cx, yW] = [(x0 + x1) / 2, m.cap * (0.53 - 0.008 * m.heavy)];
+  const [yU, yL] = [yW + (top(m) - yW) * 0.535, bot(m) + (yW - bot(m)) * 0.475];
+  const { t, ti } = small(m);
+  const waist = (a: number, k: number): Rib => rib(cx, yW, a, k, { tl: 0.56, tr: 0.56 });
+  const r = fair(m, {
+    role: 'bowl',
+    closed: true,
+    ribs: [
+      { l: S(cx, top(m) - th, 180, ti), r: S(cx, top(m), 180, t) },
+      { l: S(x0 + i + sdU, yU, 270, ti), r: S(x0 + i, yU, 270, t) },
+      waist(338 + 6 * m.heavy, heavier(m, (k) => k.capThin, 1.06, -0.04)),
+      { l: S(x1, yL, 270, t), r: S(x1 - sd, yL, 270, ti) },
+      { l: S(cx, bot(m), 180, t), r: S(cx, bot(m) + th, 180, ti) },
+      { l: S(x0, yL, 90, t), r: S(x0 + sd, yL, 90, ti) },
+      waist(24 - 6 * m.heavy, heavier(m, (k) => k.capThin, 0.86, -0.1)),
+      { l: S(x1 - i - sdU, yU, 90, ti), r: S(x1 - i, yU, 90, t) },
+    ],
+  }, { hold: 8, free: { 0: [w * 0.05, 0], 1: [m.cap * 0.02, 0], 3: [m.cap * 0.02, 0], 4: [w * 0.05, 0], 5: [m.cap * 0.02, 0], 7: [m.cap * 0.02, 0] } }).ribs;
+  // Each stroke begins a little before its cut, inside the end of the other.
+  const from = (p: Rib, c: Rib, meets: number): Rib[] => {
+    const [, l, cl] = through(p.l, c.l, 0.86);
+    const [, x, cr] = through(p.r, c.r, 0.86);
+    return [{ l, r: x, round: 0, joint: 'buried', meets }, { l: cl, r: cr }];
+  };
+  const to = (e: Rib, meets: number): Rib => ({ ...e, round: 0, joint: 'buried', meets });
+  return {
+    strokes: [
+      { role: 'spine', fair: false, ribs: [...from(r[7], r[0], 1), r[1], r[2], r[3], to(r[4], 1)] },
+      { role: 'spine', fair: false, ribs: [...from(r[3], r[4], 0), r[5], r[6], r[7], to(r[0], 0)] },
+    ],
+    x1,
+  };
 }
 
 /**
@@ -344,15 +336,15 @@ function seven(m: Metrics, at: number): Body {
   const { x0, x1, w } = span(m, at, 0.93);
   const t = fbar(m);
   const wd = fs(m) * 0.98;
-  const xFoot = x0 + w * 0.24;
+  const xFoot = x0 + w * (0.225 - 0.06 * m.heavy);
   const cTop = wd * (1.28 - 0.05 * m.heavy);
   const stemStroke: Stroke = {
     role: 'spine',
     fair: false,
     ribs: [
       {
-        l: S(x1, m.cap - t, 232, 0.5, 0.46),
-        r: S(x1 - cTop, m.cap - t + 2, 231, 0.5, 0.5),
+        l: S(x1, m.cap - t + 10, 232, 0.5, 0.46),
+        r: S(x1 - cTop, m.cap - t + 12, 231, 0.5, 0.5),
         round: 0,
         joint: 'buried',
         meets: 0,
@@ -365,7 +357,10 @@ function seven(m: Metrics, at: number): Body {
       },
     ],
   };
-  return { strokes: [bar(x0, x1, m.cap - t / 2, t), stemStroke], x1 };
+  // A short drop at the bar's left end answers the 1's foot.
+  const wt = t * 0.98;
+  const drop: Stroke = { role: 'stem', ribs: [rib(x0 + wt / 2, m.cap - t * 0.4, 270, wt, { line: true, round: 0, joint: 'buried', meets: 0 }), rib(x0 + wt / 2, m.cap - t - m.cap * (0.135 - 0.02 * m.heavy), 270, wt, { joint: 'free', terminal: 'stem' })] };
+  return { strokes: [bar(x0, x1, m.cap - t / 2, t), stemStroke, drop], x1 };
 }
 
 const DRAWN = { zero, one, two, three, four, five, six, seven, eight, nine };

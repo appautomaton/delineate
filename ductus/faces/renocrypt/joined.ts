@@ -6,13 +6,12 @@
  * the white on both sides of it is a letter's own.
  */
 
-import type { Stroke } from '../../src/glyph/stroke.ts';
-import { S, bar, ends, flip, oval, rib, stem, type Box } from '../../src/kit/shapes.ts';
-import { across, diagonal, inset, ovals } from '../../src/kit/anatomy.ts';
-import type { Body, Draw, Glyph } from '../../src/kit/spacing.ts';
+import { S, bar, ends, flip, oval, rib, turn, type Box } from '../../src/kit/shapes.ts';
+import { across, diagonal, ovals } from '../../src/kit/anatomy.ts';
+import type { Body, Glyph } from '../../src/kit/spacing.ts';
 import { arms, armFoot, armMid, armTop, capBowl, capWidth, O } from './capitals.ts';
 import { aFoot, belly, e, o, roundW } from './letters.ts';
-import { LEG, after, bowlEnd, bowlRight, diagW, fair, nWidth, plate, settled, small } from './parts.ts';
+import { LEG, after, belled, bowlEnd, diagW, fair, nWidth, plate, small } from './parts.ts';
 import { heavier, type Metrics } from './space.ts';
 
 /** The e's width in æ and œ: narrower than alone, but not at Black, where its eye would close. */
@@ -30,7 +29,7 @@ function ae(m: Metrics, x0: number): Body {
   const inner = oval(xU + m.bowl * 0.95, xs, -m.o + thin, top - thin, m.ti);
   const yTurn = m.xh * LEG;
   // The a's own shoulder, coming up inside the e's side from the belly's foot, so the a's white has a straight side to stand against.
-  const foot = aFoot(m) * 0.84;
+  const foot = aFoot(m) * (0.84 + 0.15 * m.light);
   const shoulder = fair(m, {
     role: 'arch',
     ribs: [
@@ -40,15 +39,18 @@ function ae(m: Metrics, x0: number): Body {
       bowlEnd(m, inner, outer, { kind: 'a', at: [-1, 1], side: m.bowl * 0.95, innerLeft: true }),
     ],
   });
-  return { strokes: [shoulder, ends(belly(m, x0, xs), ['buried', 2], ['spring', 2]), ...after(2, eye.strokes)], x1: eye.x1 };
+  return { strokes: [shoulder, ends(belly(m, x0, xs, s * 0.42 + 24 * (1 - 0.75 * m.light - m.heavy)), ['buried', 2], ['spring', 2]), ...after(2, eye.strokes)], x1: eye.x1 };
 }
 
 /** The italic's æ: its one-storey a, whose stem is the e's side. */
-export const aeWritten = settled((m, x0) => {
+export const aeWritten = (m: Metrics, x0: number): Body => {
   const xs = x0 + heavier(m, nWidth, 1.02, -0.03) - m.stem;
   const eye = e(m, xs, eyeW(m));
-  return { strokes: [...eye.strokes, bowlRight(m, x0, xs)], x1: eye.x1 };
-});
+  const x1 = xs + m.stem;
+  // It springs from the e's side, which is the second of its two strokes.
+  const [bowl] = after(1, turn({ strokes: [belled(m, x0, x1)], advance: 0 }, (x0 + x1) / 2, m.xh / 2).strokes);
+  return { strokes: [...eye.strokes, bowl], x1: eye.x1 };
+};
 
 /** œ: an o and an e with one side between them. */
 function oe(m: Metrics, x0: number): Body {
@@ -76,8 +78,8 @@ const Oslash = (m: Metrics, x0: number) => struck(m, O(m, x0), x0, m.cap, 0.84);
  */
 function sharpS(m: Metrics, x0: number, foot = 0): Body {
   const s = m.stem;
-  // Heavy, it widens and its bowls slim, or three uprights would leave no white between them; so the italic's is as wide as the roman's.
-  const w = heavier(m, nWidth, 1.1 + 0.1 * m.italic, 0.06);
+  // Heavy, it widens and its bowls slim, or three uprights would leave no white between them.
+  const w = heavier(m, nWidth, 1.1, 0.06);
   const x1 = x0 + w;
   const [top, bot] = [m.asc + m.o, -m.o];
   const sd = heavier(m, (k) => k.bowl, 0.94, -0.2);
@@ -130,9 +132,6 @@ function sharpS(m: Metrics, x0: number, foot = 0): Body {
   return { strokes: [upper, lower], x1 };
 }
 
-/** The italic's ß: its long s hangs below the line, as its f does. */
-export const sharpSWritten = settled((m, x0) => sharpS(m, x0, m.desc));
-
 /** Æ: an E whose stem an A leans on. The A's bar runs into the stem, a little higher than alone, for its white is half as wide. */
 function AE(m: Metrics, x0: number): Body {
   const wd = diagW(m, 0.95) * 1.06;
@@ -164,9 +163,9 @@ function OE(m: Metrics, x0: number): Body {
 
 const cp = (ch: string) => ch.codePointAt(0);
 export const JOINED: Glyph<Metrics>[] = [
-  { name: 'germandbls', unicode: cp('ß'), draw: settled((m, x0) => sharpS(m, x0)) },
-  { name: 'ae', unicode: cp('æ'), draw: settled(ae) },
-  { name: 'oe', unicode: cp('œ'), draw: settled(oe) },
+  { name: 'germandbls', unicode: cp('ß'), draw: (m, x0) => sharpS(m, x0) },
+  { name: 'ae', unicode: cp('æ'), draw: ae },
+  { name: 'oe', unicode: cp('œ'), draw: oe },
   { name: 'oslash', unicode: cp('ø'), draw: oslash },
   { name: 'AE', unicode: cp('Æ'), draw: AE },
   { name: 'OE', unicode: cp('Œ'), draw: OE },

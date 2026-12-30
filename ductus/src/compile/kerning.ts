@@ -539,7 +539,8 @@ export function kerningPlaces<D, M>(face: Face<D, M>, design: D): { axes: Record
   };
   const axes: Record<string, number[]> = {};
   for (const a of face.axes) {
-    const levels = [...new Set([a.min, a.default, a.max])].sort((x, y) => x - y);
+    // An axis that runs from one design to another is measured at each design it passes.
+    const levels = [...new Set([a.min, a.default, a.max, ...(a.morph ? (a.stops ?? []).map((s) => s.value) : [])])].sort((x, y) => x - y);
     if (!levels.some((v) => advances({ ...base, [a.tag]: v }) !== at0)) continue;
     if (coveredByMasters({ ...axes, [a.tag]: levels })) axes[a.tag] = levels;
   }
@@ -555,11 +556,16 @@ export interface ChooseOptions extends KerningOptions {
   tolerance: number;
   /** The punctuation kerned beside letters. */
   punctuation: string;
+  /** Whether the face's spacing is right as it stands: two letters it sets near are left near, and only two that run into each other are set apart. */
+  trust?: boolean;
   /** The fraction of its shortfall a pair closes beside punctuation, whose white is read with the word space beside it. */
   marks: number;
 }
 
 export const CHOOSE_OPTIONS: ChooseOptions = { ...KERNING_OPTIONS, threshold: 10, tolerance: 20, punctuation: `.,:;!?'"‘’‚“”„-–—()[]{}`, marks: 0.8 };
+
+/** Two serifs that meet by no more than this have not run into each other, font units. */
+const MEETS = 8;
 
 export interface Chosen {
   table: KerningTable;
@@ -620,7 +626,8 @@ function cluster(names: readonly string[], row: (n: string) => Float64Array, tol
  * the grid's levels, for how near it comes.
  *
  * The glyphs are the letters, the punctuation set beside them, and the figures unless they
- * share one advance (tabular figures are never kerned); a pair holds at least one letter.
+ * share one advance (tabular figures are never kerned). A figure and a point, comma or colon beside it
+ * are never tightened: 5.4 must not read as 54.
  */
 export function chooseKerning<D, M>(face: Face<D, M>, design: D, o: ChooseOptions = CHOOSE_OPTIONS): Chosen {
   const { axes, grid } = kerningPlaces(face, design);
@@ -706,8 +713,12 @@ export function chooseKerning<D, M>(face: Face<D, M>, design: D, o: ChooseOption
     return (mark.has(l) || mark.has(r) ? o.marks : 1) * Math.min(rawK, 0);
   };
   const sepFloor = (p: Place, l: string, r: string) =>
-    overhangPair(p, l, r) ? floorFor(p, l, r, Math.max(p.touch, 0.78 * p.straight.x)) : floorFor(p, l, r, p.touch);
-  const own = new Map(pairs.map(([l, r]) => [key(l, r), measured.map((p) => model(p, l, r))]));
+    o.trust && letter.has(l) && letter.has(r) && clearance(p, l, r, 0) > -MEETS
+      ? -Infinity
+      : overhangPair(p, l, r) ? floorFor(p, l, r, Math.max(p.touch, 0.78 * p.straight.x)) : floorFor(p, l, r, p.touch);
+  const pointed = new Set(face.glyphs.filter((g) => char(g) && '.,:'.includes(char(g))).map((g) => g.name));
+  const decimal = new Set(pairs.filter(([l, r]) => (propFig.has(l) && pointed.has(r)) || (pointed.has(l) && propFig.has(r))).map(([l, r]) => key(l, r)));
+  const own = new Map(pairs.map(([l, r]) => [key(l, r), measured.map((p) => (decimal.has(key(l, r)) ? 0 : model(p, l, r)))]));
   const clearAt = new Map(pairs.map(([l, r]) => [key(l, r), measured.map((p) => floorFor(p, l, r, p.clear))]));
   const touchAt = new Map(pairs.map(([l, r]) => [key(l, r), measured.map((p) => sepFloor(p, l, r))]));
   const ends: Place[][] = [];
@@ -798,7 +809,7 @@ export function chooseKerning<D, M>(face: Face<D, M>, design: D, o: ChooseOption
   });
 
   // Tightened only as far as clear allows, and never left touching.
-  const bound = (k: string, g: number) => Math.max(touchAt.get(k)![g], Math.min(0, clearAt.get(k)![g]));
+  const bound = (k: string, g: number) => Math.max(touchAt.get(k)![g], decimal.has(k) ? 0 : Math.min(0, clearAt.get(k)![g]));
   const raw = new Map(pairs.map(([l, r]) => {
     const k = key(l, r);
     return [k, own.get(k)!.map((v, g) => Math.max(v > 0 ? v : Math.min(0, Math.max(v, clearAt.get(k)![g])), touchAt.get(k)![g]))];

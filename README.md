@@ -104,7 +104,7 @@ p  { font-family: "AppAutomaton Sans"; }
 | | `font-family` | `font-weight` | Besides |
 |---|---|---|---|
 | **Delineate** | `"Delineate"`, with an italic | 100 to 700 | `"SERF"` 0 to 100, `"GRAD"` −100 to 100 |
-| **Renocrypt** | `"Renocrypt"`, with an italic | 100 to 900 | `"SERF"` 0 to 100, `"GRAD"` −100 to 100, and a drawing for each size |
+| **Renocrypt** | `"Renocrypt"`, with an italic | 100 to 900 | `"SERF"` 0 for the sans, 100 for the slab, 200 for the serif, which has a finer drawing for large sizes, and `"GRAD"` −100 to 100 |
 | **AppAutomaton** | `"AppAutomaton Serif"` and `"AppAutomaton Sans"` | 300 to 700 | `"GRAD"` −100 to 100, and a drawing for each size |
 
 The address always gives the newest drawings. A page that must never change should keep a copy of the `.woff2` files beside their stylesheet.

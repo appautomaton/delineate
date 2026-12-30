@@ -3,6 +3,7 @@
  *
  *   flow(stroke, o?): Stroke     the stroke with its curves faired: same points, handles that turn evenly
  *   bendAt(stroke, i): Bend      how tightly both sides turn where they reach rib i, for a stroke that carries on from there
+ *   reach(p, q)                  how long the handles of a curve from p to q are at tensions of 1
  *
  * An eye reads a curve by how its bend changes. A bend that jumps at a point shows as a dent, one that swells and sinks between
  * two points as a corner with its edge taken off, however right each handle looks on its own. So a stroke says where its
@@ -53,7 +54,7 @@ const BASIS = AT.map((t) => {
 const JUMP = 0.012;
 
 /** The distances the two tensions of a span are shares of, as an outline measures them (src/glyph/stroke.ts). */
-function reach(p: Side, q: Side): [number, number] {
+export function reach(p: Side, q: Side): [number, number] {
   const wx = q.x - p.x;
   const wy = q.y - p.y;
   const chord = Math.hypot(wx, wy);

@@ -71,8 +71,8 @@ export class Word {
 
   readonly #letters: readonly Letter[];
   readonly #kerning: readonly (Rows | undefined)[]; // of each letter and the next on its line
-  readonly #hang: readonly number[]; // the white a line begins with, taken back so that the lines are flush to the eye,
-  readonly #trail: readonly number[]; // and the white it ends with
+  readonly #hang: readonly Rows[]; // the white a line begins with, taken back so that its ink stands at the edge however it swells,
+  readonly #trail: readonly Rows[]; // and the white it ends with
   readonly #wide: Float32Array; // how wide each line is now
   readonly #stops: readonly number[];
   readonly #grown: readonly number[]; // the serif's own stops
@@ -99,13 +99,14 @@ export class Word {
     this.width = new Float32Array(this.length);
     this.lean = Math.tan((slant * Math.PI) / 180);
     const on = (line: number) => this.#letters.filter((_, i) => this.line[i] === line);
+    const across = (row: Float32Array, advance: number) => row.subarray(0, advance).filter((_, i) => i % 2 === 0);
     this.#hang = lines.map((_, line) => {
       const [{ rows, advance }] = on(line);
-      return Math.min(...rows[0].subarray(0, advance).filter((_, i) => i % 2 === 0));
+      return rows.map((row) => Float32Array.of(Math.min(...across(row, advance))));
     });
     this.#trail = lines.map((_, line) => {
       const { rows, advance } = on(line).at(-1)!;
-      return rows[0][advance] - Math.max(...rows[0].subarray(0, advance).filter((_, i) => i % 2 === 0));
+      return rows.map((row) => Float32Array.of(row[advance] - Math.max(...across(row, advance))));
     });
     this.#wide = new Float32Array(this.lines);
     const heights = (line: number) => on(line).flatMap(({ rows, advance }) => rows.flatMap((row) => [...row.subarray(0, advance).filter((_, i) => i % 2)]));
@@ -136,13 +137,13 @@ export class Word {
     const { weight, serif, line } = this, wide = this.#wide;
     let x = 0;
     for (let i = 0; i < this.length; i++) {
-      if (!i || line[i] !== line[i - 1]) x = -this.#hang[line[i]];
       const { rows, advance } = this.#letters[i], kern = this.#kerning[i];
       this.#stand(weight[i], serif[i]);
+      if (!i || line[i] !== line[i - 1]) x = -this.#at(this.#hang[line[i]], 0);
       this.x[i] = x;
       this.width[i] = this.#at(rows, advance);
       x += this.width[i];
-      wide[line[i]] = x - this.#trail[line[i]];
+      wide[line[i]] = x - this.#at(this.#trail[line[i]], 0);
       if (!kern) continue;
       this.#stand((weight[i] + weight[i + 1]) / 2, (serif[i] + serif[i + 1]) / 2);
       x += this.#at(kern, 0);

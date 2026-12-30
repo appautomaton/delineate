@@ -7,6 +7,6 @@ import { style } from '../renocrypt/index.ts';
 import { ITALIC } from '../renocrypt/space.ts';
 import { BRACES } from './braces.ts';
 import { KERNING } from './kerning.ts';
-import { SIDES, SLAB } from './sides.ts';
+import { FLARE, SIDES, SLAB } from './sides.ts';
 
-export const renocryptItalic = style({ family: 'Renocrypt Italic', design: ITALIC, lean: 10, sides: SIDES, slab: SLAB, kerning: KERNING, braces: BRACES });
+export const renocryptItalic = style({ family: 'Renocrypt Italic', design: ITALIC, lean: 10, sides: SIDES, slab: SLAB, flare: FLARE, kerning: KERNING, braces: BRACES });

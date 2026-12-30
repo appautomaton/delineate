@@ -37,6 +37,13 @@ export interface Side {
   /** Handle tension arriving at this point and leaving it: a fraction of the way to where the tangents meet. */
   tin?: number;
   tout?: number;
+  /**
+   * The handles themselves, as steps to this point and from it, where a drawing lies between others (`blend` in a face): a font runs a
+   * handle straight from one master to the next, which no angle and tension on the way would. A curve takes them only when both its ends
+   * have one.
+   */
+  into?: Point;
+  onto?: Point;
 }
 
 /**
@@ -97,6 +104,8 @@ export interface Rib {
   joint?: Joint;
   terminal?: Terminal;
   meets?: number;
+  /** The x it stands by when a drawing is stretched, where that is not its middle. The outline never reads it. */
+  stands?: number;
 }
 
 export interface Stroke {
@@ -157,6 +166,9 @@ function span(s: Stroke, p: Side, q: Side, line: boolean): Seg {
   const chord = Math.sqrt(wx * wx + wy * wy);
   if (chord < 1e-9) {
     return { p0x: p.x, p0y: p.y, c1x: p.x, c1y: p.y, c2x: q.x, c2y: q.y, p1x: q.x, p1y: q.y, line: false };
+  }
+  if (p.onto && q.into) {
+    return { p0x: p.x, p0y: p.y, c1x: p.x + p.onto.x, c1y: p.y + p.onto.y, c2x: q.x - q.into.x, c2y: q.y - q.into.y, p1x: q.x, p1y: q.y, line: false };
   }
   const a0 = p.a * DEG2RAD;
   const d0x = Math.cos(a0);

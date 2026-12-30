@@ -11,7 +11,7 @@ import { S, bar, cut, ends, flop, oval, ovalAt, rib, shift, stem, type Box } fro
 import { across, diagonal, inset, ovals } from '../../src/kit/anatomy.ts';
 import type { Body, Glyph } from '../../src/kit/spacing.ts';
 import { tick } from './letters.ts';
-import { bowlEnd, bowlRight, crossing, fair, loop, pipe, point, pointThin, pointW, serpentine } from './parts.ts';
+import { ballR, bowlEnd, bowlRight, bulb, crossing, disc, fair, loop, pipe, point, pointThin, serpentine } from './parts.ts';
 import { heavier, type Metrics } from './space.ts';
 
 const deg = (dy: number, dx: number) => (Math.atan2(dy, dx) * 180) / Math.PI;
@@ -292,136 +292,126 @@ function numbersign(m: Metrics, x0: number): Body {
   return { strokes: [v(xa), v(xb), bar(x0 + F * 0.02, x0 + F * 0.8, yHi, t), bar(x0, x0 + F * 0.78, yLo, t)], x1: x0 + F * 0.8 };
 }
 
-/** $: a crisp S with a balanced plumb spine and a vertical bar that slims at Black so all four counters stay open. */
+/** $: an S a little under the capitals, and one bar through it from well above to well below. */
 function dollar(m: Metrics, x0: number): Body {
   const w = m.tabular * (0.84 + 0.04 * m.heavy);
   const sStroke = serpentine(
     m,
-    { x0, x1: x0 + w, y0: -m.capO, y1: m.cap + m.capO },
+    { x0, x1: x0 + w, y0: -m.capO, y1: m.cap * 0.965 },
     heavier(m, (k) => k.capStem * 0.96, 0.9, -0.05),
-    heavier(m, (k) => k.capThin, 0.95, -0.08),
-    heavier(m, (k) => k.capStem, 0.88, -0.18),
+    heavier(m, (k) => k.capThin, 0.93, -0.1),
+    heavier(m, (k) => k.capStem, 0.86, -0.18),
     { spine: 18 - 3 * m.heavy, waist: 0.522 - 0.005 * m.heavy, upper: 0.925 },
   );
-  const v = heavier(m, (k) => k.capStem, 0.56, -0.14) + 4 * m.light;
-  return { strokes: [sStroke, stem(x0 + w * 0.506 - v / 2, -m.cap * 0.11, m.cap * 1.11, v)], x1: x0 + w };
+  const v = heavier(m, (k) => k.capStem, 0.65, -0.06);
+  return { strokes: [sStroke, stem(x0 + w * 0.506 - v / 2, -m.cap * 0.16, m.cap * 1.103, v)], x1: x0 + w };
 }
 
-/**
- * %: two compact oval rings and a confident diagonal slash between them. Heavy, the rings lighten
- * and widen gently while staying cleanly separated from the slash.
- */
+/** %: two tall noughts, the upper hung under the capitals' height and the lower on the line, and a thin steep slash between them. */
 function percent(m: Metrics, x0: number): Body {
-  const rh = m.cap * (0.44 + 0.015 * m.heavy);
-  const rw = rh * 0.78 + 38 * m.heavy;
-  const W = 2 * rw + m.cap * 0.34 + m.stem * 0.25;
-  const side = heavier(m, (k) => k.stem, 0.8, -0.24);
-  const rThin = heavier(m, (k) => k.thin, 0.8, -0.2);
+  const rh = m.cap * 0.594;
+  const rw = m.cap * 0.392 + 58 * m.heavy;
+  const W = rw * 2 + m.cap * 0.245 - 20 * m.heavy;
+  const side = heavier(m, (k) => k.stem, 0.84, -0.06);
+  const rThin = heavier(m, (k) => k.thin, 0.76, -0.16);
   const ring = (bx: number, by: number): Stroke => {
     const box: Box = { x0: bx, x1: bx + rw, y0: by, y1: by + rh };
     return loop(m, box, inset(box, side, rThin));
   };
-  const w = heavier(m, (k) => k.stem, 0.82, -0.14);
-  const sx0 = x0 + W * 0.18;
-  const sx1 = x0 + W * 0.82;
+  const w = heavier(m, (k) => k.stem, 0.62, -0.17);
   return {
-    strokes: [ring(x0, m.cap + m.capO - rh), ring(x0 + W - rw, -m.capO), diagonal(sx0, -m.capO * 0.3, sx1, m.cap + m.capO * 0.3, w)],
+    strokes: [ring(x0, m.cap * 0.965 - rh), ring(x0 + W - rw, -m.capO), diagonal(x0 + W * 0.258, 0, x0 + W * 0.735, m.cap * 0.95, w)],
     x1: x0 + W,
   };
 }
 
-/**
- * ?: a poised S-hook flowing from the upper-left terminal over the crown and
- * through an S-bend into a short vertical neck centred over the point.
- */
+/** ?: a hook taller than the capitals that sweeps back to its neck and ends there on a corner, over a round point. */
 function question(m: Metrics, x0: number): Body {
-  const W = heavier(m, body, 0.88, 0.06);
+  const W = heavier(m, body, 0.77, 0.06);
   const x1 = x0 + W;
-  const s = heavier(m, (k) => k.capStem, 0.9, -0.15);
+  const s = heavier(m, (k) => k.capStem, 0.84, -0.12);
   const sd = heavier(m, (k) => k.capStem, 0.96, -0.12);
-  const th = heavier(m, (k) => k.capThin, 0.98, -0.06);
-  const size = pointW(m);
-  const yStem = size + m.cap * (0.115 - 0.015 * m.heavy);
-  const top = m.cap + m.capO;
-  const { outer, inner } = ovals(m, { x0, x1, y0: top - m.cap * 0.66, y1: top }, sd, th);
-  const xc = x0 + W * 0.48;
-  // The turn out of the neck: its upper side runs flatter than its lower, so the counter has the height to turn round in.
-  const neck = rib(x0 + W * (0.61 - 0.03 * m.heavy), m.cap * (0.49 + 0.055 * m.heavy), 36, (s + sd) * 0.48);
+  const th = heavier(m, (k) => k.capThin, 0.92, -0.14);
+  const top = m.cap * 1.081;
+  const { outer, inner } = ovals(m, { x0, x1, y0: top - m.cap * 0.62, y1: top }, sd, th);
+  const xl = x0 + W * (0.36 + 0.06 * m.light - 0.05 * m.heavy);
+  const corner = m.cap * (0.555 + 0.035 * m.heavy);
   const hook: Stroke = {
     role: 'hook',
     fair: false,
     ribs: [
-      rib(xc, yStem, 90, s, { ...inside(m), line: true, joint: 'free', terminal: 'stem' }),
-      rib(xc, yStem + m.cap * (0.075 - 0.065 * m.heavy), 90, s, { tl: 0.6, tr: 0.6 }),
-      { l: { ...neck.l, a: 34 - 6 * m.heavy, tin: 0.4, tout: 0.3 }, r: { ...neck.r, a: 31 - 4 * m.heavy, tin: 0.4, tout: 0.3 } },
-      rib(x1 - sd / 2, m.cap * (0.74 + 0.015 * m.heavy), 90, sd, { ...inside(m), tin: 0.95 }),
+      { l: S(xl, corner, 25, 0.5), r: S(xl, corner - s * 1.06, 27, 0.5), joint: 'free', terminal: 'curve', round: 0 },
+      rib(x1 - sd / 2, m.cap * (0.8 + 0.01 * m.heavy), 90, sd, inside(m)),
       { l: S(inner.cx, top - th, 180, m.ti), r: S(outer.cx, top, 180, m.t) },
-      bowlEnd(m, inner, outer, { kind: 'figure', at: [-1, 1], side: sd, innerLeft: true }),
+      bowlEnd(m, inner, outer, { kind: 'bowl', at: [-1, 1], side: sd, innerLeft: true }),
     ],
   };
-  return { strokes: [fair(m, hook, { free: { 2: [W * 0.025, 4], 3: [m.cap * 0.04, 0], 4: [W * 0.05, 0] } }), point(m, xc, 0)], x1 };
+  const neck = stem(xl, m.cap * (0.25 + 0.055 * m.heavy), corner - s * 0.32, s);
+  return { strokes: [fair(m, hook, { free: { 1: [m.cap * 0.05, 0], 2: [W * 0.05, 0] } }), ends(neck, 'free', ['buried', 0]), point(m, xl + s / 2, 0)], x1 };
 }
 
-/** The point a distance d from p along the angle a, in degrees. */
-const along = (p: { x: number; y: number }, a: number, d: number) => ({ x: p.x + d * Math.cos((a * Math.PI) / 180), y: p.y + d * Math.sin((a * Math.PI) / 180) });
 
 /**
- * &: a full figure-8. The upper loop holds a
- * generous, well-centred teardrop (~0.58W), the crossing flows smoothly into a lush rounded lower
- * bowl (no angular V-kink), and the right tail curves cleanly upward to 86° inside the right foot
- * for an architectural terminal with zero protruding shark-fin spike.
+ * &: one pen from the foot at the right, up its leg at 45°, over a small loop, down through the leg and round a lower bowl twice as
+ * wide, and up to an arm that stands open as high as the x-height's middle. In the slab the arm ends sooner, under a bar.
  */
 function ampersand(m: Metrics, x0: number): Body {
-  const width = (k: Metrics) => body(k) * 0.94 + 54 + 64 * k.heavy + 16 * k.light;
-  const W = width(m);
+  const W = body(m) * 0.94 + 24 + 40 * m.heavy;
   const top = m.cap + m.capO;
-  const sl = heavier(m, (k) => k.capStem, 0.88, -0.2);
-  const wd = heavier(m, (k) => k.capStem, 0.95, -0.14);
-  const sd = heavier(m, (k) => k.capStem, 0.98, -0.12);
-  const th = heavier(m, (k) => k.capThin, 0.92, -0.16);
-  const xth = heavier(m, (k) => k.capThin, 0.82, -0.14);
-  const X = { x: x0 + W * 0.41, y: m.cap * 0.485 };
-  const footW = across(wd, W * 0.48, X.y);
-  const foot = { x: x0 + W - footW / 2, y: 0 };
-  const aLeg = deg(X.y - foot.y, X.x - foot.x);
-  const P = along(X, aLeg, m.cap * 0.08);
-  // Fuller, better-centred upper loop (~0.59W wide, centred at ~0.425W).
-  const lx0 = x0 + heavier(m, width, 0.125, -0.02);
-  const lx1 = x0 + heavier(m, width, 0.72, 0.045);
-  const lcx = (lx0 + lx1) / 2;
-  const yLoop = m.cap * (0.77 - 0.045 * m.heavy);
-  const out = { tl: m.t, tr: m.ti };
-  const side = rib(lx1 - sl / 2, yLoop, 270, sl, { ...out, round: 0, joint: 'buried' });
-  const leg: Stroke = {
+  const side = heavier(m, (k) => k.capStem, 0.9, -0.08);
+  const low = heavier(m, (k) => k.capStem, 0.96, -0.02);
+  const th = heavier(m, (k) => k.capThin, 0.95, -0.14);
+  const leg = heavier(m, (k) => k.capStem, 0.9, -0.1);
+  const thread = heavier(m, (k) => k.capThin, 0.9, -0.12);
+  const arm = heavier(m, (k) => k.capStem, 0.86, -0.12);
+  const X = { x: x0 + W * (0.312 + 0.024 * m.heavy), y: m.cap * 0.528 };
+  const foot = m.flare ? x0 + W * 0.845 : x0 + W - (leg * Math.SQRT2) / 2;
+  const [l0, l1] = [x0 + W * 0.108, x0 + W * (0.682 + 0.03 * m.heavy)];
+  const [cx, yLoop] = [(l0 + l1) / 2 + W * 0.012, m.cap * (0.79 - 0.03 * m.heavy)];
+  const right: Rib = { ...rib(l1 - side / 2, yLoop, 270, side, { tl: m.t, tr: m.ti }), round: 0, joint: 'buried' };
+  // The leg is straight to the line from where the thread has crossed it.
+  const straight = { x: m.flare ? foot - m.cap * 0.2 : X.x + W * 0.05, y: 0 };
+  straight.y = foot - straight.x;
+  // The serif's leg runs on along the line and up to a blade, and its arm goes over into a ball.
+  const R = ballR(m, 1.05);
+  const [bx, by] = [x0 + W * 0.915, m.cap * 0.59];
+  const down: Stroke = {
     role: 'hook',
     fair: false,
     ribs: [
-      { ...cut(foot.x, foot.y, aLeg, wd, 0, { joint: 'free', terminal: 'diagonal' }), line: true },
-      rib(P.x, P.y, aLeg, wd, out),
-      rib(lx0 + sl / 2, yLoop + m.cap * (0.03 + 0.035 * m.heavy), 90, sl, out),
-      { l: S(lcx, top, 0, m.t), r: S(lcx, top - th, 0, m.ti) },
-      { ...side, meets: 1 },
+      m.flare ? { l: S(x0 + W, m.cap * 0.27, 266, 0.9), r: S(x0 + W - m.stem * 0.36, m.cap * 0.27, 262, 0.9), joint: 'free', terminal: 'diagonal' } : cut(foot, 0, 135, leg, 0, { joint: 'free', terminal: 'diagonal' }),
+      rib(straight.x, straight.y, 135, leg, { tl: m.ti, tr: m.t }),
+      rib(l0 + side / 2, yLoop + m.cap * 0.01, 90, side, { tl: m.ti, tr: m.t }),
+      { l: S(cx, top, 0, m.t), r: S(cx, top - th, 0, m.ti) },
+      { ...right, meets: 1 },
     ],
   };
-  const lo: Box = { x0, x1: x0 + W * 0.76, y0: -m.capO, y1: m.cap * 0.56 };
-  const tb = heavier(m, (k) => k.capThin, 0.94, -0.14);
-  const L = ovals(m, lo, sd, tb);
-  const Y = along(foot, aLeg, m.cap * 0.21);
-  // Tail curves smoothly upward-outward to 78° inside the right foot — poised architectural cut, no spike.
-  const T = { x: x0 + W * 0.89 + 6 * m.light, y: m.cap * (0.44 + 0.01 * m.heavy) };
+  const yb = m.cap * 0.222;
+  // Where the bowl's far side crosses the leg, and where the arm ends.
+  const Y = { x: x0 + W * (0.752 - 0.012 * m.heavy - 0.09 * m.flare), y: m.cap * (0.225 + 0.075 * m.flare) };
+  const end = { x: x0 + W * (0.93 - 0.05 * m.heavy - 0.035 * m.slab), y: m.cap * (0.553 - 0.095 * m.slab) };
   const bowl: Stroke = {
     role: 'bowl',
     fair: false,
     ribs: [
-      { ...side, meets: 0 },
-      rib(X.x, X.y, 204, xth, { ...inside(m), tin: 0.66, tout: 0.66 }),
-      rib(lo.x0 + sd / 2, m.cap * 0.228, 270, sd, { tl: m.ti, tr: m.t, tin: 0.6, tout: 0.62 }),
-      { l: S(L.inner.cx, -m.capO + tb, 0, 0.58, 0.62), r: S(L.outer.cx, -m.capO, 0, 0.58, 0.62) },
-      rib(Y.x, Y.y, 47, xth, { ...inside(m), tin: 0.66, tout: 0.62 }),
-      cut(T.x, T.y, 78, wd * 0.88, 0, { ...inside(m), joint: 'free', terminal: 'curve' }),
+      { ...right, meets: 0 },
+      rib(X.x, X.y, 209, thread, { ...inside(m), tin: 0.6, tout: 0.6 }),
+      rib(x0 + low / 2, yb, 270, low, { tl: m.ti, tr: m.t }),
+      { l: S(x0 + W * 0.385, -m.capO + th, 0, m.ti), r: S(x0 + W * 0.375, -m.capO, 0, m.t) },
+      rib(Y.x, Y.y, 52 + 8 * m.flare, m.flare ? thread * 1.7 : (thread + arm) / 2, { ...inside(m), tin: 0.6, tout: 0.6 }),
+      cut(end.x, end.y, 79 - 4 * m.slab, arm, m.slab ? 0 : -11, { ...inside(m), joint: 'free', terminal: 'curve' }),
     ],
   };
-  return { strokes: [fair(m, leg, { free: { 2: [m.cap * 0.04, 0], 3: [W * 0.04, 0] } }), fair(m, bowl, { free: { 1: [W * 0.04, 8], 2: [m.cap * 0.04, 0], 3: [W * 0.05, 0], 4: [W * 0.03, 8] } })], x1: x0 + W };
+  // The arm's bar: in the sans a sliver inside the arm.
+  const t = m.serif * 0.86;
+  const over: Stroke = { role: 'bar', fair: false, ungraded: true, ribs: (m.slab ? [end.x - arm * 0.5 - 0.115 * W, x0 + W - 1] : m.flare ? [bx - 9, bx + 9] : [end.x - arm * 0.2, end.x + arm * 0.1]).map((x) => rib(x, m.slab ? end.y + t / 2 - 2 : m.flare ? by : end.y - arm * 0.5, 0, m.slab ? t : t * 0.3, { round: 0, joint: 'free', terminal: 'bar', line: true })) };
+  const slide = { 1: [W * 0.02, 6], 2: [m.cap * 0.03, 0], 3: [W * 0.04, 0], 4: [W * 0.02, 6] } as const;
+  const round = m.flare ? fair(m, { ...bowl, ribs: bowl.ribs.slice(0, 5) }, { free: { 1: slide[1], 2: slide[2], 3: slide[3] } }) : fair(m, bowl, { free: slide });
+  if (m.flare) {
+    const y = round.ribs[4];
+    round.ribs.splice(4, 1, { ...y, l: { ...y.l, tout: 0.6 }, r: { ...y.r, tout: 0.6 } }, bulb(S(bx + R, by, 270, 0.7), S(bx - R * (0.3 - 0.6 * m.light), by - R * (0.55 + 0.25 * m.light), 350 + 30 * m.light, 0.6)));
+  }
+  return { strokes: [fair(m, down, { free: { 2: [m.cap * 0.03, 0], 3: [W * 0.03, 0] } }), round, over, m.flare ? { ...disc(bx, by, 2 * R), role: 'curve' } : { ...disc(end.x, end.y - arm * 0.45, 11 + arm * 0.1), role: 'curve' }], x1: x0 + W };
 }
 
 /**

@@ -1,8 +1,7 @@
 /**
  * Renocrypt's spacing, the roman's and the italic's alike. Letters, figures and the signs that stand among them take the
- * sidebearings `check/space.ts` measured from their own drawings (each face's `sides.ts`), as the sans and as the slab, and
- * between the two as the serifs grow. Punctuation, brackets and
- * math are set here by hand, as shares of a straight side's (`sb`). Default figures are proportional; `.tnum` figures and
+ * sidebearings in each face's `sides.ts`, set letter by letter as the sans, the slab and the serif, and run between them.
+ * Punctuation, brackets and math are set here by hand, as shares of a straight side's (`sb`). Default figures are proportional; `.tnum` figures and
  * math signs are centred in one `tabular` cell, linear in weight, so they align and do not reflow as a weight animates.
  *
  * A glyph drawn as another turned or mirrored (u, b, p, >, \, ], ), }) has no entry, and the spacer refuses one: it keeps the
@@ -20,26 +19,29 @@ const policy: Policy<Metrics> = (m, kind) => (kind === 'round' ? m.rb * 1.16 : k
 /** A side of this kind that Renocrypt spaces at k of the straight sidebearing, not at its kind's. */
 const byStraight = (kind: Kind, k: number) => ({ kind, units: (m: Metrics) => m.sb * k });
 
+/** An advance of its own at Thin, Regular and Black, the sign in the middle of it. */
+const wide = (thin: number, regular: number, black: number): Spacing<Metrics> => ({ advance: (m) => regular + (thin - regular) * m.light + (black - regular) * m.heavy });
+
 const TABLE: Record<string, Spacing<Metrics>> = {
   '.notdef': { left: 'straight', right: 'straight' },
   space: { advance: (m) => m.wordSpace },
   nbspace: { advance: (m) => m.wordSpace },
 
   exclam: { left: ['straight', 0.9], right: ['straight', 0.9] },
-  quotesingle: { left: ['straight', 0.9], right: ['straight', 0.9] },
-  comma: { left: ['straight', 0.9], right: ['straight', 0.9] },
-  hyphen: { left: ['open', 0.75], right: ['open', 0.75] },
+  quotesingle: wide(188, 264, 264),
+  comma: wide(264, 264, 264),
+  hyphen: wide(264, 264, 264),
   'hyphen.case': { left: ['open', 0.75], right: ['open', 0.75] },
   endash: { left: ['open', 0.42], right: ['open', 0.42] },
   'endash.case': { left: ['open', 0.42], right: ['open', 0.42] },
   emdash: { left: ['open', 0.25], right: ['open', 0.25] },
   'emdash.case': { left: ['open', 0.25], right: ['open', 0.25] },
-  period: { left: ['straight', 0.9], right: ['straight', 0.9] },
+  period: wide(264, 264, 264),
   periodcentered: { left: ['straight', 1.05], right: ['straight', 1.05] },
   'periodcentered.case': { left: ['straight', 1.05], right: ['straight', 1.05] },
   ellipsis: { left: ['straight', 0.72], right: ['straight', 0.72] },
-  colon: { left: ['straight', 0.9], right: ['straight', 0.9] },
-  semicolon: { left: ['straight', 0.9], right: ['straight', 0.9] },
+  colon: wide(264, 264, 264),
+  semicolon: wide(264, 264, 264),
   quoteright: { left: ['straight', 0.9], right: ['straight', 0.9] },
   quotedblright: { left: ['straight', 0.9], right: ['straight', 0.9] },
   quotesinglbase: { left: ['straight', 0.9], right: ['straight', 0.9] },
@@ -49,13 +51,13 @@ const TABLE: Record<string, Spacing<Metrics>> = {
   numbersign: { left: ['open', 0.45], right: ['open', 0.45] },
   'ampersand.ss01': { left: byStraight('round', 0.6), right: ['open', 0.45] },
   // ( measures its open side from just inside its ends' corners.
-  parenleft: { left: byStraight('round', 1.1), right: ['open', 0.5] },
+  parenleft: wide(305, 333, 348),
   'parenleft.case': { left: byStraight('round', 1.1), right: ['open', 0.5] },
   asterisk: { left: ['open', 0.6], right: ['open', 0.6] },
   plus: { advance: tabular },
   minus: { advance: tabular },
   multiply: { advance: tabular },
-  slash: { left: ['diagonal', 0.3], right: ['diagonal', 0.3] },
+  slash: wide(376, 376, 402),
   less: { advance: tabular },
   equal: { advance: tabular },
   bracketleft: { left: ['straight', 1.05], right: ['open', 0.45] },
@@ -90,21 +92,21 @@ const TABLE: Record<string, Spacing<Metrics>> = {
   ),
 };
 
-/** A letter's two sides as `check/space.ts` measured them, by glyph name. */
+/** A letter's two sides, by glyph name. */
 export type Sides = Record<string, readonly [Six, Six]>;
 
-/** A side as measured without its serifs and with them, moved by the spacing slider. */
-const measured = (sans: Six, slab: Six): Side<Metrics> => ({
+/** A side as measured in the sans, the slab and the serif, moved by the spacing slider. */
+const measured = (sans: Six, slab: Six, flare: Six): Side<Metrics> => ({
   kind: 'straight',
   units: (m) => {
     const at = (v: Six) => between(v, m.light, m.heavy, m.display);
-    return at(sans) + (at(slab) - at(sans)) * m.serif + m.sb * (1 - 1 / m.track);
+    return at(sans) + (at(slab) - at(sans)) * m.slab + (at(flare) - at(sans)) * m.flare + m.sb * (1 - 1 / m.track);
   },
 });
 
-/** What spaces a face whose sides measure `sides`, and `slab` with its serifs out. */
-export const spacing = (sides: Sides, slab: Sides): Spacer<Metrics> =>
+/** What spaces a face whose sides measure `sides` in the sans, `slab` in the slab and `flare` in the serif. */
+export const spacing = (sides: Sides, slab: Sides, flare: Sides): Spacer<Metrics> =>
   spacer((name) => {
-    if (sides[name]) return [policy, { left: measured(sides[name][0], slab[name][0]), right: measured(sides[name][1], slab[name][1]) }];
+    if (sides[name]) return [policy, { left: measured(sides[name][0], slab[name][0], (flare[name] ?? sides[name])[0]), right: measured(sides[name][1], slab[name][1], (flare[name] ?? sides[name])[1]) }];
     if (TABLE[name]) return [policy, TABLE[name]];
   });

@@ -10,6 +10,7 @@
 
 import type { Drawn } from '../face.ts';
 import type { Side, Stroke } from '../glyph/stroke.ts';
+import type { Point } from '../sfnt/types.ts';
 import { flow } from './flow.ts';
 
 const RAD = Math.PI / 180;
@@ -20,7 +21,8 @@ export function slant(d: Drawn, deg: number, about: number, light: number): Draw
     const dy = Math.sin(p.a * RAD);
     const a = Math.atan2(dy, Math.cos(p.a * RAD) + k * dy) / RAD;
     // The direction nearest the one it had: a turn past 360 stays one.
-    return { ...p, x: p.x + (p.y - about) * k, a: a + 360 * Math.round((p.a - a) / 360) };
+    const over = (v: Point): Point => ({ x: v.x + v.y * k, y: v.y });
+    return { ...p, x: p.x + (p.y - about) * k, a: a + 360 * Math.round((p.a - a) / 360), ...(p.into ? { into: over(p.into) } : {}), ...(p.onto ? { onto: over(p.onto) } : {}) };
   };
   return {
     ...d,

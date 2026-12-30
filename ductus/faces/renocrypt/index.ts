@@ -1,20 +1,21 @@
 /**
- * Renocrypt: a grotesque with an even stroke, made to be read by people who read a lot, from Thin to Black and from sans to slab.
+ * Renocrypt: a sans, a slab and a serif on one skeleton, made to be read by people who read a lot, from Thin to Black.
  *
  * One family in two fonts, since a roman a cannot become an italic one: this one, and `renocrypt-italic`, which draws the same
- * glyphs with the italic's measures and leans them. In each the serifs grow out of the sans on an axis of their own (`SERF`),
+ * glyphs with the italic's measures and leans them. In each, one axis (`SERF`) runs from the sans at 0 to the slab at 100 and the serif at 200,
  * kerning is measured from the outlines, and five OpenType features (tnum, zero, ss01, ss02, case) reach the alternates
  * among its 239 glyphs. notes.md is its brief.
  */
 
-import type { Face, FeatureSpec, Location } from '../../src/face.ts';
+import type { Drawn, Face, FeatureSpec, Location } from '../../src/face.ts';
 import { kerningOf, type KerningTable } from '../../src/kit/kerning.ts';
 import { slant } from '../../src/kit/slant.ts';
 import { BRACES } from './braces.ts';
 import { KERNING } from './kerning.ts';
 import { glyphs } from './glyphs.ts';
 import { MASTERS } from './masters.ts';
-import { SIDES, SLAB } from './sides.ts';
+import { blend } from './parts.ts';
+import { FLARE, SIDES, SLAB } from './sides.ts';
 import { AXES, DESIGN, DESIGN_SPECS, gradeShift, resolve, type Design, type Metrics } from './space.ts';
 import { spacing, type Sides } from './spacing.ts';
 
@@ -81,12 +82,19 @@ interface Style {
   lean: number;
   sides: Sides;
   slab: Sides;
+  flare: Sides;
   kerning: KerningTable;
   braces: Record<string, Location[]>;
 }
 
-export function style({ family, design, lean, sides, slab, kerning, braces }: Style): Face<Design, Metrics> {
-  const spaced = glyphs(spacing(sides, slab));
+/** A glyph leant over, its rounds solved anew where a letter is solved and run straight between: see `settled`. */
+const leant = (draw: (m: Metrics) => Drawn, lean: number) => (m: Metrics): Drawn => {
+  const at = m.corners().map(([k, share]) => [slant(draw(k), lean, k.xh / 2, k.light), share] as const);
+  return { strokes: blend(at.map(([d, share]) => [d.strokes, share])), advance: at.reduce((n, [d, share]) => n + d.advance * share, 0) };
+};
+
+export function style({ family, design, lean, sides, slab, flare, kerning, braces }: Style): Face<Design, Metrics> {
+  const spaced = glyphs(spacing(sides, slab, flare));
   return {
     family,
     vendor: 'RNCR',
@@ -95,8 +103,6 @@ export function style({ family, design, lean, sides, slab, kerning, braces }: St
     masters: MASTERS,
     braces,
     targets: {
-      // Every axis: the instrument's font, and the one for designers.
-      flex: { family: 'Renocrypt Flex' },
       // The axes a page binds to its system (weight, size, scheme) and the serif, the drawing held at its
       // defaults: sharp, of normal aperture and contrast.
       web: { family: 'Renocrypt', axes: ['wght', 'SERF', 'opsz', 'GRAD'], pin: { ROND: 0, APRT: 25, CNTR: 20 } },
@@ -107,10 +113,10 @@ export function style({ family, design, lean, sides, slab, kerning, braces }: St
     finish: (m) => ({ round: m.round, bolden: gradeShift(m) }),
     vertical: (m) => ({ xHeight: m.xh, capHeight: m.cap, ascender: 950, descender: -250 }),
     ...(lean ? { slant: lean } : {}),
-    glyphs: lean ? spaced.map((g) => ({ ...g, draw: (m) => slant(g.draw(m), lean, m.xh / 2, m.light) })) : spaced,
+    glyphs: lean ? spaced.map((g) => ({ ...g, draw: leant(g.draw, lean) })) : spaced,
     kerning: kerningOf(kerning),
     features: FEATURES,
   };
 }
 
-export const renocrypt = style({ family: 'Renocrypt', design: DESIGN, lean: 0, sides: SIDES, slab: SLAB, kerning: KERNING, braces: BRACES });
+export const renocrypt = style({ family: 'Renocrypt', design: DESIGN, lean: 0, sides: SIDES, slab: SLAB, flare: FLARE, kerning: KERNING, braces: BRACES });

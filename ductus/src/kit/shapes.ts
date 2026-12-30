@@ -199,13 +199,22 @@ export function ovalSlantShortfall(t: number, rx: number, ry: number, theta: num
   return 1 - (1 + q ** n) ** (-1 / n);
 }
 
+/** A side moved by `f`, its handles with it. */
+const carried = (f: (s: Side) => Side, s: Side): Side => {
+  const to = f(s);
+  const by = (v: { x: number; y: number }) => {
+    const end = f({ ...s, x: s.x + v.x, y: s.y + v.y });
+    return { x: end.x - to.x, y: end.y - to.y };
+  };
+  return { ...to, ...(s.into ? { into: by(s.into) } : {}), ...(s.onto ? { onto: by(s.onto) } : {}) };
+};
 const mapSides = (d: Drawn, f: (s: Side) => Side, swap = false): Drawn => ({
   advance: d.advance,
   strokes: d.strokes.map((s) => ({
     ...s,
     ribs: s.ribs.map((r) => {
-      const l = f(r.l);
-      const rr = f(r.r);
+      const l = carried(f, r.l);
+      const rr = carried(f, r.r);
       if (!swap) return { ...r, l, r: rr };
       return { ...r, l: rr, r: l, round: Array.isArray(r.round) ? [r.round[1], r.round[0]] : r.round };
     }),

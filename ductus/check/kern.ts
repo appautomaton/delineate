@@ -12,10 +12,14 @@ gently();
 const args = process.argv.slice(2);
 const dry = args.includes('--dry');
 const key = args.find((a) => !a.startsWith('--')) ?? DEFAULT_FACE;
-const face = FACES[key];
-if (!face) throw new Error(`No face "${key}"; faces: ${Object.keys(FACES).join(', ')}`);
+const whole = FACES[key];
+if (!whole) throw new Error(`No face "${key}"; faces: ${Object.keys(FACES).join(', ')}`);
+// Over the axes some font of the face has: what every one of them holds still moves nothing.
+const face = { ...whole, axes: whole.axes.filter((a) => Object.values(whole.targets).some((t) => !t.axes || t.axes.includes(a.tag))) };
 const t0 = performance.now();
-const o = CHOOSE_OPTIONS;
+// Renocrypt's letters were spaced one by one, so kerning opens none of its pairs that do not run into each other. Its italic n ends in a
+// hook, which holds two stems wide apart, and half of that would keep the o out from under the T.
+const o = { ...CHOOSE_OPTIONS, trust: key.startsWith('renocrypt'), ...(key === 'renocrypt-italic' && { clear: 0.35 }) };
 const c = chooseKerning(face, face.design, o);
 const { table } = c;
 

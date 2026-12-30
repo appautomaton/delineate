@@ -1,4 +1,4 @@
-// Every character of Renocrypt in a case, with the slabs coming out where a hand, or a wave, goes over them.
+// Every character of Renocrypt in a case, going from the sans over the slab to the serif where a hand, or a wave, goes over them.
 
 import { calm, clamp, mix, need, perform, wake } from "./plate.ts";
 
@@ -6,6 +6,8 @@ const LINGER = 2;
 /** How far the wave reaches, in cells, and how many it goes in a second. */
 const REACH = 3.4;
 const PACE = 7;
+/** Where the axis comes to the serif. The slab is halfway. */
+const SERIF = 200;
 
 export function sorts(host: HTMLElement): void {
   const box = need(host, "[data-case]"), said = need(host, "output");
@@ -37,7 +39,7 @@ export function sorts(host: HTMLElement): void {
     const v = Math.round(c.v * 40) / 40; // in forty steps, so the browser may keep the shapes it has made
     if (v === c.put) return;
     c.put = v;
-    c.el.style.fontVariationSettings = `"wght" ${Math.round(mix(300, 800, v))}, "SERF" ${Math.round(v * 100)}, "opsz" 48`;
+    c.el.style.fontVariationSettings = `"wght" ${Math.round(mix(300, 800, v))}, "SERF" ${Math.round(v * SERIF)}, "opsz" 48`;
   };
   if (calm) cells.forEach((c, i) => ((c.v = i / (cells.length - 1)), put(c)));
 
@@ -62,7 +64,7 @@ export function sorts(host: HTMLElement): void {
         top = Math.max(top, c.v);
         put(c);
       }
-      const now = Math.round(top * 20) * 5;
+      const now = Math.round(top * 20) * (SERIF / 20);
       if (now !== most) said.textContent = `"SERF" ${(most = now)}`;
       return moving || front;
     },

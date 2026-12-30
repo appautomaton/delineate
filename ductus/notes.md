@@ -13,7 +13,7 @@ and what draws by hand can write with the same strokes: the landing page's headl
 - **Any other site** may take a family by its stylesheet: `type/appautomaton.css` for the pair, which unlike `type.css` sets no grade, and
   the two below. README says how. Those addresses, and the family names in them, are promises: never move or rename one.
 - **Another family.** `type/delineate.css` and `type/renocrypt.css` each name a roman and an italic under one family name, for every
-  weight they have. The serif is `font-variation-settings: "SERF" 100`, or anything from 0. The site carries them
+  weight they have. The serif is `font-variation-settings: "SERF" 100` in Delineate, or anything from 0. In Renocrypt 100 is the slab and 200 the serif. The site carries them
   (`writeFamilies(out)`), and a page that does not ask for one fetches nothing of it. The type page (below) is set in all of them.
 - **The strokes.** `setLine(FACES.serif, "words", { size, at, tracking })` (`setting.ts`) sets a line as the browser does,
   kerned, and gives each letter's outline and its strokes in the order they are made, each as its two sides.
@@ -49,7 +49,7 @@ at headline size. Everything else is drawn between them.
 
 ## Renocrypt
 
-A grotesque of its own, from Thin to Black and from sans to slab, with a written italic: one family in two fonts
+A sans, a slab and a serif on one skeleton, from Thin to Black, with an italic for each: one family in two fonts
 (`faces/renocrypt/`, `faces/renocrypt-italic/`). `faces/renocrypt/notes.md` is its brief. A page takes it with `type/renocrypt.css`, and the bench shows it at `?face=renocrypt`.
 
 ## Delineate
@@ -73,7 +73,7 @@ other letters. A click opens the type page. `node ductus/card/build.ts` builds i
   Then say in `site/page.html` what is now on the card.
 - **`bake.ts`** takes only the letters those lines need, from the drawings, when the site is built, so the card is never behind
   them. It adds a weight between two others wherever a letter would stray by more than 2.4 thousandths of an em, and a stop of the serif
-  wherever one would stray by more than 6 on its way. Renocrypt is taken at five weights, with and without serifs. Delineate's italic is taken at
+  wherever one would stray by more than 6 on its way. Renocrypt's letters go from the sans over the slab to the serif. Delineate's italic is taken at
   five stops of the serif, because its last strokes don't grow in a straight line. A letter that changes its form as the serif grows is shown
   from the start in the form it comes to. `pack.ts` makes text of the numbers, 14 KB packed for all four sides.
 - **`word.ts`** runs a word between those places, letter by letter, sets it with its own advances and kerning, and traces it,
@@ -92,7 +92,7 @@ What holds for it:
 - **Letters are whole.** Cut by the foot of the card the word could be an eighth larger, but the italic `y` loses the tail it is
   worth showing for.
 - **The paper side is deeper than the page's paper.** At nearly the same colour it looked like a stain on the page.
-- **Asked for less motion, it stands still** as one picture of the family, from thin to black and from sans to slab.
+- **Asked for less motion, it stands still** as one picture of the family, from thin to black and from sans to serif.
 
 ## The type page
 
@@ -102,7 +102,7 @@ their fonts can do. The letters are the picture, and they are the web fonts them
 `/ductus/`.
 
 - **One plate shows one thing, and one thing is shown once**, in the family that shows it best: the way from sans to serif, the
-  field of weight and serif, a letter written stroke by stroke, the italic and a report in Delineate; weight, the slab, the cut from roman to
+  field of weight and serif, a letter written stroke by stroke, the italic and a report in Delineate; weight, the way from sans over slab to serif, the cut from roman to
   italic and the features in Renocrypt; size, grade and kerning in AppAutomaton. A new family brings the plates it has a reason for,
   not a set of all of them.
 - **The words are the demonstration.** "Quiet figures, large claims" goes from the light sans to the bold serif, and "Thin ice, black
@@ -143,14 +143,14 @@ their fonts can do. The letters are the picture, and they are the web fonts them
 In this order, with `<face>` as `serif`, `sans`, `renocrypt`, `renocrypt-italic`, `delineate` or `delineate-italic` (a family and
 its italic share their drawings, so do both):
 
-    node ductus/check/space.ts <face>        measures the sides of the letters
+    node ductus/check/space.ts <face>        measures the sides of the letters (not Renocrypt's, which were set one by one)
     node ductus/check/kern.ts <face>         measures the kerning on top of them
     node ductus/check/braces.ts <face>       chooses where single letters need a drawing of their own
     npm run ductus:check                     the font against the drawings, at every probe; must find no fault
     node ductus/check/typography.ts <face>   spacing, heights and weights a reader would trip on
 
-Kerning, braces and fidelity take minutes and heat the machine for a face with Renocrypt's seven axes. Delineate has three, and its take seconds. Look at a letter on the
-bench at every weight until it is right, and run them once, when the drawing is final.
+Kerning takes a minute for a Renocrypt font and seconds for a Delineate one, and the rest take seconds. They look only along the axes that some font of the face has, so
+every axis a font gains multiplies all of it. Look at a letter on the bench at every weight until it is right, and run them when the drawing is final.
 
 `node ductus/check/build.ts <out.ttf> <face> web` writes a TrueType file and the sidecar that `check/validate.py` reads, which
 puts it through fontTools, the OpenType Sanitizer and HarfBuzz (`uv`).

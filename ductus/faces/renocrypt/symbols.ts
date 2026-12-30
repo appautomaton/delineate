@@ -7,11 +7,11 @@
  */
 
 import type { Rib, Side, Stroke } from '../../src/glyph/stroke.ts';
-import { S, bar, cut, ends, rib, shift, stem, turn, type Box } from '../../src/kit/shapes.ts';
+import { S, bar, ends, rib, shift, stem, turn, type Box } from '../../src/kit/shapes.ts';
 import { across, diagonal, inset, ovals } from '../../src/kit/anatomy.ts';
 import type { Body, Draw, Glyph } from '../../src/kit/spacing.ts';
 import { C, M, R, T, capWidth } from './capitals.ts';
-import { after, bowlEnd, diagW, fair, loop, openRound, pointThin, small, toPoint } from './parts.ts';
+import { after, bowlEnd, diagW, disc, fair, loop, openRound, pointThin, small, toPoint } from './parts.ts';
 import { arm, arrowleft, half, mStem, mThin, mathAxis } from './signs.ts';
 import { heavier, type Metrics } from './space.ts';
 
@@ -146,7 +146,7 @@ function degree(m: Metrics, x0: number): Body {
 function little(m: Metrics, size: number, pen: (m: Metrics) => number): Metrics {
   const at = (k: Metrics): Metrics => {
     const s = pen(k);
-    return { ...k, cap: k.cap * size, capO: k.capO * size * 0.8, stem: s, capStem: s, capThin: s * 0.95, capBar: s * 0.95, capCounter: capWidth(k) * size - 2 * s };
+    return { ...k, cap: k.cap * size, capO: k.capO * size * 0.8, stem: s, capStem: s, thin: s * 0.92, capThin: s * 0.95, capBar: s * 0.95, capCounter: capWidth(k) * size - 2 * s };
   };
   return { ...at(m), black: at(m.black) };
 }
@@ -157,7 +157,8 @@ const ringed = (letter: Draw<Metrics>, size: number, dx: number): Draw<Metrics> 
   const w = heavier(m, (k) => k.stem, 0.56, -0.24);
   const box: Box = { x0, x1: x0 + d * 1.01, y0: m.cap / 2 - d / 2, y1: m.cap / 2 + d / 2 };
   const k = little(m, size, (q) => heavier(q, (p) => p.stem, 0.68, -0.24));
-  const inner = letter(k, 0);
+  // At this size it is the sans's letter in all three.
+  const inner = letter({ ...k, slab: 0, flare: 0 }, 0);
   const at = shift({ strokes: inner.strokes, advance: 0 }, (box.x0 + box.x1 - inner.x1) / 2 + d * dx, (m.cap - k.cap) / 2);
   return { strokes: [loop({ ...m, t: 0.57, ti: 0.57 }, box, inset(box, w, w * 0.96)), ...after(1, at.strokes)], x1: box.x1 };
 };
@@ -173,10 +174,9 @@ function trademark(m: Metrics, x0: number): Body {
 
 /** •: the point, grown, at the middle of the lowercase. */
 function bullet(m: Metrics, x0: number): Body {
-  const w = 156 + 62 * m.heavy - 40 * m.light;
+  const w = 176 + 66 * m.heavy - 44 * m.light;
   const y = m.xh * 0.5;
-  const at = { joint: 'free', terminal: 'stem' } as const;
-  return { strokes: [{ role: 'dot', ribs: [rib(x0, y, 0, w, { line: true, ...at }), rib(x0 + w, y, 0, w, at)] }], x1: x0 + w };
+  return { strokes: [disc(x0 + w / 2, y, w)], x1: x0 + w };
 }
 
 // Quotation, math, arrows ————————————————————————————————————————————————————
@@ -205,8 +205,7 @@ function divide(m: Metrics, x0: number): Body {
   const [cx, y] = [x0 + h, mathAxis(m)];
   const w = heavier(m, (k) => k.point, 0.92, -0.14);
   const off = mThin(m) / 2 + w / 2 + 50 - 8 * m.heavy;
-  const at = { joint: 'free', terminal: 'stem' } as const;
-  const dot = (cy: number): Stroke => ({ role: 'dot', ribs: [rib(cx - w / 2, cy, 0, w, { line: true, ...at }), rib(cx + w / 2, cy, 0, w, at)] });
+  const dot = (cy: number): Stroke => disc(cx, cy, w);
   return { strokes: [bar(x0, x0 + 2 * h, y, mThin(m)), dot(y + off), dot(y - off)], x1: x0 + 2 * h };
 }
 

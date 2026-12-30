@@ -236,6 +236,8 @@ export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design, 
 
   // 3. Unexpected negative sidebearings and giant sidebearing canyons on non-tabular letters.
   const negExceptions = new Set(['f', 'j', 'J', 'f_i', 'f_l', 'f_f', 'f_f_i', 'f_f_l', 'tilde', 'emdash', 'endash']);
+  // Renocrypt's letters stand where they were measured to, one by one, and their serifs and hooks reach over their edges on purpose.
+  const reaching = face.family.startsWith('Renocrypt');
   const nDef = byName.get('n');
   const hDef = byName.get('H');
   for (const w of weights) {
@@ -257,7 +259,7 @@ export function lintFace<D, M>(rawFace: Face<D, M>, design: D = rawFace.design, 
         const b = boundsOf(contours);
         const lsb = b.xMin;
         const rsb = advance - b.xMax;
-        if (!negExceptions.has(def.name) && !negExceptions.has(baseName) && (lsb < -2 || rsb < -2)) {
+        if (!reaching && !negExceptions.has(def.name) && !negExceptions.has(baseName) && (lsb < -2 || rsb < -2)) {
           issues.push({
             severity: 'error',
             rule: 'negative-sb',
