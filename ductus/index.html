@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ductus · delineate</title>
+<meta name="description" content="Delineate, Renocrypt and AppAutomaton: three type families drawn in code stroke by stroke, and what each can do as a variable font, moving under your hand.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>
+  (() => {
+    const root = document.documentElement;
+    root.dataset.theme = "day";
+    try {
+      const asked = new URLSearchParams(location.search).get("light"), saved = localStorage.getItem("delineate-theme");
+      root.dataset.theme = [asked, saved].find((v) => v === "day" || v === "night") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day");
+      if (localStorage.getItem("delineate-pace") === "full") root.dataset.pace = "full";
+    } catch {}
+  })();
+</script>
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+<link rel="preload" href="../type/delineate.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../type/renocrypt.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../type/type.css?316b76f7">
+<link rel="stylesheet" href="../type/delineate.css?316b76f7">
+<link rel="stylesheet" href="../type/renocrypt.css?316b76f7">
+<link rel="stylesheet" href="page/page.css?316b76f7">
+<script type="module" src="page/main.js?316b76f7"></script>
+<link rel="canonical" href="https://delineate.appautomaton.com/ductus/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="delineate">
+<meta property="og:title" content="Ductus · delineate">
+<meta property="og:description" content="Delineate, Renocrypt and AppAutomaton: three type families drawn in code stroke by stroke, and what each can do as a variable font, moving under your hand.">
+<meta property="og:url" content="https://delineate.appautomaton.com/ductus/">
+<meta property="og:image" content="https://delineate.appautomaton.com/ductus/card.jpg">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="Ductus: the names of three type families, Delineate on navy, Renocrypt on green and AppAutomaton on paper, each set in itself and going from thin to bold.">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<header class="bar">
+  <a class="home" href="../">delineate</a>
+  <h1>Ductus</h1>
+  <nav aria-label="Ductus">
+    <button type="button" data-light>Night</button>
+    <a href="https://github.com/appautomaton/delineate/tree/main/ductus">Source</a>
+  </nav>
+</header>
+
+<main>
+  <nav class="names" aria-label="The families" data-names>
+    <a class="navy" href="#delineate" aria-label="Delineate"><span class="name" data-name="delineate"><span>Delin</span><span>eate</span></span><small>A sans and a serif cut by one chisel</small></a>
+    <a class="green" href="#renocrypt" aria-label="Renocrypt"><span class="name" data-name="renocrypt"><span>Reno</span><span>crypt</span></span><small>From hairline to black</small></a>
+    <a class="sheet" href="#appautomaton" aria-label="AppAutomaton"><span class="name" data-name="appautomaton"><span class="sans">App</span><span>Automaton</span></span><small>The pair this site is set in</small></a>
+  </nav>
+
+  <article class="family delineate" id="delineate" aria-labelledby="delineate-h">
+    <section class="plate navy" data-plate="serif">
+      <header class="lead"><h2 id="delineate-h">Delineate</h2><p>For reports, slides and anything a company signs. The sans is light and quiet in a paragraph. The serif is bold and sharp, and stands on flat slabs. They are one font.</p></header>
+      <p class="big" data-text>Quiet figures,<br>large claims</p>
+      <div class="rail" data-rail="Serif" data-ends="Sans, Serif" data-stops="0, 50, 100"></div>
+      <div class="say"><h3>One axis from sans to serif</h3><p>The serifs grow out of the ends of the strokes. The g has one storey in the sans and two in the serif, and no drawing lies between those, so the font changes it halfway.</p><output></output></div>
+    </section>
+
+    <section class="plate paper" data-plate="space">
+      <div class="space">
+        <p class="one" data-one aria-hidden="true">a</p>
+        <div class="field" data-field aria-hidden="true"></div>
+      </div>
+      <div class="pick" role="group" aria-label="Letter" data-pick="agReQ&amp;5"></div>
+      <div class="say"><h3>Six drawings, and everything between them</h3><p>The six letters in full ink are drawn. The font works out all the others, at any weight and any serif. A dot marks a place where this letter bent on the way and was given a drawing of its own. Point anywhere in the field.</p><output></output></div>
+    </section>
+
+    <section class="plate navy" data-plate="written">
+      <div class="written"><svg data-written role="img" aria-label="A letter written stroke by stroke"></svg><div><svg data-near aria-hidden="true"></svg><p class="about" data-about></p></div></div>
+      <div class="pick" role="group" aria-label="Letter" data-pick="Q&amp;Rfge"></div>
+      <div class="rail" data-rail="Written" data-ends="Set down, Finished"></div>
+      <div class="say"><h3>Written, then cut</h3><p>A ductus is the order and direction of the strokes in a letter. Every letter here is kept that way, as whole strokes that overlap, and the outline is what they leave.</p><output></output></div>
+    </section>
+
+    <section class="plate paper" data-plate="hand">
+      <p class="big italic" data-text>In a fine,<br>firm hand</p>
+      <div class="rail" data-rail="Serif" data-ends="Sans, Serif" data-stops="0, 50, 100"></div>
+      <div class="say"><h3>An italic that picks up a pen</h3><p>On the sans it leans 12° and stays itself. On the serif it is written: the a has one storey, the f goes below the line, and the last strokes turn up.</p><output></output></div>
+    </section>
+
+    <section class="plate sheet report" aria-label="Delineate in a report">
+      <h3>The white between letters is drawn too</h3>
+      <p class="stand">Two stems stand apart by a share of the white inside the letter. That share is set four times, for small letters and capitals, sans and serif. Every other letter is measured against those.</p>
+      <figure>
+        <div class="pairs" style="--all: 5354; --two: 2800"><div><svg viewBox="0 -720 1084 740" style="--w: 1084" aria-hidden="true"><rect class="inside" x="151.5" y="-494.5" width="247" height="494.5"/><rect class="between" x="473" y="-494.5" width="146" height="494.5"/><path d="M151.5 -494.5L151.5 -490.5L151.5 -490C151.5 -487.9 151.5 -488.6 151.5 -486.5L151.5 -8C151.5 -5.6 151.5 -6.4 151.5 -4L151.5 -4L151.5 0C151.5 0 151.5 0 151.5 0L77 0C77 0 77 0 77 0L77 -4L77 -4C77 -6.4 77 -5.6 77 -8L77 -486.5C77 -488.6 77 -487.9 77 -490L77 -490.5L77 -494.5C77 -494.5 77 -494.5 77 -494.5L151.5 -494.5C151.5 -494.5 151.5 -494.5 151.5 -494.5ZM114.3 -378.5C126.8 -396.1 144.7 -420.5 151.5 -429.5C194.9 -487.2 245.9 -507 305.9 -507C415 -507 473 -441.3 473 -301.6L473 -8C473 -5.6 473 -6.4 473 -4L473 -4L473 0C473 0 473 0 473 0L398.5 0C398.5 0 398.5 0 398.5 0L398.5 -4L398.5 -4C398.5 -6.4 398.5 -5.6 398.5 -8L398.5 -296.7C398.5 -399.7 357.3 -446 281.2 -446C197 -446 151.5 -389.4 151.5 -304.5C151.5 -267.3 151.5 -274.7 151.5 -230C151.5 -230 151.5 -230 151.5 -230L114.3 -378.5C114.3 -378.5 114.3 -378.5 114.3 -378.5ZM693.5 -494.5L693.5 -490.5L693.5 -490C693.5 -487.9 693.5 -488.6 693.5 -486.5L693.5 -8C693.5 -5.6 693.5 -6.4 693.5 -4L693.5 -4L693.5 0C693.5 0 693.5 0 693.5 0L619 0C619 0 619 0 619 0L619 -4L619 -4C619 -6.4 619 -5.6 619 -8L619 -486.5C619 -488.6 619 -487.9 619 -490L619 -490.5L619 -494.5C619 -494.5 619 -494.5 619 -494.5L693.5 -494.5C693.5 -494.5 693.5 -494.5 693.5 -494.5ZM656.3 -378.5C668.8 -396.1 686.7 -420.5 693.5 -429.5C736.9 -487.2 787.9 -507 847.9 -507C957 -507 1015 -441.3 1015 -301.6L1015 -8C1015 -5.6 1015 -6.4 1015 -4L1015 -4L1015 0C1015 0 1015 0 1015 0L940.5 0C940.5 0 940.5 0 940.5 0L940.5 -4L940.5 -4C940.5 -6.4 940.5 -5.6 940.5 -8L940.5 -296.7C940.5 -399.7 899.3 -446 823.2 -446C739 -446 693.5 -389.4 693.5 -304.5C693.5 -267.3 693.5 -274.7 693.5 -230C693.5 -230 693.5 -230 693.5 -230L656.3 -378.5C656.3 -378.5 656.3 -378.5 656.3 -378.5Z"/></svg><b>59%</b><span>Sans, small letters</span></div><div><svg viewBox="0 -720 1470 740" style="--w: 1470" aria-hidden="true"><rect class="inside" x="171.5" y="-700" width="392" height="700"/><rect class="between" x="642" y="-700" width="186" height="700"/><path d="M171.5 -700L171.5 -696L171.5 -695.5C171.5 -693.4 171.5 -694.1 171.5 -692L171.5 -8C171.5 -5.6 171.5 -6.4 171.5 -4L171.5 -4L171.5 0C171.5 0 171.5 0 171.5 0L93 0C93 0 93 0 93 0L93 -4L93 -4C93 -6.4 93 -5.6 93 -8L93 -692C93 -694.1 93 -693.4 93 -695.5L93 -696L93 -700C93 -700 93 -700 93 -700L171.5 -700C171.5 -700 171.5 -700 171.5 -700ZM642 -700L642 -696L642 -695.5C642 -693.4 642 -694.1 642 -692L642 -8C642 -5.6 642 -6.4 642 -4L642 -4L642 0C642 0 642 0 642 0L563.5 0C563.5 0 563.5 0 563.5 0L563.5 -4L563.5 -4C563.5 -6.4 563.5 -5.6 563.5 -8L563.5 -692C563.5 -694.1 563.5 -693.4 563.5 -695.5L563.5 -696L563.5 -700C563.5 -700 563.5 -700 563.5 -700L642 -700C642 -700 642 -700 642 -700ZM132.3 -388L602.8 -388C602.8 -388 602.8 -388 602.8 -388L602.8 -322.5C602.8 -322.5 602.8 -322.5 602.8 -322.5L132.3 -322.5C132.3 -322.5 132.3 -322.5 132.3 -322.5L132.3 -388C132.3 -388 132.3 -388 132.3 -388ZM906.5 -700L906.5 -696L906.5 -695.5C906.5 -693.4 906.5 -694.1 906.5 -692L906.5 -8C906.5 -5.6 906.5 -6.4 906.5 -4L906.5 -4L906.5 0C906.5 0 906.5 0 906.5 0L828 0C828 0 828 0 828 0L828 -4L828 -4C828 -6.4 828 -5.6 828 -8L828 -692C828 -694.1 828 -693.4 828 -695.5L828 -696L828 -700C828 -700 828 -700 828 -700L906.5 -700C906.5 -700 906.5 -700 906.5 -700ZM1377 -700L1377 -696L1377 -695.5C1377 -693.4 1377 -694.1 1377 -692L1377 -8C1377 -5.6 1377 -6.4 1377 -4L1377 -4L1377 0C1377 0 1377 0 1377 0L1298.5 0C1298.5 0 1298.5 0 1298.5 0L1298.5 -4L1298.5 -4C1298.5 -6.4 1298.5 -5.6 1298.5 -8L1298.5 -692C1298.5 -694.1 1298.5 -693.4 1298.5 -695.5L1298.5 -696L1298.5 -700C1298.5 -700 1298.5 -700 1298.5 -700L1377 -700C1377 -700 1377 -700 1377 -700ZM867.3 -388L1337.8 -388C1337.8 -388 1337.8 -388 1337.8 -388L1337.8 -322.5C1337.8 -322.5 1337.8 -322.5 1337.8 -322.5L867.3 -322.5C867.3 -322.5 867.3 -322.5 867.3 -322.5L867.3 -388C867.3 -388 867.3 -388 867.3 -388Z"/></svg><b>47%</b><span>Sans, capitals</span></div><div><svg viewBox="0 -720 1128 740" style="--w: 1128" aria-hidden="true"><rect class="inside" x="181.5" y="-463" width="214" height="463"/><rect class="between" x="475" y="-463" width="191" height="463"/><path d="M181.5 -463L181.5 -429L181.5 -428.5C181.5 -404.2 181.5 -412.3 181.5 -388L181.5 -68C192.5 -48.9 203.6 -33.3 211.6 -27L241.7 -27L241.7 0C241.7 0 241.7 0 241.7 0L38 0C38 0 38 0 38 0L38 -27L70 -27C79.1 -34.1 91.9 -50.5 102 -68L102 -388C91.3 -406.6 79.9 -422.3 71.9 -428.5L41.8 -429L41.8 -456C41.8 -456 41.8 -456 41.8 -456L181.5 -463C181.5 -463 181.5 -463 181.5 -463ZM141.8 -327C165.6 -357.6 164.9 -356.8 181.5 -378C237.6 -449.8 300.9 -474.5 359.1 -474.5C447.8 -474.5 475 -417.1 475 -305.6L475 -68C485.1 -50.5 497.9 -34.1 507 -27L539 -27L539 0C539 0 539 0 539 0L335.3 0C335.3 0 335.3 0 335.3 0L335.3 -27L365.4 -27C373.4 -33.3 384.5 -48.9 395.5 -68L395.5 -310.2C395.5 -389.2 374 -423 318.5 -423C269.8 -423 228.4 -397 181.5 -330C164.8 -306.1 165.8 -306.9 141.8 -272.5C141.8 -272.5 141.8 -272.5 141.8 -272.5L141.8 -327C141.8 -327 141.8 -327 141.8 -327ZM745.5 -463L745.5 -429L745.5 -428.5C745.5 -404.2 745.5 -412.3 745.5 -388L745.5 -68C756.5 -48.9 767.6 -33.3 775.6 -27L805.7 -27L805.7 0C805.7 0 805.7 0 805.7 0L602 0C602 0 602 0 602 0L602 -27L634 -27C643.1 -34.1 655.9 -50.5 666 -68L666 -388C655.3 -406.6 643.9 -422.3 635.9 -428.5L605.8 -429L605.8 -456C605.8 -456 605.8 -456 605.8 -456L745.5 -463C745.5 -463 745.5 -463 745.5 -463ZM705.8 -327C729.6 -357.6 728.9 -356.8 745.5 -378C801.6 -449.8 864.9 -474.5 923.1 -474.5C1011.8 -474.5 1039 -417.1 1039 -305.6L1039 -68C1049.1 -50.5 1061.9 -34.1 1071 -27L1103 -27L1103 0C1103 0 1103 0 1103 0L899.3 0C899.3 0 899.3 0 899.3 0L899.3 -27L929.4 -27C937.4 -33.3 948.5 -48.9 959.5 -68L959.5 -310.2C959.5 -389.2 938 -423 882.5 -423C833.8 -423 792.4 -397 745.5 -330C728.8 -306.1 729.8 -306.9 705.8 -272.5C705.8 -272.5 705.8 -272.5 705.8 -272.5L705.8 -327C705.8 -327 705.8 -327 705.8 -327Z"/></svg><b>89%</b><span>Serif, small letters</span></div><div><svg viewBox="0 -720 1672 740" style="--w: 1672" aria-hidden="true"><rect class="inside" x="214" y="-700" width="408" height="700"/><rect class="between" x="715" y="-700" width="242" height="700"/><path d="M285.7 -700L285.7 -673L246 -672.5C236.6 -665.1 223.8 -648.9 214 -632L214 -68C224.1 -50.5 236.9 -34.1 246 -27L285.7 -27L285.7 0C285.7 0 285.7 0 285.7 0L49.3 0C49.3 0 49.3 0 49.3 0L49.3 -27L89 -27C98.1 -34.1 110.9 -50.5 121 -68L121 -632C111.2 -648.9 98.4 -665.1 89 -672.5L49.3 -673L49.3 -700C49.3 -700 49.3 -700 49.3 -700L285.7 -700C285.7 -700 285.7 -700 285.7 -700ZM786.7 -700L786.7 -673L747 -672.5C737.6 -665.1 724.8 -648.9 715 -632L715 -68C725.1 -50.5 737.9 -34.1 747 -27L786.7 -27L786.7 0C786.7 0 786.7 0 786.7 0L550.3 0C550.3 0 550.3 0 550.3 0L550.3 -27L590 -27C599.1 -34.1 611.9 -50.5 622 -68L622 -632C612.2 -648.9 599.4 -665.1 590 -672.5L550.3 -673L550.3 -700C550.3 -700 550.3 -700 550.3 -700L786.7 -700C786.7 -700 786.7 -700 786.7 -700ZM167.5 -374L668.5 -374C668.5 -374 668.5 -374 668.5 -374L668.5 -340C668.5 -340 668.5 -340 668.5 -340L167.5 -340C167.5 -340 167.5 -340 167.5 -340L167.5 -374C167.5 -374 167.5 -374 167.5 -374ZM1121.7 -700L1121.7 -673L1082 -672.5C1072.6 -665.1 1059.8 -648.9 1050 -632L1050 -68C1060.1 -50.5 1072.9 -34.1 1082 -27L1121.7 -27L1121.7 0C1121.7 0 1121.7 0 1121.7 0L885.3 0C885.3 0 885.3 0 885.3 0L885.3 -27L925 -27C934.1 -34.1 946.9 -50.5 957 -68L957 -632C947.2 -648.9 934.4 -665.1 925 -672.5L885.3 -673L885.3 -700C885.3 -700 885.3 -700 885.3 -700L1121.7 -700C1121.7 -700 1121.7 -700 1121.7 -700ZM1622.7 -700L1622.7 -673L1583 -672.5C1573.6 -665.1 1560.8 -648.9 1551 -632L1551 -68C1561.1 -50.5 1573.9 -34.1 1583 -27L1622.7 -27L1622.7 0C1622.7 0 1622.7 0 1622.7 0L1386.3 0C1386.3 0 1386.3 0 1386.3 0L1386.3 -27L1426 -27C1435.1 -34.1 1447.9 -50.5 1458 -68L1458 -632C1448.2 -648.9 1435.4 -665.1 1426 -672.5L1386.3 -673L1386.3 -700C1386.3 -700 1386.3 -700 1386.3 -700L1622.7 -700C1622.7 -700 1622.7 -700 1622.7 -700ZM1003.5 -374L1504.5 -374C1504.5 -374 1504.5 -374 1504.5 -374L1504.5 -340C1504.5 -340 1504.5 -340 1504.5 -340L1003.5 -340C1003.5 -340 1003.5 -340 1003.5 -340L1003.5 -374C1003.5 -374 1003.5 -374 1003.5 -374Z"/></svg><b>59%</b><span>Serif, capitals</span></div></div>
+        <figcaption>The white between two letters as a share of the white inside one, from stem to stem, at Regular.</figcaption>
+      </figure>
+      <div class="text">
+        <p>Spacing decides whether a page looks calm. Set the letters too close and the stems bunch into dark bars. Set them too far apart and a word falls into pieces. The eye wants the white inside an n and the white beside it to keep one beat.</p>
+        <p>The serif needs more room than the sans, because its slabs stand in the gap and use some of it up. Capitals are wider inside than small letters, so they take a smaller share. Nobody places the other letters by hand: each one is measured against the n or the H until the beat holds.</p>
+      </div>
+      <table>
+        <caption>Stems and whites of the n, in thousandths of an em</caption>
+        <thead><tr><td></td><th scope="col">Stem, sans</th><th scope="col">Stem, serif</th><th scope="col">White, sans</th><th scope="col">White, serif</th></tr></thead>
+        <tbody><tr><th scope="row">Thin</th><td>27</td><td>34</td><td>168</td><td>203</td></tr><tr><th scope="row">Light</th><td>59</td><td>64</td><td>153</td><td>195</td></tr><tr><th scope="row">Regular</th><td>75</td><td>80</td><td>146</td><td>191</td></tr><tr><th scope="row">Medium</th><td>90</td><td>95</td><td>138</td><td>188</td></tr><tr><th scope="row">Bold</th><td>122</td><td>125</td><td>122</td><td>181</td></tr></tbody>
+      </table>
+    </section>
+  </article>
+
+  <article class="family renocrypt" id="renocrypt" aria-labelledby="renocrypt-h">
+    <section class="plate green" data-plate="weight">
+      <header class="lead"><h2 id="renocrypt-h">Renocrypt</h2><p>A sans, a slab and a serif on one skeleton, for people who read a lot and are read closely. Plain at a glance. On a second look the capitals keep the uneven widths of an inscription, the R bends at the knee, and the Q has a tail like a signature.</p></header>
+      <p class="big" data-text><span>Thin ice,</span><br><span>black coffee</span></p>
+      <div class="rail" data-rail="Weight" data-ends="Thin, Black" data-stops="0, 25, 37.5, 50, 75, 100"></div>
+      <div class="say"><h3>Hairline to black</h3><p>A stroke grows about its own middle, to both sides at once, so a letter gets heavier without leaning or shifting. What stands on a line can only grow inward, and the letter answers by getting wider.</p><output></output></div>
+    </section>
+
+    <section class="plate paper" data-plate="slab">
+      <p class="case" data-case role="img" aria-label="Every character of Renocrypt"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span><span>K</span><span>L</span><span>M</span><span>N</span><span>O</span><span>P</span><span>Q</span><span>R</span><span>S</span><span>T</span><span>U</span><span>V</span><span>W</span><span>X</span><span>Y</span><span>Z</span><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span><span>i</span><span>j</span><span>k</span><span>l</span><span>m</span><span>n</span><span>o</span><span>p</span><span>q</span><span>r</span><span>s</span><span>t</span><span>u</span><span>v</span><span>w</span><span>x</span><span>y</span><span>z</span><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>"</span><span>#</span><span>$</span><span>%</span><span>&amp;</span><span>(</span><span>)</span><span>*</span><span>+</span><span>−</span><span>×</span><span>/</span><span>&lt;</span><span>=</span><span>></span><span>?</span><span>@</span><span>[</span><span>\</span><span>]</span><span>^</span><span>_</span><span>`</span><span>{</span><span>|</span><span>}</span><span>~</span><span>←</span><span>→</span><span>¢</span><span>£</span><span>¥</span><span>€</span><span>§</span><span>°</span><span>©</span><span>®</span><span>™</span><span>•</span><span>±</span><span>÷</span><span>↑</span><span>↓</span><span>¡</span><span>¿</span><span>‹</span><span>›</span><span>«</span><span>»</span><span>!</span><span>'</span><span>,</span><span>-</span><span>.</span><span>:</span><span>;</span><span>·</span><span>–</span><span>—</span><span>’</span><span>‘</span><span>”</span><span>“</span><span>‚</span><span>„</span><span>…</span><span>ı</span><span>ß</span><span>æ</span><span>œ</span><span>ø</span><span>Æ</span><span>Œ</span><span>Ø</span><span>Á</span><span>À</span><span>Â</span><span>Ä</span><span>Ã</span><span>Å</span><span>Ç</span><span>Č</span><span>É</span><span>È</span><span>Ê</span><span>Ë</span><span>Í</span><span>Ì</span><span>Î</span><span>Ï</span><span>Ñ</span><span>Ó</span><span>Ò</span><span>Ô</span><span>Ö</span><span>Õ</span><span>Ú</span><span>Ù</span><span>Û</span><span>Ü</span><span>Ý</span><span>Ÿ</span><span>Š</span><span>Ž</span><span>á</span><span>à</span><span>â</span><span>ä</span><span>ã</span><span>å</span><span>ç</span><span>č</span><span>é</span><span>è</span><span>ê</span><span>ë</span><span>í</span><span>ì</span><span>î</span><span>ï</span><span>ñ</span><span>ó</span><span>ò</span><span>ô</span><span>ö</span><span>õ</span><span>ú</span><span>ù</span><span>û</span><span>ü</span><span>ý</span><span>ÿ</span><span>š</span><span>ž</span><span>Ě</span><span>ě</span><span>Ř</span><span>ř</span><span>Ň</span><span>ň</span><span>Ů</span><span>ů</span><span>Ď</span><span>ď</span><span>Ť</span><span>ť</span></p>
+      <div class="say"><h3>Sans, slab and serif on one axis</h3><p>At 0 the ends are bare. At 100 a flat slab stands on every one. At 200 the slab has thinned and curves up into its stem, the thin strokes are half as thick as the stems, and c, f and r end in a ball. It is one skeleton all the way.</p><output></output></div>
+    </section>
+
+    <section class="plate green" data-plate="cut">
+      <p class="big cut" role="img" aria-label="Key &amp; value, cut from roman to italic"><span data-roman aria-hidden="true">Key &amp; value</span><i data-italic aria-hidden="true">Key &amp; value</i></p>
+      <div class="rail" data-rail="Cut" data-ends="Roman, Italic"></div>
+      <div class="say"><h3>Roman and italic are two fonts</h3><p>Halfway between the two forms of a or v there is no letter, so no axis runs from one to the other. The italic is written: a hook leads into a stem and another leads out of it, v turns round at its foot, and a loses its upper storey. The cut leans as the italic does.</p><output></output></div>
+    </section>
+
+    <section class="plate paper" data-plate="figures">
+      <dl class="figures" data-figures><div><dt>Glyphs</dt><dd>239</dd></div><div><dt>Kerning pairs</dt><dd>2,385</dd></div><div><dt>Bytes, roman</dt><dd>183,488</dd></div><div><dt>Bytes, italic</dt><dd>207,136</dd></div></dl>
+      <p class="line" data-line>(A–Z) back &amp; forth at 10:00</p>
+      <div class="switches" role="group" aria-label="Features" data-switches></div>
+      <div class="say"><h3>Other forms, already inside</h3><p>These are OpenType features. A style sheet asks for one by its tag, and the letter is swapped for another of the same family.</p><output></output></div>
+    </section>
+  </article>
+
+  <article class="family appautomaton" id="appautomaton" aria-labelledby="appautomaton-h">
+    <section class="plate sheet" data-plate="size">
+      <header class="lead"><h2 id="appautomaton-h">AppAutomaton</h2><p>A serif for names and headlines, a sans for reading and labels. Every page of this site is set in the two of them, including these words.</p></header>
+      <div class="sizes"><p class="f0" data-enlarged>Eyesight</p><p class="f1" data-enlarged>Eyesight</p><p class="f0 true" data-true>Eyesight</p><p class="f1 true" data-true>Eyesight</p></div>
+      <div class="rail" data-rail="Size" data-ends="16 px, 96 px" data-stops="0, 100"></div>
+      <div class="say"><h3>A drawing for every size</h3><p>Below, the word at its true size. Above, the same drawing enlarged. As it gets small the letters open, thin strokes thicken and everything stands further apart. The browser chooses the drawing by itself.</p><output></output></div>
+    </section>
+
+    <section class="plate night" data-plate="grade">
+      <div class="twice">
+        <div><h4>Weight</h4><p data-weight>A letter is a line with somewhere to go. It leaves the stem thin, gathers weight as it turns, and stops where one clean cut tells it to. Set enough of them side by side and they stop being lines. They become a tone of grey, and then a voice.</p></div>
+        <div><h4>Grade</h4><p data-grade>A letter is a line with somewhere to go. It leaves the stem thin, gathers weight as it turns, and stops where one clean cut tells it to. Set enough of them side by side and they stop being lines. They become a tone of grey, and then a voice.</p></div>
+      </div>
+      <div class="rail" data-rail="Grade" data-ends="Lighter, Darker" data-stops="0, 50, 100"></div>
+      <div class="say"><h3>Darker, and nothing moves</h3><p>Weight makes every letter wider, so the lines break again. Grade thickens the strokes and leaves the widths alone. By night this site sets it to −40, because light letters on a dark page look heavier than they are.</p><output></output></div>
+    </section>
+
+    <section class="plate sheet" data-plate="kern">
+      <p class="big kern" data-kern role="img" aria-label="Toy Avatar">Toy Avatar</p>
+      <div class="rail" data-rail="Kerning" data-ends="None, As measured"></div>
+      <div class="say"><h3>2,244 pairs, none typed</h3><p>Kerning closes the holes that shapes leave between them. It is measured from the outlines, and it changes with weight and size. The strips show what it takes away. The largest here is given in thousandths of an em.</p><output></output></div>
+    </section>
+
+    <section class="plate sheet files" aria-labelledby="files-h">
+      <h3 id="files-h">Six files hold all of it</h3>
+      <div class="wide"><table>
+        <thead><tr><th scope="col">Family</th><th scope="col">Varies in</th><th scope="col">Glyphs</th><th scope="col">Kerning pairs</th><th scope="col">WOFF2</th></tr></thead>
+        <tbody><tr><th scope="row">Delineate Roman</th><td>weight 100 to 700, serif 0 to 100, grade -100 to 100</td><td>253</td><td>2,799</td><td>121 KB</td></tr><tr><th scope="row">Delineate Italic</th><td>weight 100 to 700, serif 0 to 100, grade -100 to 100</td><td>253</td><td>2,677</td><td>143 KB</td></tr><tr><th scope="row">Renocrypt Roman</th><td>weight 100 to 900, serif 0 to 200, size 16 to 120, grade -100 to 100</td><td>239</td><td>2,385</td><td>183 KB</td></tr><tr><th scope="row">Renocrypt Italic</th><td>weight 100 to 900, serif 0 to 200, size 16 to 120, grade -100 to 100</td><td>239</td><td>3,657</td><td>207 KB</td></tr><tr><th scope="row">AppAutomaton Serif</th><td>weight 300 to 700, size 16 to 96, grade -100 to 100</td><td>230</td><td>2,244</td><td>92 KB</td></tr><tr><th scope="row">AppAutomaton Sans</th><td>weight 300 to 700, size 16 to 72, grade -100 to 100</td><td>230</td><td>1,409</td><td>61 KB</td></tr></tbody>
+      </table></div>
+      <p>The drawings are TypeScript. The compiler that turns them into variable fonts is in the same folder and uses no package. <a href="https://github.com/appautomaton/delineate/tree/main/ductus">Read the source</a></p>
+    </section>
+  </article>
+</main>
+</body>
+</html>

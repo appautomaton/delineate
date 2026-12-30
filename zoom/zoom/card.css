@@ -1,0 +1,21 @@
+/* Zoom's card: a small picture painted on the page's own paper, with no frame but the edge the brush left. */
+
+[data-zoom-card] {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.zoom-card-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+[data-zoom-card][data-ready] .zoom-card-picture { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .zoom-card-picture { transition: none; }
+}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cabinet · delineate</title>
+    <meta
+      name="description"
+      content="Six openings cut into one sheet of paper, and something in each to take hold of: a jewel beetle, a strand of beads, a folded map, a match to strike, a screen of pins and a painted top."
+    />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <script>
+      (() => {
+        const root = document.documentElement;
+        root.dataset.theme = "day";
+        try {
+          const asked = new URLSearchParams(location.search).get("light"), saved = localStorage.getItem("delineate-theme");
+          const light = [asked, saved].find((v) => v === "day" || v === "night");
+          root.dataset.theme = light ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day");
+          if (localStorage.getItem("delineate-pace") === "full") root.dataset.pace = "full";
+        } catch {}
+      })();
+    </script>
+    <link rel="stylesheet" href="../type/type.css?316b76f7" />
+    <link rel="modulepreload" href="cabinet/main.js?316b76f7" />
+    <link rel="stylesheet" href="cabinet/style.css?316b76f7" />
+  <link rel="canonical" href="https://delineate.appautomaton.com/cabinet/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="delineate">
+<meta property="og:title" content="Cabinet · delineate">
+<meta property="og:description" content="">
+<meta property="og:url" content="https://delineate.appautomaton.com/cabinet/">
+<meta property="og:image" content="https://delineate.appautomaton.com/cabinet/card.jpg">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="Cabinet: six openings cut into a sheet of paper, lined in rose, indigo, vermilion, green, grey and ochre, holding a jewel beetle, a strand of beads, a folded map, a box of matches, a screen of brass pins and a painted top.">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+  <body>
+    <main class="sheet" data-sheet>
+      <header class="words">
+        <a class="home" href="../">delineate</a>
+        <h1>Cabinet</h1>
+        <p>Six openings cut into one sheet of paper, and something in each to take hold of. Press its name to come closer.</p>
+        <nav aria-label="Cabinet">
+          <button type="button" data-light>Night</button>
+          <a href="https://github.com/appautomaton/delineate/tree/main/cabinet">Source</a>
+          <a href="https://github.com/appautomaton/delineate/tree/main/.agents/skills/living-cabinet">Skill</a>
+        </nav>
+      </header>
+    </main>
+    <script type="module" src="cabinet/main.js?316b76f7"></script>
+  </body>
+</html>

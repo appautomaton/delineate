@@ -1,0 +1,111 @@
+/* Moments' preview card: a row of places on the host page's own --paper and --ink, with one of the twenty controls in
+   each but one, or in all where there are only one or two. They come and go one at a time (card.ts). */
+
+.moments-host {
+  display: block;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 14px;
+}
+
+.moments-host:focus-visible {
+  outline: 2px solid var(--ink, #1B1B19);
+  outline-offset: 6px;
+}
+
+.mc-row {
+  --mc-paper: var(--paper, #F8F7F2);
+  --mc-ink: var(--ink, #1B1B19);
+  --mc-soft: var(--soft, #62625C);
+
+  display: grid;
+  grid-template-columns: repeat(var(--places, 4), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: clamp(8px, 1vw, 12px);
+  height: 100%;
+  min-width: 0;
+}
+
+/* By day it wears the sheet's own tokens (stage.css); by night delineate's slate. */
+.mc-row[data-light="night"] {
+  --m-card: color-mix(in srgb, var(--mc-ink) 4.2%, var(--mc-paper));
+  --m-card-hover: color-mix(in srgb, var(--mc-ink) 7.5%, var(--mc-paper));
+  --m-border: color-mix(in srgb, var(--mc-ink) 11%, transparent);
+  --m-border-strong: color-mix(in srgb, var(--mc-ink) 21%, transparent);
+  --m-well: color-mix(in srgb, var(--mc-ink) 10%, var(--mc-paper));
+  --m-well-deep: color-mix(in srgb, #080A14 48%, var(--mc-paper));
+  --m-mid: color-mix(in srgb, var(--mc-ink) 36%, var(--mc-paper));
+  --m-ink: var(--mc-ink);
+  --m-ink-dim: color-mix(in srgb, var(--mc-ink) 32%, transparent);
+  --m-paper: #171B2E;
+  --m-lip: color-mix(in srgb, var(--mc-ink) 38%, var(--mc-paper));
+  --m-dial-hi: color-mix(in srgb, var(--mc-ink) 16%, var(--mc-paper));
+  --m-dial-lo: color-mix(in srgb, #0A0D1A 38%, var(--mc-paper));
+  --m-rocker-lit: var(--mc-ink);
+  --m-rocker-dim: color-mix(in srgb, #080A14 36%, var(--mc-paper));
+  --m-rocker-ink-lit: #161A2C;
+  --m-rocker-ink-dim: var(--mc-soft);
+  --m-shadow: rgba(6, 8, 18, 0.56);
+  --m-sheen: color-mix(in srgb, var(--mc-ink) 10%, transparent);
+}
+
+/* A control on its place. On delineate's page the line lies along the top, and they hang from it. */
+.mc-slot {
+  position: relative;
+  min-width: 0;
+  transform-origin: 50% -12px;
+}
+.mc-slot.is-bare { visibility: hidden; }
+
+.mc-row .mc-tile {
+  height: 100%;
+  aspect-ratio: auto;
+  padding: 10px 11px 11px;
+  border-radius: 13px;
+  box-shadow: inset 0 1px 0 var(--m-sheen), 0 12px 22px -18px color-mix(in srgb, var(--mc-ink) 42%, transparent);
+  pointer-events: none;
+}
+.mc-row[data-light="night"] .mc-tile { box-shadow: inset 0 1px 0 var(--m-sheen), 0 14px 26px -16px rgba(5, 7, 16, 0.7); }
+.moments-host:hover .mc-tile { border-color: var(--m-border-strong); }
+
+.mc-stage {
+  cursor: inherit;
+}
+
+/* Hung on the line: it comes up from below, catches, and swings out what is left of the way. */
+.mc-slot.is-hung { animation: mc-hang 1.5s cubic-bezier(0.3, 0.1, 0.4, 1) both; }
+@keyframes mc-hang {
+  0% { opacity: 0; transform: translateY(16px) rotate(-4.2deg); }
+  14% { opacity: 1; }
+  22% { transform: translateY(-3px) rotate(2.8deg); }
+  42% { transform: rotate(-1.7deg); }
+  62% { transform: rotate(0.85deg); }
+  82% { transform: rotate(-0.3deg); }
+  100% { transform: none; }
+}
+
+/* Let go at one corner first, it turns about the other and drops. */
+.mc-slot.is-leaving { transform-origin: 8% 0; animation: mc-drop 0.42s cubic-bezier(0.5, 0, 0.9, 0.5) both; }
+@keyframes mc-drop {
+  45% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(34px) rotate(8deg); }
+}
+
+/* As the line is first let down on them they swing, one after another, and hang still. */
+.mc-slot.is-touched { animation: mc-sway 1.7s cubic-bezier(0.3, 0.1, 0.4, 1) both; }
+.mc-slot.is-touched:nth-child(2) { animation-delay: 160ms; }
+.mc-slot.is-touched:nth-child(3) { animation-delay: 320ms; }
+.mc-slot.is-touched:nth-child(4) { animation-delay: 480ms; }
+@keyframes mc-sway {
+  0%, 12% { transform: none; }
+  28% { transform: translateY(3px) rotate(2deg); }
+  46% { transform: rotate(-1.3deg); }
+  64% { transform: rotate(0.7deg); }
+  82% { transform: rotate(-0.25deg); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-slot.is-hung, .mc-slot.is-leaving, .mc-slot.is-touched { animation: none; }
+}

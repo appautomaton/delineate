@@ -1,0 +1,10 @@
+/* The faces of the bill, one to a company, and one for everything said quietly. See fonts/README.md. */
+
+@font-face { font-family: "Old"; src: url("./fonts/gasoek-one.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Moth"; src: url("./fonts/grenze-gotisch.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Wind"; src: url("./fonts/shrikhand.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Totality"; src: url("./fonts/poiret-one.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Not Yet"; src: url("./fonts/playfair-italic.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "North"; src: url("./fonts/special-gothic-condensed.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Freight"; src: url("./fonts/special-gothic-expanded.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Plain"; src: url("./fonts/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }

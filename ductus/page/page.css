@@ -1,0 +1,269 @@
+/* The type page: plates of colour laid edge to edge, as the cards of a type founder are, each with one thing to show. The
+   letters are the picture. Under them runs a rail as wide as they are, and under that, small, what is happening. */
+
+:root {
+  --page: #F8F7F2; --ink: #1B1B19;
+  --navy: #0c2c4d; --green: #14432c; --stock: #f1ecdd; /* the families' grounds, and the letters on them */
+  --navy-paper: var(--stock); --navy-ink: var(--navy); /* and each the other way round */
+  --green-paper: var(--stock); --green-ink: var(--green);
+  --mark: #D9A532; /* the white between two letters, wherever the page shows it */
+  --margin: clamp(1.25rem, 5vw, 5rem);
+  --grade: 0;
+  color-scheme: light;
+}
+:root[data-theme="night"] {
+  --page: #111A24; --ink: #F1EDE2;
+  --navy: #0b2747; --green: #0e3623; --stock: #dcd5c3;
+  --navy-paper: #0a121c; --navy-ink: #a2c1e3;
+  --green-paper: #0a1410; --green-ink: #a1ccb1;
+  color-scheme: dark;
+}
+
+/* Opened from its card on delineate's page, the first name grows out of the card. That page names the card as it is
+   clicked, and index.html lets the transition in before any stylesheet has come. */
+@media (prefers-reduced-motion: no-preference) {
+  .names > .navy { view-transition-name: type-card; }
+  ::view-transition-group(type-card), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .55s; animation-timing-function: cubic-bezier(.3, .1, .2, 1); }
+}
+
+* { box-sizing: border-box; }
+html { background: var(--page); color: var(--ink); -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+body { margin: 0; font: 400 1.0625rem/1.5 "AppAutomaton Sans", system-ui, sans-serif; font-synthesis: none; overflow-x: clip; }
+a, button { color: inherit; }
+button { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+h1, h2, h3, h4, p, dl, dd, figure { margin: 0; font-weight: 400; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+/* Grounds. A plate is its family's colour with pale letters on it, or paper with letters in that colour. By night no ground is
+   light: the paper goes darkest of all, and the colour is in the letters, which are what shines. Light letters on a dark
+   ground look heavier than they are, so there they are graded down. */
+.navy { --ground: var(--navy); --letter: var(--stock); --grade: -40; }
+.green { --ground: var(--green); --letter: var(--stock); --grade: -40; }
+.paper { --ground: var(--navy-paper); --letter: var(--navy-ink); }
+.renocrypt .paper { --ground: var(--green-paper); --letter: var(--green-ink); }
+.sheet { --ground: var(--page); --letter: var(--ink); }
+.night { --ground: #111A24; --letter: #F1EDE2; --grade: -40; }
+:root[data-theme="night"] .night { --ground: #0a1017; }
+:root[data-theme="night"] :is(.sheet, .paper) { --grade: -40; --faint: .5; }
+:is(.navy, .green, .paper, .sheet, .night) { background: var(--ground); color: var(--letter); }
+
+/* ---- The bar ------------------------------------------------------------------------------------------------------- */
+
+.bar { position: absolute; inset: 0 0 auto; z-index: 2; display: flex; align-items: baseline; gap: 1.25rem; padding: 1.5rem var(--margin); color: var(--stock); font: 400 1.0625rem/1.2 "Delineate", sans-serif; }
+.bar h1 { font: inherit; opacity: .72; }
+.bar .home { font: 400 1.22rem/1 "AppAutomaton Serif", Georgia, serif; text-decoration: none; }
+.bar nav { display: flex; gap: 1.25rem; margin-left: auto; }
+.bar nav > *, .files a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.bar nav > :hover, .files a:hover { text-decoration-color: currentColor; }
+
+/* ---- The names ----------------------------------------------------------------------------------------------------- */
+
+.names { display: grid; grid-template-rows: 1.18fr 1fr 1fr; min-height: max(100svh, 34rem); }
+.names > a { position: relative; container-type: size; display: grid; align-content: end; min-height: 11rem; padding: 0 var(--margin); text-decoration: none; overflow: hidden; }
+.names > a:focus-visible { outline-offset: -8px; }
+.name { display: block; white-space: nowrap; font-size: min(var(--fit), var(--high)); line-height: .74; padding-bottom: max(var(--sink), 2.9rem); letter-spacing: -.012em; }
+.name > span { display: inline; }
+.names small { position: absolute; right: var(--margin); bottom: 1.05rem; white-space: nowrap; font: 400 1.0625rem/1.35 "AppAutomaton Sans", sans-serif; text-align: right; font-variation-settings: "GRAD" var(--grade); }
+.names > .navy small { font-family: "Delineate", sans-serif; }
+.names > .green small { font-family: "Renocrypt", sans-serif; }
+[data-name="delineate"] { font-family: "Delineate"; --fit: 23.5cqw; --high: calc((100cqh - 7.5rem) * 1.34); --sink: .19em; margin-left: -.04em; }
+[data-name="renocrypt"] { font-family: "Renocrypt"; --fit: 21cqw; --high: 88cqh; --sink: .26em; margin-left: -.05em; }
+[data-name="appautomaton"] { font-family: "AppAutomaton Serif"; --fit: 14.3cqw; --high: 84cqh; --sink: .32em; margin-left: -.02em; }
+[data-name="appautomaton"] .sans { font-family: "AppAutomaton Sans"; }
+
+/* ---- A plate ------------------------------------------------------------------------------------------------------- */
+
+.delineate { font-family: "Delineate", sans-serif; }
+.renocrypt { font-family: "Renocrypt", sans-serif; }
+.family { scroll-margin-top: 0; }
+.plate { position: relative; display: flex; flex-direction: column; gap: clamp(1.5rem, 4svh, 2.75rem); min-height: min(100svh, 66rem); padding: clamp(2.25rem, 6svh, 4.5rem) var(--margin) clamp(2rem, 5svh, 3.5rem); font-variation-settings: "GRAD" var(--grade); overflow: clip; }
+
+.lead { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; align-items: baseline; }
+.lead h2 { grid-column: 1 / 5; font-size: clamp(1.75rem, 2.6vw, 2.5rem); line-height: 1.1; }
+.lead p { grid-column: 5 / 12; max-width: 44rem; font-size: clamp(1.25rem, 1.75vw, 1.6875rem); line-height: 1.38; text-wrap: pretty; }
+.delineate .lead h2 { font-variation-settings: "SERF" 100, "wght" 640, "GRAD" var(--grade); }
+.delineate .lead p { font-weight: 330; }
+.renocrypt .lead h2 { font-weight: 700; }
+.renocrypt .lead p { font-weight: 350; }
+.appautomaton .lead h2 { font-family: "AppAutomaton Serif"; }
+
+.big { flex: 1; display: grid; align-content: center; white-space: nowrap; line-height: .98; letter-spacing: -.014em; font-size: var(--size); user-select: none; -webkit-user-select: none; }
+.big br { display: none; }
+.delineate .big { --size: min(14.2vw, 34svh); margin-left: -.03em; }
+.delineate .italic { font-style: italic; --size: min(20.4vw, 37svh); line-height: .92; padding-bottom: .1em; }
+.renocrypt .big { --size: min(14.2vw, 32svh); line-height: .95; margin-left: -.04em; }
+.plate > .big { display: block; align-content: center; }
+.plate > .big br { display: inline; }
+
+/* The rail: as wide as the plate's letters, so a hand over them points along it. */
+.rail { position: relative; height: 3.25rem; --p: 0; }
+.rail::before { content: ""; position: absolute; left: 0; right: 0; top: .75rem; height: 1px; background: currentColor; opacity: .38; }
+.rail i { position: absolute; top: .5rem; width: 1px; height: .5rem; background: currentColor; opacity: .5; }
+.rail i:last-of-type { translate: -1px; }
+.rail input { color: inherit; position: absolute; inset: -.6rem 0 auto; width: 100%; height: 2.7rem; margin: 0; appearance: none; -webkit-appearance: none; background: none; cursor: ew-resize; touch-action: pan-y; }
+.rail input:focus-visible { outline-offset: 0; }
+.rail input::-webkit-slider-thumb { -webkit-appearance: none; width: 5px; height: 1.5rem; background: currentColor; border: 0; border-radius: 0; }
+.rail input::-moz-range-thumb { width: 5px; height: 1.5rem; background: currentColor; border: 0; border-radius: 0; }
+.rail input::-webkit-slider-runnable-track { background: none; }
+.rail input::-moz-range-track { background: none; }
+.rail .ends { position: absolute; inset: auto 0 0; display: flex; justify-content: space-between; font-size: 1rem; line-height: 1; pointer-events: none; }
+
+.say { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; row-gap: .6rem; align-items: baseline; }
+.say h3 { grid-column: 1 / 5; font-size: clamp(1.25rem, 1.6vw, 1.5rem); line-height: 1.25; font-weight: 500; text-wrap: balance; }
+.say p { grid-column: 5 / 10; max-width: 36rem; line-height: 1.52; text-wrap: pretty; }
+.say output { grid-column: 10 / 13; justify-self: end; text-align: right; font-size: clamp(.9375rem, .4vw + .7rem, 1.0625rem); font-feature-settings: "tnum"; }
+.delineate .say h3 { font-variation-settings: "SERF" 100, "wght" 620, "GRAD" var(--grade); }
+.appautomaton .say h3 { font-family: "AppAutomaton Serif"; font-weight: 500; }
+
+.pick, .switches { display: flex; flex-wrap: wrap; gap: .4rem; }
+.pick button { min-width: 2.9rem; height: 2.9rem; font-size: 1.625rem; line-height: 1; font-variation-settings: "SERF" 100, "wght" 560, "GRAD" var(--grade); }
+.pick button[aria-pressed="true"] { background: var(--letter); color: var(--ground); }
+
+/* ---- Weight and serif, a field ------------------------------------------------------------------------------------- */
+
+.space { flex: 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem; align-items: center; }
+.one { font-size: min(46vw, 82svh); line-height: .8; padding-bottom: .1em; margin-left: -.03em; user-select: none; -webkit-user-select: none; }
+.field { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); height: 100%; min-height: 20rem; max-height: 34rem; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.field > span { display: grid; place-content: center; font-size: clamp(1.5rem, 4.3vw, 4.25rem); line-height: 1; opacity: var(--faint, .42); }
+.field > .drawn { opacity: 1; }
+.field > u { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--mark); transform: translateY(clamp(1.35rem, 2.6vw, 2.3rem)); }
+.ring { position: absolute; width: clamp(2.8rem, 6vw, 5.4rem); aspect-ratio: 1; translate: -50% -50%; border: 1.5px solid currentColor; border-radius: 50%; pointer-events: none; }
+
+/* ---- A letter written ---------------------------------------------------------------------------------------------- */
+
+.written { flex: 1; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1.5rem; align-items: center; min-height: 20rem; }
+[data-plate="written"] { --closed: 1; }
+.written svg { width: 100%; height: 57svh; min-height: 16rem; overflow: visible; }
+.written div { position: relative; background: var(--navy); display: grid; gap: 1.5rem; align-content: center; height: 100%; }
+.written [data-near] { height: auto; min-height: 0; aspect-ratio: 5 / 3; max-height: 36svh; overflow: hidden; background: color-mix(in srgb, var(--stock) 9%, var(--navy)); }
+.written .frame { fill: none; stroke: currentColor; stroke-width: 1px; vector-effect: non-scaling-stroke; opacity: .55; }
+.written .ink { fill: currentColor; fill-opacity: calc(.4 + .6 * var(--closed)); }
+.written .ribs { fill: none; stroke: var(--mark); stroke-width: 1.5px; vector-effect: non-scaling-stroke; opacity: calc(1 - var(--closed)); }
+.written .guides { fill: none; stroke: currentColor; stroke-width: 1px; vector-effect: non-scaling-stroke; opacity: .2; }
+.about { font-size: clamp(1.25rem, 1.75vw, 1.6875rem); line-height: 1.38; font-weight: 330; text-wrap: pretty; min-height: 5.6em; }
+
+/* ---- The report ---------------------------------------------------------------------------------------------------- */
+
+.report { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(2rem, 5svh, 3.5rem) 1.5rem; align-content: center; min-height: 0; padding-block: clamp(4rem, 12svh, 8rem); }
+.report h3 { grid-column: 1 / 9; font-size: clamp(2.5rem, 5.4vw, 5rem); line-height: 1.02; letter-spacing: -.02em; font-variation-settings: "SERF" 100, "wght" 700, "GRAD" var(--grade); text-wrap: balance; }
+.report .stand { grid-column: 1 / 8; font-size: clamp(1.25rem, 1.9vw, 1.75rem); line-height: 1.38; font-weight: 300; text-wrap: pretty; }
+.report figure { grid-column: 1 / 13; }
+/* All four at one scale: --unit is a thousandth of an em. */
+.pairs { --unit: calc((100vw - 2 * var(--margin) - 4.6rem) / var(--all)); display: grid; grid-template-columns: repeat(4, max-content); gap: 1.5rem; justify-content: space-between; }
+.pairs > div { display: grid; }
+.pairs svg { width: calc(var(--w) * var(--unit)); height: auto; }
+.pairs svg path { fill: currentColor; }
+.pairs .inside { fill: color-mix(in srgb, var(--ink) 11%, transparent); }
+.pairs .between { fill: var(--mark); }
+.pairs b { margin-top: .9rem; font-size: clamp(1.75rem, 3.4vw, 3.25rem); line-height: 1; font-variation-settings: "SERF" 100, "wght" 700, "GRAD" var(--grade); font-feature-settings: "tnum"; }
+.pairs span { margin-top: .45rem; }
+.report figcaption { margin-top: 1.5rem; max-width: 36rem; font-style: italic; }
+.report .text { grid-column: 1 / 8; columns: 2; column-gap: 1.5rem; font-size: 1.0625rem; line-height: 1.55; }
+.report .text p + p { margin-top: 0; text-indent: 0; }
+.report .text p { break-inside: avoid; text-wrap: pretty; }
+.report table { grid-column: 8 / 13; }
+table { width: 100%; border-collapse: collapse; font-feature-settings: "tnum"; line-height: 1.3; }
+caption { text-align: left; padding-bottom: .8rem; font-variation-settings: "SERF" 100, "wght" 620, "GRAD" var(--grade); }
+th, td { padding: .5rem 0 .5rem .75rem; text-align: right; font-weight: 400; vertical-align: bottom; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+thead th, thead td { border-top: 0; font-size: .9375rem; }
+tbody th { font-weight: 600; }
+
+/* ---- Renocrypt's case, cut and figures ------------------------------------------------------------------------------ */
+
+.case { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(2.3rem, 4.1vw, 4.75rem), 1fr)); align-content: center; cursor: default; user-select: none; -webkit-user-select: none; }
+.case > span { display: grid; place-content: center; aspect-ratio: 1 / 1.02; font-size: clamp(1.5rem, 2.5vw, 2.6rem); line-height: 1; contain: strict; font-variation-settings: "wght" 300, "SERF" 0, "opsz" 48; }
+
+[data-plate="cut"] { padding-top: 0; }
+.plate > .cut { position: relative; flex: 1; min-height: 46svh; margin-inline: calc(-1 * var(--margin)); --size: min(16.8vw, 52svh); }
+.cut > * { position: absolute; inset: 0; display: grid; align-content: center; padding: 0 var(--margin) .06em; font-variation-settings: "wght" 560, "SERF" 200, "opsz" 120; }
+.cut > i { background: var(--green-paper); color: var(--green-ink); }
+
+.figures { flex: 1; display: grid; align-content: center; gap: .1em; font-size: min(9.4vw, 12.5svh); line-height: 1.02; font-weight: 420; letter-spacing: -.01em; }
+.figures > div { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+.figures dt { font-size: clamp(1.0625rem, 1.9vw, 1.6875rem); letter-spacing: 0; }
+.figures dd span, .line span { display: inline-block; white-space: pre; }
+.line { font-size: min(6.1vw, 9svh); line-height: 1.1; font-weight: 420; white-space: nowrap; }
+.switches { gap: .6rem; }
+.switches button { height: 2.75rem; padding: 0 1rem; border: 1px solid currentColor; }
+.switches button[aria-pressed="true"] { background: var(--letter); color: var(--ground); border-color: var(--letter); }
+
+/* ---- AppAutomaton --------------------------------------------------------------------------------------------------- */
+
+.f0 { font-family: "AppAutomaton Serif", serif; } .f1 { font-family: "AppAutomaton Sans", sans-serif; }
+.sizes { flex: 1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.5rem; align-content: center; white-space: nowrap; user-select: none; -webkit-user-select: none; }
+.sizes > p { font-size: min(9.9vw, 30svh); line-height: 1.1; margin-left: -.03em; }
+.sizes > .true { height: 7.5rem; line-height: 7.5rem; font-size: 96px; margin-left: 0; }
+.twice { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem clamp(2rem, 8vw, 8rem); align-items: center; }
+.twice h4 { font: 500 clamp(1.25rem, 1.6vw, 1.5rem)/1.2 "AppAutomaton Serif", serif; margin-bottom: 1rem; font-feature-settings: "tnum"; }
+.twice p { font: 400 clamp(1.25rem, 2.15vw, 2rem)/1.48 "AppAutomaton Sans", sans-serif; min-height: 13.5em; }
+
+.plate > .kern { position: relative; font-family: "AppAutomaton Serif", serif; font-size: min(18vw, 46svh); line-height: 1; letter-spacing: 0; min-height: 1.2em; }
+.kern > * { position: absolute; left: 0; top: 50%; margin-top: -.52em; white-space: pre; will-change: transform; }
+.kern > .rule { visibility: hidden; }
+.kern > i { height: .74em; margin-top: -.37em; background: var(--mark); }
+
+.files { min-height: 0; gap: 2rem; padding-block: clamp(4rem, 10svh, 7rem); }
+.files h3 { font: 400 clamp(1.75rem, 2.6vw, 2.5rem)/1.1 "AppAutomaton Serif", serif; }
+.files p { max-width: 36rem; }
+.files th, .files td { padding-block: .8rem; }
+.files td:nth-child(2) { text-align: left; }
+.files thead th:nth-child(2) { text-align: left; }
+.files tbody th { font-weight: 500; white-space: nowrap; }
+
+/* A window taller than it is wide gives each name two lines, stepping from corner to corner as the card's do. */
+@media (max-width: 47.99rem), (max-aspect-ratio: 1 / 1) {
+  .names small { bottom: .9rem; right: auto; left: var(--margin); max-width: none; text-align: left; font-size: .9375rem; }
+  .names > a { align-content: end; padding-bottom: 2.6rem; }
+  .name { --fit: 36cqw !important; --high: 44cqh !important; line-height: .86; padding-bottom: 0; }
+  .name > span { display: block; }
+  .name > span + span { text-align: right; }
+  [data-name="renocrypt"] { padding-bottom: .16em; }
+  [data-name="appautomaton"] { --fit: 20cqw !important; }
+}
+
+/* ---- Narrow screens ------------------------------------------------------------------------------------------------- */
+
+@media (max-width: 47.99rem) {
+  .bar { gap: .9rem; padding-block: 1.1rem; font-size: 1rem; }
+  .bar nav { gap: .9rem; }
+  .lead, .say { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .lead > :is(h2, p), .say > :is(h3, p, output) { grid-column: 1; }
+  .lead { row-gap: .8rem; }
+  .say output { justify-self: start; text-align: left; order: -1; }
+  .plate { min-height: 0; }
+  .plate > .big { padding-block: 1.5rem; }
+  .delineate .big { --size: 13.1vw; }
+  .delineate .italic { --size: 19vw; }
+  .renocrypt .big { --size: 14vw; }
+  .plate > .cut { --size: 16.8vw; min-height: 14rem; }
+  .space { grid-template-columns: minmax(0, 1fr); }
+  .one { font-size: 74vw; text-align: center; }
+  .field { min-height: 0; height: 78vw; }
+  .field > span { font-size: 1.75rem; }
+  .field > u { transform: translateY(1.2rem); width: 5px; height: 5px; margin: -2.5px; }
+  .pick { gap: .2rem; }
+  .pick button { min-width: 2.65rem; }
+  .written { grid-template-columns: minmax(0, 1fr); }
+  .written svg { height: 86vw; min-height: 0; }
+  .written [data-near] { max-height: none; }
+  .about { min-height: 6.9em; }
+  .report > * { grid-column: 1 / -1 !important; }
+  .pairs { --unit: calc((100vw - 2 * var(--margin) - 1.6rem) / var(--two)); grid-template-columns: repeat(2, max-content); row-gap: 2.25rem; }
+  .report .text { columns: 1; }
+  .report .text p + p { margin-top: 1em; }
+  .figures { font-size: 12.5vw; }
+  .line { font-size: 7.1vw; }
+  .switches button { padding: 0 .8rem; }
+  .sizes { grid-template-columns: minmax(0, 1fr); }
+  .sizes > p { font-size: 20.5vw; }
+  .sizes > .true { display: grid; align-content: center; height: 6.5rem; line-height: 1; }
+  .sizes > .f1.true { display: none; }
+  .twice { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
+  .twice p { font-size: 1.125rem; min-height: 0; height: 10.6em; }
+  .plate > .kern { font-size: 17.4vw; min-height: 1.6em; }
+  .wide { overflow-x: auto; margin-inline: calc(-1 * var(--margin)); padding-inline: var(--margin); }
+  .files table { min-width: 44rem; }
+}
+
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

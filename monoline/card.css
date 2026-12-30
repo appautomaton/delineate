@@ -1,0 +1,12 @@
+/* A Monoline card, wherever it is shown: three by four. It paints its own paper and all its colours, so
+   it never takes, or gives, a host page's own. */
+
+.ml {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: clamp(8px, 3%, 16px);
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ml > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
