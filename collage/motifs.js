@@ -18,9 +18,10 @@ export const GROUNDS = {
 };
 
 // The hands, each a file in art/<id>/, and the ground each draws on its own sheet; the line screen takes the card's.
-// The cast is the object itself, rendered in ivory: the one hand that is a picture.
+// The cast is the object itself, rendered in ivory: the one hand that is a picture. A hand that brings its own paper is
+// drawn again for the night.
 export const HANDS = {
-  engraving: { name: "Engraving", file: "engraving.svg", ground: "#F4EFE4" },
+  engraving: { name: "Engraving", file: "engraving.svg", ground: "#F4EFE4", night: { file: "engraving-night.svg", ground: "#0C131B" } },
   screen: { name: "Line screen", file: "screen.svg", ground: null },
   marble: { name: "Marble", file: "marble.svg", ground: null },
   contour: { name: "Contour", file: "contour.svg", ground: null },

@@ -44,7 +44,8 @@ region maps, which are media and stay local.
   letter by letter, stems first and serifs last. `.headline` sets the same words under it, unseen, at the same weight,
   tracking and leading; change one and change the other.
 - **`type/`**: the two fonts and `type.css`, compiled from `ductus/`. Every page of the site takes its type from there. Beside them
-  are Delineate and Renocrypt, each with a stylesheet of its own, for the type page and any other that asks.
+  are Delineate and Renocrypt, each with a stylesheet of its own, for the type page and any other that asks. `appautomaton.css` names the
+  pair and no more, for other sites.
 - **`icons.ts`**: the icons, drawn with the Footers' crayon (`footers/crayon/`), and the tab's mark, flat, since at
   sixteen pixels the grain is only noise.
 - **`portrait.ts`**, **`raster.ts`**: the first splits a layered portrait into one standalone SVG per plane, each keeping

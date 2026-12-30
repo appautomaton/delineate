@@ -10,6 +10,8 @@ and what draws by hand can write with the same strokes: the landing page's headl
   `"AppAutomaton Sans"`, each one file for every weight from 300 to 700 and for every size. The one copy lies at `type/` on
   the site; the path finds it from a work's folder there and from the root where a work is served alone. A build asks
   for it with `writeType(out)`, a dev server may serve `type()` under `/type` (`type.ts`).
+- **Any other site** may take a family by its stylesheet: `type/appautomaton.css` for the pair, which unlike `type.css` sets no grade, and
+  the two below. README says how. Those addresses, and the family names in them, are promises: never move or rename one.
 - **Another family.** `type/delineate.css` and `type/renocrypt.css` each name a roman and an italic under one family name, for every
   weight they have. The serif is `font-variation-settings: "SERF" 100`, or anything from 0. The site carries them
   (`writeFamilies(out)`), and a page that does not ask for one fetches nothing of it. The type page (below) is set in all of them.

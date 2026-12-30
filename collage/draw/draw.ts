@@ -1,5 +1,5 @@
 // Draws each motif in each hand, from its renders (npm run collage:render): art/<id>/<hand>.svg,
-// the files the cards show. It stops with an error if a motif's drawings come out in a frame other
+// the files the cards show, and the engraving once more for the night. It stops with an error if a motif's drawings come out in a frame other
 // than the one its crops were set in, since every crop would then cut in the wrong place.
 // Run: npm run collage:draw [-- <id> ...]   every motif, or those named
 
@@ -29,9 +29,10 @@ for (const id of named.length ? named : Object.keys(motifs)) {
     throw new Error(`${id} draws ${width} × ${height}, but its crops were set in ${frame.join(" × ")}: set its frame in motifs.js to [${width}, ${height}] and its crops anew`);
   const dir = new URL(`../art/${id}/`, import.meta.url);
   mkdirSync(dir, { recursive: true });
-  for (const [hand, draw] of Object.entries(DRAW)) {
-    const made = draw(fields, title), file = HANDS[hand as keyof typeof HANDS].file;
+  const write = (file: string, made: string | Uint8Array) => {
     writeFileSync(new URL(file, dir), made);
     console.log(`art/${id}/${file}`, `${Math.round(made.length / 1024)} KB`);
-  }
+  };
+  for (const [hand, draw] of Object.entries(DRAW)) write(HANDS[hand as keyof typeof HANDS].file, draw(fields, title));
+  write(HANDS.engraving.night.file, engraving(fields, title, true));
 }

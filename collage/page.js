@@ -79,10 +79,15 @@ function showLight() {
   light.textContent = night ? "Day" : "Night";
   light.setAttribute("aria-pressed", String(night));
 }
-light.addEventListener("click", () => {
+function turn() {
   const theme = document.documentElement.dataset.theme === "night" ? "day" : "night";
   document.documentElement.dataset.theme = theme;
   try { localStorage.setItem("delineate-theme", theme); } catch {}
   showLight();
+}
+light.addEventListener("click", () => {
+  // A second click cuts the first one's fade short, which is no error.
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(turn).ready.catch(() => {});
+  else turn();
 });
 showLight();

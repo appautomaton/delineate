@@ -7,26 +7,46 @@
 // lift is gentle (a few line spacings over the torso), and where one form passes in front of
 // another the lines shift, which the contour line there covers. Tone is the key-light render in
 // linear light; nothing else of the pixels is drawn.
+//
+// By night it is a white-line engraving: the same lines, pale on dark paper, each as wide as the light
+// and not the shade. The day's drawing turned over would light the shadows, as a negative does.
 import { GAIN, blur, luminance, rgb, ink, inked, placed, sample, shapes, smoothstep, waves, type Box, type Field } from "../../portraits/pieces/wavy-line-engraving/engrave.ts";
 import { HANDS } from "../motifs.js";
 import { extend, reframe, type Fields } from "./fields.ts";
-import { asRaster, light } from "./light.ts";
+import { asRaster, light, occlusion } from "./light.ts";
 import { findLines, strokes, type Kind } from "./lines.ts";
 
-const PAPER = HANDS.engraving.ground;
-const INK = "#2a1d15";
+const DAY = { paper: HANDS.engraving.ground, ink: "#2a1d15" };
+const NIGHT = { paper: HANDS.engraving.night.ground, ink: "#E6DFCE" };
 const SPACING = 3.0;
 const LIFT = 60; // frame pixels a line moves down per metre nearer
 const FULLEST = 0.85;
 const FINEST = 0.36;
 const FLOOR = 0.2;
 const K = 4;
+// By night, as in the line screen: full light is LIGHTEST of the ink and the half-tones fall away faster (CURVE); the light
+// is turned partly toward the viewer (FRONT), so that the shade side is not lost in the paper; and a form that passes behind
+// another is deepened there (DEEPEN).
+const LIGHTEST = 0.82;
+const CURVE = 1.35;
+const FRONT = 0.35;
+const DEEPEN = 0.7;
+// Antialiasing blends in sRGB, which thins a pale line on dark paper; given back here.
+const GIVEN = 0.22;
 
-export function engraving(fields: Fields, title: string): string {
+/** The night's light at each point of the source. */
+function lamp(fields: Fields): Float32Array {
+  const { frame, source } = fields, behind = occlusion(source, 9 / frame.scale);
+  return light(fields).map((k, p) => ((1 - FRONT) * k + FRONT * Math.max(0, source.normal[2].data[p]) ** 2) * (1 - DEEPEN * behind[p]));
+}
+
+export function engraving(fields: Fields, title: string, night = false): string {
   const { frame, source } = fields;
+  const { paper: PAPER, ink: INK } = night ? NIGHT : DAY;
   const box: Box = [0, 0, frame.width, frame.height];
-  // Matched in linear light: full light gives the paper's own luminance.
-  const lit = asRaster(source, light(fields), (v) => v * luminance(...rgb(PAPER)));
+  // Matched in linear light: by day full light gives the paper's own luminance.
+  const [paper, pale] = [PAPER, INK].map((c) => luminance(...rgb(c)));
+  const lit = night ? asRaster(source, lamp(fields), (v) => paper + LIGHTEST * v ** CURVE * (pale - paper)) : asRaster(source, light(fields), (v) => v * paper);
   const { dark: dark0, alpha: alpha0 } = inked(lit, PAPER, INK, (0.7 * SPACING) / frame.scale);
   const dark = reframe(dark0, frame);
   const alpha = reframe(alpha0, frame);
@@ -77,7 +97,7 @@ export function engraving(fields: Fields, title: string): string {
     const d = Math.max(0, sample(dark, x, y));
     // In the highlights a line never quite vanishes: it keeps a hairline, so the lit form is still
     // described by the lines' bowing.
-    const w = Math.min(FULLEST, d) * SPACING - GAIN;
+    const w = Math.min(FULLEST, d) * SPACING + (night ? GIVEN : -GAIN);
     return Math.max(FLOOR, w < FINEST / 2 ? 0 : w);
   };
   const field = ink(width, { level, spacing: SPACING, cut: { paper: true, ink: false } }, alpha, box, K);
@@ -85,6 +105,8 @@ export function engraving(fields: Fields, title: string): string {
   const lines = findLines(fields);
   const weight = (facing: number, strength: number, kind: Kind) => {
     const shade = smoothstep(-1, 0.9, facing);
+    // Pale lines spread on dark paper, so they are finer, and the outline is heavier where the light falls.
+    if (night) return kind === "silhouette" ? 0.7 + 0.8 * (1 - shade) : kind === "occlusion" ? 0.35 + 0.4 * strength : 0.25 + 0.35 * strength;
     if (kind === "silhouette") return 0.5 + 1.5 * shade;
     if (kind === "occlusion") return (0.6 + 0.9 * strength) * (0.7 + 0.5 * shade);
     if (kind === "feature") return 0.55 + 0.95 * strength;
@@ -96,7 +118,7 @@ export function engraving(fields: Fields, title: string): string {
   const inner = lines.filter((l) => l.kind !== "silhouette");
   const halo = strokes(inner, (f, s, k) => weight(f, s, k) + (k === "occlusion" ? 2.2 : 2), { taper: 18 });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${frame.width} ${frame.height}" width="${frame.width}" height="${frame.height}">
-<title>${title}, engraved</title>
+<title>${title}, engraved${night ? " in white line" : ""}</title>
 <rect width="${frame.width}" height="${frame.height}" fill="${PAPER}"/>
 ${placed(box, shapes(field, K, 0.2, 0.3), K, INK)}
 <path fill="${PAPER}" transform="scale(.25)" d="${halo}"/>

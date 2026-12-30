@@ -5,8 +5,9 @@
 //
 // which finds the one copy from a work's folder on the site, and from the root where a work is served alone.
 //
-// Every other family has a stylesheet of its own beside it, type/delineate.css and type/renocrypt.css, each naming a roman and
-// an italic. The site carries them, and a page that does not ask for one fetches nothing of it.
+// For every other page, and for any other site, each family has a stylesheet that does nothing but name its fonts:
+// type/appautomaton.css the pair, type/delineate.css and type/renocrypt.css a roman and an italic each. A page that does not ask
+// for one fetches nothing of it.
 //
 //   node ductus/type.ts [<out>]
 
@@ -36,7 +37,7 @@ function kept(name: string, keys: readonly string[], sheets: Record<string, () =
 }
 
 // The folder the type is kept in. A dev server can serve it from here, under /type.
-export const type = (): string => kept("type", SETS[0], { "type.css": () => readFileSync(join(HERE, "type.css"), "utf8") });
+export const type = (): string => kept("type", SETS[0], { "appautomaton.css": () => sheet(SETS[0]), "type.css": () => readFileSync(join(HERE, "type.css"), "utf8") });
 
 /** The families beyond the pair, each a roman and its italic, by the name of its stylesheet. */
 export const FAMILIES: Record<string, readonly string[]> = Object.fromEntries(SETS.slice(1).map((set) => [set[0], set]));

@@ -50,13 +50,14 @@ function random(seed) {
 }
 
 // The pieces, each made for one motif.
-function kit(m, src, rand) {
+function kit(m, rand) {
   const [FW, FH] = m.frame;
   // A hand's drawing, whole or cropped, as a sheet cut to its box; `on` is the box of the sheet it lies on, if any.
   function art(hand, crop, at, { paper = false, on } = {}) {
     const [cx, cy, cw, ch] = crop ?? [0, 0, FW, FH];
     const img = el("img");
-    Object.assign(img, { src: `${src}/${HANDS[hand].file}`, alt: "", decoding: "async", draggable: false });
+    Object.assign(img, { alt: "", decoding: "async", draggable: false });
+    img.dataset.hand = hand;
     Object.assign(img.style, { width: `${(FW / cw) * 100}%`, height: `${(FH / ch) * 100}%`, left: `${(-cx / cw) * 100}%`, top: `${(-cy / ch) * 100}%` });
     const b = box(at, cw / ch);
     return Object.assign(place(el("div", `art ${hand}${paper ? " paper" : ""}`, img), b, on), { box: b });
@@ -73,7 +74,7 @@ function kit(m, src, rand) {
         u += w;
       }
       const tab = el("div", "tab");
-      tab.style.background = `linear-gradient(90deg, ${stops.join(", ")}), color-mix(in srgb, ${tint} 30%, #fff)`;
+      tab.style.background = `linear-gradient(90deg, ${stops.join(", ")}), color-mix(in srgb, ${tint} 30%, var(--tab))`;
       const w = 40 + rand() * 30, h = 20 + rand() * 6, along = b.y + b.h * (0.12 + 0.76 * ((k + rand() * 0.6) / n));
       const x = side === "left" ? b.x - w * (0.55 + rand() * 0.3) : b.x + b.w - w * (0.15 + rand() * 0.3);
       return enter(place(tab, { x, y: along, w, h, z: 3 }), "pop", start + k * 70 + rand() * 40);
@@ -167,10 +168,10 @@ export const SHOTS = [
       const page = { x: drawing.x - 48, y: drawing.y - 20, w: drawing.w + 96, h: drawing.h + 40, z: 2 };
       const dark = { x: page.x + 90, y: page.y + 60, w: page.w - 40, h: page.h - 90, z: 1, rot: 1.5 };
       return [
-        enter(p.sheet("#CFC5EA", { x: page.x + 10, y: page.y - 30, w: page.w - 40, h: page.h * 0.7, rot: -3 }), "drop", 0),
+        enter(p.sheet("var(--lilac)", { x: page.x + 10, y: page.y - 30, w: page.w - 40, h: page.h * 0.7, rot: -3 }), "drop", 0),
         enter(p.sheet("var(--ground)", dark), "drop", 60),
         ...p.tabs(dark, "right", 3, 240),
-        enter(p.sheet("#FFFFFF", page, p.art("contour", null, drawing, { on: page })), "drop", 140),
+        enter(p.sheet("var(--page)", page, p.art("contour", null, drawing, { on: page })), "drop", 140),
       ];
     },
   },
@@ -224,7 +225,7 @@ function part(shot) {
 // It opens on shot `start`, holds each shot `tempo` times its beat, and waits `delay` ms more before its first cut,
 // so cards side by side keep their own time; `seed` deals its scraps.
 export function mountCard(root, id, { shots = SHOTS, art = "art", ground = "navy", start = 0, tempo = 1, delay = 0, seed = id.length * 7919, motto = "One picture, many hands." } = {}) {
-  const m = MOTIFS[id], p = kit(m, `${art}/${id}`, random(seed));
+  const m = MOTIFS[id], p = kit(m, random(seed));
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   root.classList.add("card");
   root.style.setProperty("--ground", GROUNDS[ground]);
@@ -237,6 +238,18 @@ export function mountCard(root, id, { shots = SHOTS, art = "art", ground = "navy
   });
   root.append(frame(), el("div", "title", m.title), el("div", "motto", motto), ...layers);
   layers.forEach(part);
+
+  // Each drawing for the light the page is in: a hand drawn again for the night is fetched only then.
+  const page = document.documentElement, drawings = [...root.querySelectorAll("img")];
+  const relight = () => {
+    for (const img of drawings) {
+      const hand = HANDS[img.dataset.hand], file = `${art}/${id}/${(page.dataset.theme === "night" && hand.night?.file) || hand.file}`;
+      if (img.getAttribute("src") !== file) img.src = file;
+    }
+  };
+  relight();
+  const light = new MutationObserver(relight);
+  light.observe(page, { attributes: true, attributeFilter: ["data-theme"] });
 
   let at = -1, timer = 0, due = 0, left = 0, playing = false, seen = false, held = false, resting = false;
   const hold = (k) => shots[k].hold * tempo;
@@ -272,7 +285,7 @@ export function mountCard(root, id, { shots = SHOTS, art = "art", ground = "navy
   // Start once every hand is ready to show, so no shot cuts to a blank.
   const off = new AbortController(), signal = off.signal;
   const sight = new IntersectionObserver(([e]) => { seen = e.isIntersecting; update(); });
-  const images = [...new Set([...root.querySelectorAll("img")].map((i) => i.src))].map((s) => Object.assign(new Image(), { src: s }));
+  const images = [...new Set(drawings.map((i) => i.src))].map((s) => Object.assign(new Image(), { src: s }));
   Promise.all(images.map((i) => i.decode().catch(() => {}))).then(() => {
     if (signal.aborted) return;
     show(start % layers.length);
@@ -292,6 +305,7 @@ export function mountCard(root, id, { shots = SHOTS, art = "art", ground = "navy
     destroy() {
       off.abort();
       sight.disconnect();
+      light.disconnect();
       clearTimeout(timer);
       root.replaceChildren();
       root.classList.remove("card", "parted");

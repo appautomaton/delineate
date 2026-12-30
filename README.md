@@ -87,6 +87,29 @@ here live in [`.agents/skills/`](.agents/skills), and `.claude/skills/` links to
 Open the repository in your agent and ask for what you want, such as "a garden for the Patagonian
 steppe" or "this portrait as a line engraving". The matching skill takes it from there.
 
+## The fonts, on a page of yours
+
+Each of Ductus's three families has a stylesheet that names its fonts and does nothing else, and any site may load it. Take only the
+families you use, at the top of a stylesheet:
+
+```css
+@import url("https://delineate.appautomaton.com/type/delineate.css");
+@import url("https://delineate.appautomaton.com/type/renocrypt.css");
+@import url("https://delineate.appautomaton.com/type/appautomaton.css");
+
+h1 { font-family: "Delineate"; font-weight: 700; font-variation-settings: "SERF" 100; } /* the serif; 0 is the sans */
+p  { font-family: "AppAutomaton Sans"; }
+```
+
+| | `font-family` | `font-weight` | Besides |
+|---|---|---|---|
+| **Delineate** | `"Delineate"`, with an italic | 100 to 700 | `"SERF"` 0 to 100, `"GRAD"` −100 to 100 |
+| **Renocrypt** | `"Renocrypt"`, with an italic | 100 to 900 | `"SERF"` 0 to 100, `"GRAD"` −100 to 100, and a drawing for each size |
+| **AppAutomaton** | `"AppAutomaton Serif"` and `"AppAutomaton Sans"` | 300 to 700 | `"GRAD"` −100 to 100, and a drawing for each size |
+
+The address always gives the newest drawings. A page that must never change should keep a copy of the `.woff2` files beside their stylesheet.
+[The type page](https://delineate.appautomaton.com/ductus/) shows what each axis does.
+
 ## Getting started
 
 You need Node.js 24 or later. Node runs the TypeScript as it stands, so the tools need no build
