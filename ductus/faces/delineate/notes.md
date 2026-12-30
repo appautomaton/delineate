@@ -40,6 +40,13 @@ A page takes the `web` target. As WOFF2 the roman is 121 KB and the italic 143.
   leaves a small notch. It keeps bold sizes open, and it is the detail people remember. The waist of the `B` is drawn in for the same reason.
 - **A hook comes back.** `f` goes over the top, turns down and is cut on the slant. On the serif it turns right round, widening as it goes. `j`
   is the same hook turned half round, and the arm of `r` falls to a like cut on the sans. All three take it from `tip`, `under` and `armEnd`.
+- **A round is a tenth thicker than a stem on the serif.** A bowl is at its full thickness for a moment and a stem all the way down, so when
+  both measure the same the eye sees a dark `n` beside a pale `o`. `arc` is the side of `o c e` and the spine of `s`, `side` a bowl's against
+  its stem, a little less, and `Side` a capital's. `0`, `6` and `9` measure the same as each other. Georgia and Times hold to between a tenth
+  and a fifth. The sans needs none of it, for its thins are nearly as thick as its stems.
+- **A counter needs room to turn.** Inside `S` and `s` the curve leaves the side for the spine well before the outside does. When both turn at one
+  height the inside is a corner, and the letter looks black however thin it is. In `6` and `9` the bowl falls away from the back at once, or
+  the fork between them fills.
 - **Shoulders are square.** An arch leaves the side of its stem and turns late, and the rounds are drawn to match.
 - **Capitals keep uneven widths.** `E F L P S` are narrow, `C D G O Q` are wide and round.
 - **The serif is a break, a cut and a slab.** The stem steps out, a facet leaves it, and a flat slab with plumb ends lies on the line (`crown`,
@@ -85,7 +92,8 @@ It is drawn and spaced upright and leant last. `c e o s t z`, the capitals and t
 - The white between two stems is a share of the white inside `n` and `H`: 0.58 and 0.45 for the sans, 0.73 and 0.50 for the serif, whose slabs
   stand in it, and 0.80 for the serif italic's small letters, which are narrower inside. `check/space.ts` measures every letter at both ends
   of `SERF`, and the font runs between them. Points, brackets and arithmetic are set by hand in `spacing.ts`.
-- Kerning is measured from the outlines (`check/kern.ts`), never typed. `SERF` is a `morph` axis, so each end is kerned as a face of its own.
+- Kerning is measured from the outlines (`check/kern.ts`), never typed. A figure is never drawn towards the point, comma or colon beside it: 5.4 set
+  tight reads as 54. `SERF` is a `morph` axis, so each end is kerned as a face of its own.
 - Grade never moves an advance.
 
 ## 6. Features
@@ -97,7 +105,8 @@ guillemets for capitals). There are no ligatures: the hook of the `f` clears the
 ## 7. Where it comes from
 
 The widths and weights were set by measuring two published typefaces of this kind, a light sans and a bold serif, and most letters are within a
-hundredth or two of theirs. That is what makes it feel familiar. The strokes, the ends, the joints, the spacing, the kerning, the middle of the
+hundredth or two of theirs. That is what makes it feel familiar. The serif's rounds are heavier than its model's: the model is only ever set
+bold, and a regular taken from its proportions came out spotted. The strokes, the ends, the joints, the spacing, the kerning, the middle of the
 serif's axis and the italic's written letters were drawn here.
 
 ## 8. Not yet done

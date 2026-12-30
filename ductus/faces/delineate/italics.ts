@@ -143,7 +143,7 @@ const k: Draw = (m) => {
   return { strokes: [down(m, 0, m.asc, TALL(m)), into(xa - wa, xa, xh, aim[0], aim[1], aim[0]), { role: 'diagonal', ribs: [L(S(B[0], B[1], 300), S(A[0], A[1], 300)), N(S(W, 0, 300), S(W - wl, 0, 300))] },
     ...slab(m, xh, -1, xa - wa, xa, (top[0] - aim[0]) / (xh - yj), 0, 0.72), ...slab(m, 0, 1, W - wl, W, lk, 0, 0.85)], x1: W };
 };
-const o: Draw = (m) => { const W = m.q(424, 500, 398, 430); return { strokes: [ring(m, 0, W, -m.o, m.xh + m.o, m.side, m.q(24, 98, 19, 48))], x1: W }; };
+const o: Draw = (m) => { const W = m.q(424, 500, 398, 430); return { strokes: [ring(m, 0, W, -m.o, m.xh + m.o, m.q(m.side, m.side, m.arc, m.arc), m.q(24, 98, 19, 48))], x1: W }; };
 
 /** Each in both its forms; beside them, the straight part of a stem in each, where the other's strokes can lie (change.ts). */
 const CHANGING: Record<string, Draw> = {

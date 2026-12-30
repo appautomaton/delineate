@@ -49,8 +49,9 @@ export interface Metrics {
   /** Level strokes: small letters', capitals'. */
   bar: number;
   Bar: number;
-  /** The side of a small bowl, and of a capital one. */
+  /** The side of a small bowl against its stem, of a small round that has none (o, c, e), and of a capital's. */
   side: number;
+  arc: number;
   Side: number;
   /** White between n's stems. */
   c: number;
@@ -75,10 +76,11 @@ export function resolve(loc: Location, design: Design = DESIGN): Metrics {
     w, f, q, z: (a, b) => mix(a, b, w),
     cap: 700, xh: q(494, 495, 462, 464), asc: q(704, 706, 738, 741), desc: q(-198, -197, -221, -221), o: q(12, 13, 11, 12),
     s: q(27, 122, 34, 125), S: q(30, 127, 38, 148), bar: q(24, 88, 20, 46), Bar: q(25, 106, 20, 48),
-    side: q(27, 122, 37, 119), Side: q(28, 132, 40, 152), c: q(296, 198, 250, 178),
+    // A round is at its full thickness for a moment only, so on the serif, whose thins are thin, it is drawn a tenth thicker than a stem.
+    side: q(27, 122, 39, 132), arc: q(27, 122, 40, 136), Side: q(28, 132, 43, 164), c: q(296, 198, 250, 178),
     t: q(0, 0, 17, 37), r: q(0, 0, 58, 70), a: q(0, 0, 24, 40), b: q(0, 0, 32, 50), K: 1.12,
     grade: loc.GRAD / 100, italic: design.lean > 0,
   };
   // Written letters stand closer and are a little lighter, and their serifs are shorter.
-  return design.lean > 0 ? { ...roman, s: q(27, 120, 32, 115), side: q(27, 120, 34, 110), c: q(290, 194, 212, 152), r: q(0, 0, 46, 56), a: q(0, 0, 20, 33), b: q(0, 0, 30, 46) } : roman;
+  return design.lean > 0 ? { ...roman, s: q(27, 120, 32, 115), side: q(27, 120, 36, 122), arc: q(27, 122, 37, 126), c: q(290, 194, 212, 152), r: q(0, 0, 46, 56), a: q(0, 0, 20, 33), b: q(0, 0, 30, 46) } : roman;
 }

@@ -44,7 +44,7 @@ const straight = (n: number): Draw => (m) => { const a = m.q(32, 118, 38, 112), 
 const exclam: Draw = (m) => { const w = P(m), a = m.q(36, 130, 42, 138), b = m.q(26, 92, 18, 56); return { strokes: [leg((w - a) / 2, (w + a) / 2, m.cap, (w - b) / 2, (w + b) / 2, 210), ...point(m, 0, m.f * -6)], x1: w }; };
 /** The question mark: 2's head, whose shoulder bends back once and comes down plumb over the point. */
 const question: Draw = (m) => {
-  const { q, cap: H, o } = m, W = q(368, 428, 340, 380), B = q(27, 122, 36, 122), th = q(25, 100, 20, 50), k = q(0.61, 0.62, 0.58, 0.58), xc = W * q(0.51, 0.51, 0.49, 0.48), s = q(27, 118, 24, 72), w = P(m), T = q(27, 112, 32, 100) / 2, a = q(229, 230, 230, 230) * rad;
+  const { q, cap: H, o } = m, W = q(368, 428, 340, 380), B = q(27, 122, 38, 128), th = q(25, 100, 20, 50), k = q(0.61, 0.62, 0.58, 0.58), xc = W * q(0.51, 0.51, 0.49, 0.48), s = q(27, 118, 24, 72), w = P(m), T = q(27, 112, 32, 100) / 2, a = q(229, 230, 230, 230) * rad;
   const d = q(23, 98, 44, 92), r = q(18, 74, 14, 50), y = H * q(0.745, 0.735, 0.78, 0.77), [cx, cy] = [W * q(0.715, 0.69, 0.7, 0.67), H * q(0.485, 0.49, 0.485, 0.495)], [nx, ny] = [-Math.sin(a) * T, Math.cos(a) * T];
   return { strokes: [flow({ role: 'hook', ribs: [
     N(S(q(6, 4, 4, 2), y + r * 0.4, q(74, 71, 64, 61)), S(q(6, 4, 4, 2) + d, y - r * 0.6, q(74, 71, 84, 86))),

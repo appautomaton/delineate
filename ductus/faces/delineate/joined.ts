@@ -21,7 +21,7 @@ export const aeWritten: Draw = (m) => {
   return { strokes: [bowl(m, xs, -m.o + 4, m.xh + m.o), box(xs, W, m.xh * 0.3, m.xh * 0.72), ...shifted(right.strokes, xs)], x1: xs + right.x1 };
 };
 const oe: Draw = (m) => {
-  const l = o(m), r = e(m), dx = l.x1 - m.q(27, 122, 37, 119);
+  const l = o(m), r = e(m), dx = l.x1 - m.arc;
   return { strokes: [...l.strokes, ...shifted(r.strokes, dx)], x1: dx + r.x1 };
 };
 const across = (body: Draw, H: (m: Metrics) => number, w: (m: Metrics) => number): Draw => (m) => {
@@ -45,7 +45,7 @@ const OE: Draw = (m) => {
 
 /** ß: a tall stem that turns over at the ascender and comes down as a 3. */
 const germandbls: Draw = (m) => {
-  const { q, s, xh, asc, o } = m, W = q(400, 478, 408, 446), W1 = W * q(0.9, 0.93, 0.9, 0.91), up = asc + 6, B = q(27, 120, 37, 118), th = q(24, 94, 20, 50), yw = q(392, 372, 396, 384), xw = s + q(96, 40, 90, 50), k = q(0.6, 0.62, 0.59, 0.6);
+  const { q, s, xh, asc, o } = m, W = q(400, 478, 408, 446), W1 = W * q(0.9, 0.93, 0.9, 0.91), up = asc + 6, B = q(27, 120, 39, 131), th = q(24, 94, 20, 50), yw = q(392, 372, 396, 384), xw = s + q(96, 40, 90, 50), k = q(0.6, 0.62, 0.59, 0.6);
   return { strokes: [
     { role: 'hook', ribs: [L(S(0, 420, 90), S(s, 420, 90)), N(S(0, asc * 0.74, 90, k), S(s, asc * 0.74, 90, k)), N(S(W1 * 0.5, up, 0, k), S((s + W1 - B) / 2, up - th, 0, k)), N(S(W1, asc * 0.775, 270, k), S(W1 - B * 0.95, asc * 0.775, 270, k)), L(S(xw + q(60, 60, 60, 50), yw, 180, k), S(xw + q(50, 40, 50, 36), yw + th, 180, k)), N(S(xw, yw, 180), S(xw, yw + th, 180))] },
     { role: 'stem', ribs: [L(S(s, 470, 270), S(0, 470, 270)), ...foot(m, 0, s, 1, 0.5)] },

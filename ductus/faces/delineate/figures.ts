@@ -8,7 +8,7 @@ import { mix, type Metrics } from './space.ts';
 
 type Draw = (m: Metrics) => Body;
 const RAD = Math.PI / 180;
-const SIDE = (m: Metrics) => m.q(27, 126, 38, 138);
+const SIDE = (m: Metrics) => m.q(27, 126, 41, 144);
 const TH = (m: Metrics) => m.q(25, 102, 20, 50);
 /** Where a curve leaves the page: the chisel's cut on the sans and a wedge on the serif, `x` its outer point; the ribs run on clockwise. */
 const start = (m: Metrics, x: number, y: number, k = 1) => {
@@ -96,7 +96,7 @@ const five: Draw = (m) => {
  */
 const spiral = (m: Metrics, loop: number): Body => {
   const { q, z, cap: H, o, f } = m, W = q(464, 528, 460, 496), B = SIDE(m), th = TH(m), up = H + o, top = H * loop, ty = th * q(1, 0.92, 1, 1), k = q(0.6, 0.62, 0.58, 0.58), ki = q(0.6, 0.63, 0.6, 0.62);
-  const yi = (top - ty + th - o) / 2, home = yi + H * q(0.075, 0.005, 0.05, 0.01), deep = q(0.06, 0.5, 0.12, 0.5);
+  const yi = (top - ty + th - o) / 2, home = yi + H * q(0.075, 0.005, 0.085, 0.055), deep = q(0.06, 0.5, 0.12, 0.5);
   const all = flow({ role: 'bowl', ribs: [
     N(S(W * q(0.9, 0.785, 0.9, 0.875), H * q(0.77, 0.715, 0.94, 0.875), q(108, 105, 166, 158)), S(W * q(0.945, 0.965, 0.885, 0.87), H * q(0.795, 0.81, 0.985, 0.99), q(108, 105, 172, 170))),
     N(S(W * q(0.51, 0.5, 0.52, 0.52), mix(up - th, H * z(0.925, 0.875), f), q(180, 180, 202, 204), ki), S(W * q(0.51, 0.5, 0.46, 0.43), mix(up, H * z(0.945, 0.95), f), q(180, 180, 202, 202), k)),
@@ -104,7 +104,7 @@ const spiral = (m: Metrics, loop: number): Body => {
     N(S(W * q(0.51, 0.51, 0.5, 0.5), th - o, 0, ki), S(W * q(0.51, 0.51, 0.5, 0.5), -o, 0, k)),
     N(S(W - B, yi, 90, ki), S(W, (top - o) / 2, 90, k)),
     N(S(W * q(0.52, 0.52, 0.51, 0.5), top - ty, 180, ki), S(W * q(0.53, 0.56, 0.54, 0.56), top, 180, k)),
-    N(S(B, home, 270, ki), S(B * deep, home, q(269, 262, 268, 262), k)),
+    N(S(B, home, 270, ki), S(B * deep, home - H * z(0.09, 0.07) * f, q(269, 262, 268, 262), k)),
   ] }, { free: { 1: [W * 0.05, 4], 3: [W * 0.03, 0], 4: [H * 0.02, 0], 5: [W * 0.04, 0] }, after: { l: { 2: 5 } }, together: 1 - m.w });
   const [back, foot] = [all.ribs[2], all.ribs[3]], [, onL, footL] = through(back.l, foot.l, 0.86), [, onR, footR] = through(back.r, foot.r, 0.86);
   return { strokes: [{ ...all, role: 'tail', ribs: all.ribs.slice(0, 4) }, { ...all, ribs: [N(onL, onR), N(footL, footR), ...all.ribs.slice(4)] }], x1: W };

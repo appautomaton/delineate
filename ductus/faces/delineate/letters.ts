@@ -51,7 +51,7 @@ const u: Draw = (m) => {
 
 export const o: Draw = (m) => {
   const W = m.q(424, 500, 444, 474);
-  return { strokes: [ring(m, 0, W, -m.o, m.xh + m.o, m.q(27, 124, 37, 120), m.q(24, 98, 19, 46))], x1: W };
+  return { strokes: [ring(m, 0, W, -m.o, m.xh + m.o, m.arc * m.q(1, 1.016, 1, 1), m.q(24, 98, 19, 46))], x1: W };
 };
 const BOWL = (m: Metrics) => m.q(398, 481, 432, 470);
 const d: Draw = (m) => {
@@ -74,7 +74,7 @@ const p: Draw = (m) => {
 /** How far e's bar climbs, rise over run: level on the sans, 7° on the serif. */
 const CLIMB = 0.12;
 export const e: Draw = (m) => {
-  const { q, xh, o, f } = m, W = q(420, 480, 404, 428), up = xh + o, B = q(27, 124, 36, 118), R = q(26, 116, 26, 100), g = CLIMB * f;
+  const { q, xh, o, f } = m, W = q(420, 480, 404, 428), up = xh + o, B = m.arc * q(1, 1.016, 0.98, 0.98), R = q(26, 116, 26, 100), g = CLIMB * f;
   const yb = xh * q(0.52, 0.432, 0.56, 0.56) + g * W * 0.36, bar = q(29, 88, 18, 44), ci = (B + W - R) / 2;
   const xl = B * 0.5, y = (x: number) => yb - g * (W - x);
   return { strokes: [{ role: 'bowl', ribs: [
@@ -87,7 +87,7 @@ export const e: Draw = (m) => {
 };
 /** The sans ends both ways on the chisel's cut; the serif's head is a wedge, cut as a's is, and its foot thins out level. */
 export const c: Draw = (m) => {
-  const { q, xh, o } = m, W = q(388, 460, 400, 430), up = xh + o, B = q(27, 122, 37, 119);
+  const { q, xh, o } = m, W = q(388, 460, 400, 430), up = xh + o, B = m.arc;
   return { strokes: [{ role: 'bowl', ribs: [
     N(S(W * q(0.935, 0.79, 0.86, 0.72), xh * q(0.75, 0.645, 0.755, 0.68), q(119, 121, 98, 92)), S(W * q(0.988, 0.988, 0.965, 0.955), xh * q(0.782, 0.8, 0.83, 0.865), q(119, 121, 128, 133))),
     N(S(W * q(0.52, 0.55, 0.55, 0.56), up - q(24, 94, 20, 52), 180, 0.62, q(0.62, 0.64, 0.66, 0.74)), S(W * q(0.52, 0.53, 0.53, 0.53), up, 180, q(0.61, 0.62, 0.6, 0.6))),
@@ -118,7 +118,7 @@ export const a: Draw = (m) => {
     { role: 'bowl', ribs: [
       N(S(xl + s * 0.5, yj - tj + 10, 192), S(xl + s * 0.5, yj + 10, 192)),
       N(S(xl, yj - tj, q(192, 192, 194, 197), 0.5, q(0.74, 0.66, 0.64, 0.64)), S(xl, yj, q(192, 191, 192, 194), 0.5, q(0.72, 0.68, 0.66, 0.66))),
-      N(S(q(27, 122, 38, 106), xh * q(0.285, 0.29, 0.275, 0.29), 270, q(0.7, 0.68, 0.68, 0.7), q(0.6, 0.62, 0.68, 0.7)), S(0, xh * q(0.285, 0.285, 0.27, 0.27), 270, q(0.7, 0.68, 0.66, 0.66), q(0.6, 0.6, 0.66, 0.66))),
+      N(S(q(27, 122, 38, 114), xh * q(0.285, 0.29, 0.275, 0.29), 270, q(0.7, 0.68, 0.68, 0.7), q(0.6, 0.62, 0.68, 0.7)), S(0, xh * q(0.285, 0.285, 0.27, 0.27), 270, q(0.7, 0.68, 0.66, 0.66), q(0.6, 0.6, 0.66, 0.66))),
       N(S(xl * q(0.45, 0.66, 0.5, 0.62), -o + q(24, 84, 32, 72), 0), S(xl * q(0.45, 0.5, 0.45, 0.47), -o, 0, 0.58)),
       L(S(xl + q(0, 0, s * 0.3, s * 0.3), xh * q(0.35, 0.38, 0.23, 0.31), q(90, 90, 52, 50)), S(xl + q(4, 5, s * 0.3, s * 0.3), xh * q(0.155, 0.125, 0.16, 0.195), q(46, 46, 46, 42))),
       N(S(xl + s * q(0.4, 0.4, 0.5, 0.5), xh * q(0.35, 0.38, 0.23, 0.31) + s * q(0, 0, 0.25, 0.24), q(0, 0, 52, 50)), S(xl + q(4, 5, 0, 0) + s * q(0.4, 0.4, 0.5, 0.5), xh * q(0.155, 0.125, 0.16, 0.195) + s * q(0.41, 0.41, 0.2, 0.18), q(46, 46, 46, 42))),
@@ -140,7 +140,7 @@ const g: Draw = (m) => {
  */
 const gSerif: Draw = (m) => {
   const v = (a: number, b: number) => mix(a, b, m.w), up = m.xh + m.o, xh = m.xh;
-  const W = v(398, 424), lo = v(140, 122), B = v(36, 116), th = v(19, 45), y = v(12, 30), T = v(42, 92), R = W + v(20, 30), Lx = v(-14, -22), foot = -221, low = v(20, 42);
+  const W = v(398, 424), lo = v(140, 122), B = v(38, 128), th = v(19, 45), y = v(12, 30), T = v(42, 92), R = W + v(20, 30), Lx = v(-14, -22), foot = -221, low = v(20, 42);
   const all = flow({ role: 'tail', ribs: [
     N(S(W * 0.4, lo + th * 0.45, 194), S(W * v(0.27, 0.25), lo + v(34, 62), 212)),
     N(S(v(66, 104), mix(lo, y, 0.5), 270), S(v(30, 4), mix(lo, y, 0.56), 270)),
@@ -267,19 +267,21 @@ const z: Draw = (m) => {
 
 /** s and S: `H` high and W wide. On the serif both ends are upright beaks standing a step past the curve. */
 export function serpentine(m: Metrics, W: number, H: number, big = 0): Stroke[] {
-  const { q, z, o, f } = m, up = H + o, B = big ? q(28, 126, 38, 118) : q(26, 116, 31, 88), T = big ? q(29, 130, 46, 154) : q(27, 118, 37, 114), a = big ? q(25, 104, 20, 50) : q(24, 96, 20, 48);
+  const { q, z, o, f } = m, up = H + o, B = big ? q(28, 126, 34, 108) : q(26, 116, m.arc * 0.8, m.arc * 0.68), T = big ? q(29, 130, 42, 150) : q(27, 118, m.arc * 0.98, m.arc * 0.95), a = big ? q(25, 104, 20, 50) : q(24, 96, 20, 48);
   const x2 = big ? q(20, 14, 14, 10) : q(18, 12, 10, 6), y2 = H * q(0.735, 0.725, 0.74, 0.735), y4 = H * q(0.27, 0.28, 0.265, 0.27), A = big ? q(343, 343, 333, 331) : q(345, 346, 337, 337), rad = Math.PI / 180;
   const nx = (-Math.sin(A * rad) * T) / 2, ny = (Math.cos(A * rad) * T) / 2, cx = W * q(0.5, 0.5, 0.49, 0.48), cy = H * 0.505, K = big ? q(0.68, 0.7, 0.69, 0.7) : q(0.65, 0.67, 0.68, 0.69), kn = big ? 0.66 : 0.63;
   const xt = W * (big ? q(0.885, 0.79, 0.88, 0.86) : q(0.87, 0.745, 0.86, 0.83)), yt = H * (big ? q(0.8, 0.735, 0.7, 0.69) : q(0.8, 0.688, 0.7, 0.69)), xl = W * (big ? q(0.055, 0.18, 0.045, 0.06) : q(0.066, 0.215, 0.055, 0.075)), yl = H * (big ? q(0.215, 0.3, 0.3, 0.32) : q(0.228, 0.345, 0.31, 0.34));
   const bw = q(0, 0, big ? 22 : 19, big ? 46 : 32);
+  // On the serif the counters turn into the spine higher up and lower down than the outside does, for a turn with no room is a corner.
+  const turn = H * (big ? q(0, 0, 0.035, 0.05) : q(0, 0, 0.03, 0.05)), kt = q(0.6, 0.6, 0.66, big ? 0.68 : 0.62);
   const tx = mix(W * z(0.93, 0.965), xt, f), ty = mix(H * (big ? z(0.832, 0.85) : z(0.836, 0.842)), H - z(9, 13), f), lx = mix(big ? -2 : 0, xl, f), ly = mix(H * 0.19, z(9, 13), f);
   return [{ role: 'spine', ribs: [
     N(S(xt, yt, q(122, 122, 108, 108)), S(tx, ty, q(122, 122, 180, 180), 0.6, q(0.6, 0.6, 0.45, 0.45))),
-    N(S(cx + W * 0.01, up - a, 180), S(cx - W * 0.005, up, 180, q(0.6, 0.6, 0.45, 0.45), 0.6)),
-    N(S(x2 + B, y2, 270, 0.6, q(0.6, 0.62, 0.6, 0.6)), S(x2, y2 - 6, 270, K)),
+    N(S(cx + W * 0.01, up - a, 180, kt, 0.6), S(cx - W * 0.005, up, 180, q(0.6, 0.6, 0.45, 0.45), 0.6)),
+    N(S(x2 + B, y2 + turn, 270, 0.6, q(0.6, 0.62, 0.66, big ? 0.68 : 0.62)), S(x2, y2 - 6, 270, K)),
     N(S(cx + nx, cy + ny, A, kn), S(cx - nx, cy - ny, A, kn)),
-    N(S(W, y4 + 6, 270, K), S(W - B, y4, 270)),
-    N(S(cx + W * 0.005, -o, 180, 0.6, q(0.6, 0.6, 0.45, 0.45)), S(cx - W * 0.005, -o + a, 180)),
+    N(S(W, y4 + 6, 270, K), S(W - B, y4 - turn, 270, kt, 0.6)),
+    N(S(cx + W * 0.005, -o, 180, 0.6, q(0.6, 0.6, 0.45, 0.45)), S(cx - W * 0.005, -o + a, 180, 0.6, kt)),
     N(S(lx, ly, q(124, 124, 180, 180), q(0.6, 0.6, 0.45, 0.45)), S(xl, yl, q(124, 124, 108, 108))),
   ] }, hidden(box(xt - 0.5, xt - 0.5 + bw, yt, mix(yt, H, f) + 0.5)), hidden(box(xl - bw + 0.5, xl + 0.5, mix(yl, 0, f) - 0.5, yl))];
 }
