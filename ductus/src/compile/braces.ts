@@ -43,7 +43,7 @@ import { cubicToQuadratic, zeroSegments } from '../outline/convert.ts';
 import { otRound } from '../sfnt/binary.ts';
 import type { CubicContour } from '../sfnt/types.ts';
 import { noRound, VariationModel } from '../variation/model.ts';
-import { braces, master, masters, space, type Master } from './compile.ts';
+import { braces, changing, master, masters, space, type Master } from './compile.ts';
 import { bench, glyphBench, RELATIVE, TOLERANCE, type Bench, type GlyphBench } from './fidelity.ts';
 import { where } from './folds.ts';
 import { excess, fails, faulty, judge, type Verdict } from './judge.ts';
@@ -423,7 +423,7 @@ interface FastJudger {
 }
 
 function createFastJudger(b: Bench, g: GlyphBench): FastJudger {
-  const ps = b.ps;
+  const ps = g.ps;
   const psCount = ps.length;
   const ms = b.ms;
   const msCount = ms.length;
@@ -925,6 +925,8 @@ function createFastJudger(b: Bench, g: GlyphBench): FastJudger {
 function chooseFor<M>(b: Bench<unknown, M>, def: GlyphDef<M>, start: readonly Master[], cap: number): { own: Master[]; chosen: Omit<Chosen, 'braces'> } {
   const g = glyphBench(b, def);
   const levels = Object.fromEntries(b.sp.axes.map((a) => [a.tag, [...new Set(b.ms.map((m) => m.user[a.tag]))]]));
+  // A letter that changes its form has masters on both sides of the step wherever it has any, so a grid that crosses it holds both.
+  if (def.changes && levels[def.changes.axis]) levels[def.changes.axis].push(def.changes.from, def.changes.to);
   const dflt = Object.fromEntries(b.sp.axes.map((a) => [a.tag, a.default]));
   const own = [...start];
   const initialVerdict = judge(b, g, own);
@@ -1117,6 +1119,9 @@ export function chooseBraces<D, M>(face: Face<D, M>, design: D = face.design, ta
   return out;
 }
 
+/** The braces every search starts from: those of the letters that change their form. */
+export const seeds = (face: Face<any, any>): Record<string, Location[]> => Object.fromEntries(face.glyphs.filter((g) => g.changes).map((g) => [g.name, changing(face, g)]));
+
 /**
  * A face's braces for all its targets, in user units by glyph, and per target how each glyph
  * ends there, with every brace it gained there. Each target starts from the braces chosen so
@@ -1127,7 +1132,7 @@ export function chooseAll<D, M>(face: Face<D, M>, design: D = face.design, { cap
   const limit = cap ?? (face.axes.length >= 4 ? 240 : 48);
   const targets = Object.entries(face.targets);
   const spaces = new Map(targets.map(([k, t]) => [k, (sp => ({ sp, ms: masters(sp, face.masters) }))(space(face, t))]));
-  const all: Record<string, Location[]> = {};
+  const all = seeds(face);
   const held = (k: string, glyph: string) => braces(spaces.get(k)!.sp, spaces.get(k)!.ms, all[glyph]).length;
   const chosen = new Map<string, Record<string, Chosen>>(targets.map(([k]) => [k, {}]));
   // Per target, the glyphs to judge there next: at first, every one.

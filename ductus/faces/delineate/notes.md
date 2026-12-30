@@ -23,9 +23,11 @@ Bold, and `q` in `space.ts` reads them at any place between. A measure that only
 over the serif: the serif would then be counted twice, and the letter breaks halfway.
 
 A few letters can't run from one form to the other because they are built from different strokes: the roman `g`, and the italic `a`, `æ` and
-`f`. Each has a second glyph (`.serif`) that takes over at `SERF` 50 through the font's `rvrn` feature, so a page only sets the axis.
+`f`. Each glyph carries both forms, and near `SERF` 30, where the other letters begin to show their serifs, it goes over from one to the other
+(`change.ts`). The strokes it isn't using shrink to a small bar inside the ink of the others. Don't do this with a substitution (`rvrn`): a
+program that skips it leaves a sans `g` standing in a serif line.
 
-A page takes the `web` target. As WOFF2 the roman is 110 KB and the italic 131.
+A page takes the `web` target. As WOFF2 the roman is 122 KB and the italic 144.
 
 ## 2. The rules every glyph keeps
 
@@ -44,6 +46,14 @@ A page takes the `web` target. As WOFF2 the roman is 110 KB and the italic 131.
   `foot`, `flag` and `slab` in `parts.ts`). It isn't bracketed. Beside a slanted leg a slab reaches less on the side the leg leans to.
 - **The bar of `e` tilts 7° on the serif** and is level on the sans. There's an `e` in every line, so the whole page leans up a little.
 - **`C G S s` on the serif end in an upright beak,** a step above the curve. The `g` has two storeys and an ear shaped like a sail.
+- **`6` and `9` are one line.** The end, the back and the bowl are solved together as a spiral, then cut in two near the foot where nobody sees
+  it. A bowl with a tail joined to it shows the joint: a flat on the back and a pinched crown. The `9` is the `6` turned half round, with its
+  bowl a little smaller.
+- **Figures end two ways.** On the sans every open end is cut at 38°. On the serif `2` and `3` begin in a wedge, as `a` and `c` do, and `3`, `5`
+  and `9` run out level on the line. `6` does the same at the top.
+- **Every long bend is solved.** The figures, `g`, `?`, `£`, brackets and the tilde give `flow` their points and let it find the handles. Typed
+  handles left dents that showed at headline size.
+- **A dot on the serif is a true circle.** A square with its corners rounded never becomes one, so a circle lies inside it (`dot`).
 - **Strokes overlap and never fold.** Each is a whole stroke. One that would cross itself is drawn as two that lap: the `&`, the loop of the
   `g`. Serifs that have shrunk to nothing on the sans keep a little room along the stem (`depths`), because points on one spot cross as soon as
   grade moves them.
@@ -76,7 +86,7 @@ It is drawn and spaced upright and leant last. `c e o s t z`, the capitals and t
 ## 6. Features
 
 `tnum` (figures in one cell), `zero` (slashed), `ss01` (the `a` of one storey), `ss02` (the `et`), `case` (dashes, brackets and
-guillemets for capitals), and `rvrn`, which browsers apply by themselves. There are no ligatures: the hook of the `f` clears the dot of an
+guillemets for capitals). There are no ligatures: the hook of the `f` clears the dot of an
 `i`.
 
 ## 7. Where it comes from

@@ -45,6 +45,22 @@ export interface GlyphDef<M> {
   name: string;
   unicode?: number;
   draw(m: M): Drawn;
+  /** For a letter with two forms built of other strokes, so that no drawing lies between them. */
+  changes?: Change<M>;
+}
+
+/**
+ * Where a letter goes over from one form to another. It carries the strokes of both everywhere, those of the form it is not in
+ * tucked into the ink of the one it is, so the change is in the outline itself and shows wherever the axis is followed: a
+ * substitution would leave the letter behind in every program that does not make them. It takes place between `from` and `to`,
+ * in user units of `axis`, a step too short to be stopped in.
+ */
+export interface Change<M> {
+  axis: string;
+  from: number;
+  to: number;
+  /** The form it comes to, drawn anywhere on the axis. */
+  into(m: M): Drawn;
 }
 
 /** What the harness does to every letter after it is drawn: round its open corners, and grade it. */
@@ -91,11 +107,6 @@ export interface FeatureSpec {
   name: string;
   /** Single substitutions: input glyph name -> substitute glyph name. */
   single?: Record<string, string>;
-  /**
-   * For `rvrn` alone: its substitutions hold only where this axis, in user units, is at `from` or past it, and always there.
-   * For a letter whose two forms are built of other strokes, so that no drawing lies between them.
-   */
-  when?: { axis: string; from: number };
   /** Ligature substitutions: [component glyph names, ligature glyph name]. */
   ligatures?: [components: readonly string[], ligature: string][];
 }

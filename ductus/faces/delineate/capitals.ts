@@ -53,13 +53,15 @@ function open(m: Metrics, W: number): { ribs: ReturnType<typeof N>[]; beak: Stro
     beak: hidden(box(xi - 0.5, xi - 0.5 + w, yi, mix(yi, z(705, 706), f) + 0.5)),
   };
 }
-const C: Draw = (m) => {
-  const { q, cap: H, o } = m, W = q(523, 623, 628, 650), head = open(m, W);
-  return { strokes: [{ role: 'bowl', ribs: [...head.ribs,
+/** The C's own curve, `W` wide: the euro is this and two bars. */
+export const curveC = (m: Metrics, W: number): Stroke[] => {
+  const { q, cap: H, o } = m, head = open(m, W);
+  return [{ role: 'bowl', ribs: [...head.ribs,
     N(S(W * q(0.51, 0.54, 0.56, 0.58), -o + q(24, 106, 28, 74), 0, q(0.6, 0.62, 0.62, 0.66), 0.62), S(W * q(0.51, 0.52, 0.525, 0.53), -o, 0, 0.58)),
     N(S(W * q(0.948, 0.832, 0.95, 0.9), H * q(0.262, 0.349, 0.265, 0.283), q(64, 63, 62, 58)), S(W * q(0.99, 0.995, 0.995, 1), H * q(0.238, 0.238, 0.265, 0.283), q(64, 63, 64, 62))),
-  ] }, head.beak], x1: W };
+  ] }, head.beak];
 };
+const C: Draw = (m) => { const W = m.q(523, 623, 628, 650); return { strokes: curveC(m, W), x1: W }; };
 const G: Draw = (m) => {
   const { q, cap: H, o } = m, M = wide(m), W = q(540, 632, 624, 654), head = open(m, W * q(0.985, 0.985, 0.95, 0.94)), s = q(28, 124, 38, 138), xs = W - s - q(0, 0, 6, 10), y = H * q(0.47, 0.42, 0.43, 0.44), th = TH(m);
   return { strokes: [{ role: 'bowl', ribs: [...head.ribs,

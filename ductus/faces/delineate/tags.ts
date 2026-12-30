@@ -23,7 +23,8 @@ const inside = (p: Point, ring: readonly Point[]): boolean => {
 /** For each stroke's two ends, the other stroke its middle lies in, or none. */
 function met(strokes: readonly Stroke[]): (number | undefined)[][] {
   const outlines = strokes.map(outlineOf);
-  return strokes.map((s, i) => (s.closed ? [] : [0, s.ribs.length - 1].map((j) => {
+  // A dot stays whole and round, whatever is laid over it.
+  return strokes.map((s, i) => (s.closed ? [] : s.role === 'dot' ? [undefined, undefined] : [0, s.ribs.length - 1].map((j) => {
     const { l, r } = s.ribs[j], p = { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2 }, k = outlines.findIndex((o, n) => n !== i && inside(p, o));
     return k < 0 ? undefined : k;
   })));

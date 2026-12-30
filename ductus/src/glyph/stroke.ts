@@ -117,6 +117,8 @@ export interface Stroke {
   evenEnds?: boolean;
   /** Grade leaves it as it is: it is drawn where grade leaves what it stands on, as a serif is. */
   ungraded?: boolean;
+  /** It belongs to its letter's other form, and lies out of sight in the ink of this one (GlyphDef.changes). A tag: the outline never reads it. */
+  tucked?: boolean;
 }
 
 const DEFAULT_TENSION = 0.6;

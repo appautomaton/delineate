@@ -16,11 +16,9 @@ const FINE = 22;
 // A letter of a face at a place, in the form the font shows there.
 function letterAt(key: string, char: string, at: Location): Built {
   const face = FACES[key], place = { ...Object.fromEntries(face.axes.map((a) => [a.tag, a.default])), ...face.targets.web.pin, ...at };
-  let name = face.glyphs.find((g) => g.unicode === char.codePointAt(0))?.name;
-  if (!name) throw new Error(`${face.family} has no "${char}"`);
-  const swap = face.features?.find((f) => f.when && place[f.when.axis] >= f.when.from);
-  name = swap?.single?.[name] ?? name;
-  return build(face, face.glyphs.find((g) => g.name === name)!, face.resolve(place, face.design));
+  const glyph = face.glyphs.find((g) => g.unicode === char.codePointAt(0));
+  if (!glyph) throw new Error(`${face.family} has no "${char}"`);
+  return build(face, glyph, face.resolve(place, face.design));
 }
 
 /** Letters stroke by stroke, in the order they are written: each side a run of x and y, y down, in thousandths of an em. */
@@ -28,7 +26,7 @@ export function written(key: string, chars: string, at: Location): Written {
   return Object.fromEntries([...chars].map((char) => {
     const { strokes, advance } = letterAt(key, char, at);
     const side = (s: Built["strokes"][number], which: "l" | "r") => sidePoints(s, which, FINE).flatMap((span, i) => span.slice(i ? 1 : 0)).flatMap((p) => [+p.x.toFixed(1), +(-p.y).toFixed(1)]);
-    return [char, { wide: advance, span: FINE, strokes: strokes.map((s) => ({ left: side(s, "l"), right: side(s, "r") })) }];
+    return [char, { wide: advance, span: FINE, strokes: strokes.filter((s) => !s.tucked).map((s) => ({ left: side(s, "l"), right: side(s, "r") })) }];
   }));
 }
 
@@ -36,11 +34,10 @@ export function written(key: string, chars: string, at: Location): Written {
 export function drawn(key: string, chars: string): Record<string, [wght: number, SERF: number][]> {
   const face = FACES[key], usual = Object.fromEntries(face.axes.map((a) => [a.tag, a.default]));
   return Object.fromEntries([...chars].map((char) => {
-    const own = face.glyphs.find((g) => g.unicode === char.codePointAt(0))!.name;
-    const swap = face.features?.find((f) => f.when && f.single?.[own]);
-    // Each of two forms counts only where it is shown.
-    const from = (name: string, shown: (serif: number) => boolean) => (face.braces?.[name] ?? []).filter((l) => !l.GRAD).map((l) => ({ ...usual, ...l })).filter((l) => shown(l.SERF)).map((l): [number, number] => [l.wght, l.SERF]);
-    return [char, swap ? [...from(own, (v) => v < swap.when!.from), ...from(swap.single![own], (v) => v >= swap.when!.from)] : from(own, () => true)];
+    const { name, changes } = face.glyphs.find((g) => g.unicode === char.codePointAt(0))!;
+    // The two sides of a change of form are one place to the eye.
+    const places = (face.braces?.[name] ?? []).filter((l) => !l.GRAD && !(changes && l.SERF === changes.from)).map((l) => ({ ...usual, ...l }));
+    return [char, places.map((l): [number, number] => [l.wght, l.SERF])];
   }));
 }
 

@@ -31,12 +31,15 @@ function place(face: Any, wght: number, SERF: number): Location {
 function glyph(face: Any, char: string) {
   const plain = face.glyphs.find((g) => g.unicode === char.codePointAt(0));
   if (!plain) throw new Error(`${face.family} has no "${char}"`);
-  const grown = face.features?.find((f) => f.when?.axis === "SERF")?.single?.[plain.name];
-  return face.glyphs.find((g) => g.name === grown) ?? plain;
+  return plain.changes ? { ...plain, draw: plain.changes.into } : plain;
 }
 
 function drawn(face: Any, char: string, wght: number, SERF: number): Built {
-  return build(face, glyph(face, char), face.resolve(place(face, wght, SERF), face.design));
+  const { strokes, contours, advance } = build(face, glyph(face, char), face.resolve(place(face, wght, SERF), face.design));
+  // A stroke of the form it is not in lies hidden in the others, and the card has no use for it.
+  let at = 0;
+  const kept = strokes.map((s) => ({ s, own: contours.slice(at, (at += s.closed ? 2 : 1)) })).filter(({ s }) => !s.tucked);
+  return { strokes: kept.map(({ s }) => s), contours: kept.flatMap(({ own }) => own), advance };
 }
 
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);

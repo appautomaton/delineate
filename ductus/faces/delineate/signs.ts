@@ -4,13 +4,15 @@ import { sidePoints, type Rib, type Stroke } from '../../src/glyph/stroke.ts';
 import { flow } from '../../src/kit/flow.ts';
 import type { Body, Derived, Glyph } from '../../src/kit/spacing.ts';
 import { FIGURES } from './figures.ts';
-import { serpentine } from './letters.ts';
-import { L, N, S, at, box, dot, flipped, leg, quad, ring, shifted, turned } from './parts.ts';
+import { curveC } from './capitals.ts';
+import { c, serpentine } from './letters.ts';
+import { L, N, S, at, box, dot, flipped, leg, quad, ring, shifted, turned, wave } from './parts.ts';
 import { mix, type Metrics } from './space.ts';
 
 type Draw = (m: Metrics) => Body;
+const rad = Math.PI / 180;
 const P = (m: Metrics) => m.q(38, 134, 52, 146);
-const point = (m: Metrics, x: number, y: number, w = P(m)): Stroke => dot(x + w / 2, y + w / 2, w, w, m.f);
+const point = (m: Metrics, x: number, y: number, w = P(m)): Stroke[] => dot(x + w / 2, y + w / 2, w, w, m.f);
 const TH = (m: Metrics) => m.q(26, 98, 26, 72);
 const figure = (name: string, m: Metrics) => { const g = FIGURES.find((x) => x.name === name)!; return typeof g.draw === 'function' ? g.draw(m, 0) : { strokes: [], x1: 0 }; };
 /** A figure or letter made smaller about the line, its stems kept near the text's. */
@@ -20,35 +22,37 @@ const scaled = (strokes: Stroke[], k: number, dx = 0, dy = 0): Stroke[] => strok
 
 /** The comma: a point with a tail that turns under it, cut by the chisel. */
 const comma = (m: Metrics, x: number, y: number): Stroke[] => {
-  const { q } = m, w = P(m);
-  return [point(m, x, y), { role: 'tail', ribs: [
-    N(S(x + w, y + w * mix(0.98, 0.5, m.f), 270), S(x + w * q(0.42, 0.42, 0.5, 0.45), y + w * mix(0.02, 0.4, m.f), 270)),
-    N(S(x + w, y + q(-22, -40, 6, 14), 270, 0.6), S(x + w * q(0.42, 0.42, 0.62, 0.56), y + q(-22, -40, 6, 14), 270, 0.6)),
-    N(S(x + w * q(0.36, 0.3, 0.12, 0.16), y - q(122, 142, 118, 124), 216), S(x + w * q(0.02, 0.06, -0.08, 0.02), y - q(94, 82, 98, 88), 216)),
-  ] }];
+  const { q } = m, w = P(m), xi = x + w * q(0.42, 0.42, 0.5, 0.45);
+  return [...point(m, x, y), flow({ role: 'tail', ribs: [
+    N(S(x + w, y + w * q(0.6, 0.6, 0.5, 0.5), 270), S(xi, y + w * q(0.5, 0.5, 0.45, 0.45), 270)),
+    N(S(x + w, y + w * q(-0.1, 0.02, 0.24, 0.24), 270), S(x + w * q(0.42, 0.42, 0.62, 0.56), y + w * q(-0.1, 0.02, 0.2, 0.2), 270)),
+    N(S(x + w * q(0.36, 0.28, 0.24, 0.16), y - q(98, 138, 104, 122), q(222, 214, 224, 214)), S(x + w * q(0.04, -0.03, -0.02, -0.05), y - q(74, 88, 84, 82), q(218, 208, 222, 212))),
+  ] }, { hold: 4 })];
 };
 const GAP = (m: Metrics) => m.q(48, 40, 46, 36);
-const period: Draw = (m) => ({ strokes: [point(m, 0, m.f * -6)], x1: P(m) });
+const period: Draw = (m) => ({ strokes: point(m, 0, m.f * -6), x1: P(m) });
 const comma_: Draw = (m) => ({ strokes: comma(m, 0, m.f * -6), x1: P(m) });
-const colon: Draw = (m) => ({ strokes: [point(m, 0, m.f * -6), point(m, 0, m.xh - P(m) + m.f * 4)], x1: P(m) });
-const semicolon: Draw = (m) => ({ strokes: [...comma(m, 0, m.f * -6), point(m, 0, m.xh - P(m) + m.f * 4)], x1: P(m) });
-const ellipsis: Draw = (m) => { const w = P(m), d = w + m.q(120, 84, 116, 84); return { strokes: [0, 1, 2].map((i) => point(m, i * d, m.f * -6)), x1: 2 * d + w }; };
-const periodcentered: Draw = (m) => ({ strokes: [point(m, 0, m.xh / 2 - P(m) / 2)], x1: P(m) });
-const bullet: Draw = (m) => { const w = m.q(150, 230, 160, 230); return { strokes: [dot(w / 2, m.xh / 2 + 20, w, w, m.f)], x1: w }; };
+const colon: Draw = (m) => ({ strokes: [...point(m, 0, m.f * -6), ...point(m, 0, m.xh - P(m) + m.f * 4)], x1: P(m) });
+const semicolon: Draw = (m) => ({ strokes: [...comma(m, 0, m.f * -6), ...point(m, 0, m.xh - P(m) + m.f * 4)], x1: P(m) });
+const ellipsis: Draw = (m) => { const w = P(m), d = w + m.q(120, 84, 116, 84); return { strokes: [0, 1, 2].flatMap((i) => point(m, i * d, m.f * -6)), x1: 2 * d + w }; };
+const periodcentered: Draw = (m) => ({ strokes: point(m, 0, m.xh / 2 - P(m) / 2), x1: P(m) });
+const bullet: Draw = (m) => { const w = m.q(150, 230, 160, 230); return { strokes: dot(w / 2, m.xh / 2 + 20, w, w, m.f), x1: w }; };
 const quotes = (n: number, y: (m: Metrics) => number): Draw => (m) => { const w = P(m) * 0.94, d = w + GAP(m); return { strokes: Array.from({ length: n }, (_, i) => scaled(comma(m, 0, 0), 0.94, i * d, y(m))).flat(), x1: (n - 1) * d + w }; };
 const HIGH = (m: Metrics) => m.cap - P(m) * 0.94 + m.f * 6;
 /** Straight quotes: a wedge of the chisel's, broad above. */
 const straight = (n: number): Draw => (m) => { const a = m.q(32, 118, 38, 112), b = m.q(24, 84, 20, 56), d = a + GAP(m) * 1.3; return { strokes: Array.from({ length: n }, (_, i) => leg(i * d, i * d + a, m.cap, i * d + (a - b) / 2, i * d + (a + b) / 2, m.cap - 250)), x1: (n - 1) * d + a }; };
-const exclam: Draw = (m) => { const w = P(m), a = m.q(36, 130, 42, 138), b = m.q(26, 92, 18, 56); return { strokes: [leg((w - a) / 2, (w + a) / 2, m.cap, (w - b) / 2, (w + b) / 2, 210), point(m, 0, m.f * -6)], x1: w }; };
+const exclam: Draw = (m) => { const w = P(m), a = m.q(36, 130, 42, 138), b = m.q(26, 92, 18, 56); return { strokes: [leg((w - a) / 2, (w + a) / 2, m.cap, (w - b) / 2, (w + b) / 2, 210), ...point(m, 0, m.f * -6)], x1: w }; };
+/** The question mark: 2's head, whose shoulder bends back once and comes down plumb over the point. */
 const question: Draw = (m) => {
-  const { q, cap: H, o } = m, W = q(368, 428, 336, 372), B = q(27, 122, 36, 122), th = q(25, 100, 20, 50), k = q(0.61, 0.62, 0.58, 0.58), xc = W * q(0.5, 0.5, 0.48, 0.47), s = q(27, 118, 22, 60), w = P(m);
-  return { strokes: [{ role: 'hook', ribs: [
-    N(S(0, H * q(0.775, 0.765, 0.8, 0.8), q(66, 64, 58, 54)), S(q(24, 100, 46, 92), H * q(0.758, 0.7, 0.76, 0.715), q(66, 64, 84, 88))),
-    N(S(W * 0.5, H + o, 0, k), S(W * q(0.5, 0.49, 0.46, 0.42), H + o - th, 0, k)),
-    N(S(W, H * q(0.755, 0.75, 0.75, 0.745), 270, k), S(W - B, H * q(0.755, 0.745, 0.75, 0.745), 270, k)),
-    N(S(W * q(0.7, 0.77, 0.7, 0.74), H * q(0.475, 0.45, 0.47, 0.455), 228, k), S(W * q(0.65, 0.565, 0.6, 0.5), H * q(0.505, 0.52, 0.505, 0.515), 230, k)),
+  const { q, cap: H, o } = m, W = q(368, 428, 340, 380), B = q(27, 122, 36, 122), th = q(25, 100, 20, 50), k = q(0.61, 0.62, 0.58, 0.58), xc = W * q(0.51, 0.51, 0.49, 0.48), s = q(27, 118, 24, 72), w = P(m), T = q(27, 112, 32, 100) / 2, a = q(229, 230, 230, 230) * rad;
+  const d = q(23, 98, 44, 92), r = q(18, 74, 14, 50), y = H * q(0.745, 0.735, 0.78, 0.77), [cx, cy] = [W * q(0.715, 0.69, 0.7, 0.67), H * q(0.485, 0.49, 0.485, 0.495)], [nx, ny] = [-Math.sin(a) * T, Math.cos(a) * T];
+  return { strokes: [flow({ role: 'hook', ribs: [
+    N(S(q(6, 4, 4, 2), y + r * 0.4, q(74, 71, 64, 61)), S(q(6, 4, 4, 2) + d, y - r * 0.6, q(74, 71, 84, 86))),
+    N(S(W * 0.5, H + o, 0, k), S(W * q(0.5, 0.49, 0.47, 0.44), H + o - th, 0, k)),
+    N(S(W, H * q(0.735, 0.735, 0.735, 0.735), 270, k), S(W - B, H * q(0.735, 0.73, 0.735, 0.73), 270, k)),
+    N(S(cx + nx, cy + ny, a / rad), S(cx - nx, cy - ny, a / rad)),
     N(S(xc + s / 2, 210, 270), S(xc - s / 2, 210, 270)),
-  ] }, point(m, xc - w / 2, m.f * -6)], x1: W };
+  ] }, { hold: 0.4, free: { 1: [W * 0.05, 0], 2: [H * 0.03, 0], 3: [60, 20] } }), ...point(m, xc - w / 2, m.f * -6)], x1: W };
 };
 /** Turned half round, about half a height or in its own place: ¡ and ¿ stand on the descender. */
 const down = (draw: Draw, h?: (m: Metrics) => number): Draw => (m) => { const d = draw(m), c = d.x1, ys = d.strokes.flatMap((s) => [...sidePoints(s, 'l', 24), ...sidePoints(s, 'r', 24)].flat().map((p) => p.y)), H = h ? h(m) : Math.min(...ys) + Math.max(...ys); return { strokes: d.strokes.map((s) => ({ ...s, ribs: s.ribs.map((r) => ({ ...r, l: { ...r.l, x: c - r.l.x, y: H - r.l.y, a: r.l.a + 180 }, r: { ...r.r, x: c - r.r.x, y: H - r.r.y, a: r.r.a + 180 } })) })), x1: c }; };
@@ -58,17 +62,24 @@ const down = (draw: Draw, h?: (m: Metrics) => number): Draw => (m) => { const d 
 const dash = (w: (m: Metrics) => number, up = 0): Draw => (m) => { const t = m.q(24, 100, 26, 80), y = m.xh * 0.5 + up * (m.cap - m.xh) * 0.5; return { strokes: [box(0, w(m), y - t / 2, y + t / 2)], x1: w(m) }; };
 const HY = (m: Metrics) => m.q(262, 292, 236, 268), EN = (m: Metrics) => m.q(500, 520, 500, 520), EM = (m: Metrics) => m.q(820, 840, 820, 840);
 const lifted = (draw: Draw, k = 0.5): Draw => (m) => { const d = draw(m); return { strokes: shifted(d.strokes, 0, (m.cap - m.xh) * k), x1: d.x1 }; };
+/** An even arc: its ends lean as a circle's would over that chord, held back a little. */
 const paren: Draw = (m) => {
-  const { q } = m, W = q(156, 192, 156, 214), B = q(27, 112, 36, 106), e = q(24, 82, 14, 34), y0 = -166, y1 = 736, ym = (y0 + y1) / 2;
-  return { strokes: [{ role: 'curve', ribs: [N(S(W, y1, 236, 0.56), S(W - e * 1.16, y1, 236, 0.56)), N(S(B, ym, 270, 0.6), S(0, ym, 270, 0.6)), N(S(W, y0, 304, 0.56), S(W - e * 1.16, y0, 304, 0.56))] }], x1: W };
+  const { q } = m, W = q(156, 192, 156, 206), B = q(27, 112, 36, 106), e = q(24, 82, 16, 40) * 1.16, y0 = -166, y1 = 736, ym = (y0 + y1) / 2;
+  const [l, r] = [W - B, W - e].map((x) => (1.8 * Math.atan(x / (y1 - ym))) / rad);
+  return { strokes: [flow({ role: 'curve', ribs: [N(S(W, y1, 270 - l), S(W - e, y1, 270 - r)), N(S(B, ym, 270), S(0, ym, 270)), N(S(W, y0, 270 + l), S(W - e, y0, 270 + r))] }, { hold: 0.3 })], x1: W };
 };
 const bracket: Draw = (m) => { const s = m.q(27, 112, 30, 96), W = m.q(150, 210, 150, 200), t = m.q(24, 84, 22, 52); return { strokes: [box(0, s, -166, 736), box(0, W, 736 - t, 736), box(0, W, -166, -166 + t)], x1: W }; };
+/** Each half comes over from its arm, down, and out to the point, which is cut plumb as an arm is. */
 const brace: Draw = (m) => {
-  const s = m.q(26, 104, 30, 92), W = m.q(190, 262, 190, 250), t = m.q(24, 84, 20, 50), x = W * 0.36, ym = 285;
-  const upper = [L(S(W, 736 - t, 180), S(W, 736, 180)), N(S(x + s + 60, 736 - t, 180), S(x + s + 40, 736, 180)), L(S(x + s, 620, 270), S(x, 630, 270)), N(S(x + s, ym + 120, 270), S(x, ym + 120, 270)), N(S(s * 0.5, ym - t / 2, 180), S(0, ym + t / 2, 180))];
+  const { q } = m, s = q(26, 104, 30, 92), W = q(200, 268, 200, 256), t = q(24, 84, 22, 52), x = W * q(0.38, 0.33, 0.38, 0.34), ym = 285, r = q(74, 84, 74, 80), out = q(24, 84, 24, 60);
+  const upper = flow({ role: 'curve', ribs: [
+    L(S(W, 736 - t, 180), S(W, 736, 180)), N(S(x + s + r * 0.72, 736 - t, 180), S(x + s + r * 0.5, 736, 180)),
+    L(S(x + s, 736 - t - r * 0.72, 270), S(x, 736 - r - t * 0.3, 270)), N(S(x + s, ym + r + out * 0.4, 270), S(x, ym + out / 2 + r * 0.66, 270)),
+    N(S(0, ym - out / 2, 180), S(0, ym + out / 2, 180)),
+  ] }, { hold: 1 });
   // The lower half is the upper one seen in the middle line, where left and right of travel change places.
-  const seen = (p: (typeof upper)[0]['l']) => ({ ...p, y: 2 * ym - p.y, a: -p.a });
-  return { strokes: [{ role: 'curve', ribs: upper }, { role: 'curve', ribs: upper.map((r) => ({ ...r, l: seen(r.r), r: seen(r.l) })) }], x1: W };
+  const seen = (p: Rib['l']) => ({ ...p, y: 2 * ym - p.y, a: -p.a });
+  return { strokes: [upper, { ...upper, ribs: upper.ribs.map((b) => ({ ...b, l: seen(b.r), r: seen(b.l) })) }], x1: W };
 };
 const slash: Draw = (m) => { const W = m.q(372, 420, 372, 420), w = m.q(27, 108, 26, 78); return { strokes: [leg(W - w, W, 736, 0, w, -120)], x1: W }; };
 const bar: Draw = (m) => { const w = m.q(26, 104, 28, 90); return { strokes: [box(0, w, -200, 780)], x1: w }; };
@@ -83,14 +94,11 @@ const SPAN = 480, MID = 330;
 const plus: Draw = (m) => { const t = TH(m); return { strokes: [box(0, SPAN, MID - t / 2, MID + t / 2), box(SPAN / 2 - t / 2, SPAN / 2 + t / 2, MID - SPAN / 2, MID + SPAN / 2)], x1: SPAN }; };
 const minus: Draw = (m) => { const t = TH(m); return { strokes: [box(0, SPAN, MID - t / 2, MID + t / 2)], x1: SPAN }; };
 const multiply: Draw = (m) => { const t = TH(m) * 1.41, h = 186, c = SPAN / 2; return { strokes: [leg(c - h - t / 2, c - h + t / 2, MID + h, c + h - t / 2, c + h + t / 2, MID - h), leg(c + h - t / 2, c + h + t / 2, MID + h, c - h - t / 2, c - h + t / 2, MID - h)], x1: SPAN }; };
-const divide: Draw = (m) => { const w = P(m) * 0.92; return { strokes: [...minus(m).strokes, point(m, SPAN / 2 - w / 2, MID + 118, w), point(m, SPAN / 2 - w / 2, MID - 118 - w, w)], x1: SPAN }; };
+const divide: Draw = (m) => { const w = P(m) * 0.92; return { strokes: [...minus(m).strokes, ...point(m, SPAN / 2 - w / 2, MID + 118, w), ...point(m, SPAN / 2 - w / 2, MID - 118 - w, w)], x1: SPAN }; };
 const equal: Draw = (m) => { const t = TH(m), g = m.q(76, 62, 76, 66); return { strokes: [box(0, SPAN, MID + g, MID + g + t), box(0, SPAN, MID - g - t, MID - g)], x1: SPAN }; };
 const less: Draw = (m) => { const t = TH(m), h = 226, d = t * 1.1; return { strokes: [quad([SPAN, MID + h - d], [SPAN, MID + h], [0, MID - d * 0.5], [0, MID + d * 0.5]), quad([0, MID + d * 0.5], [0, MID - d * 0.5], [SPAN, MID - h + d], [SPAN, MID - h])], x1: SPAN }; };
 const plusminus: Draw = (m) => { const t = TH(m); return { strokes: [...shifted(plus(m).strokes, 0, 66), box(0, SPAN, 0, t)], x1: SPAN }; };
-const tilde: Draw = (m) => {
-  const t = TH(m), W = SPAN, h = m.q(60, 40, 60, 50), k = 0.6;
-  return { strokes: [{ role: 'spine', ribs: [N(S(0, MID - h * 0.7 + t * 0.2, 62, k), S(t * 0.86, MID - h * 0.7 - t * 0.34, 62, k)), N(S(W * 0.27, MID + h + t / 2, 0, k), S(W * 0.29, MID + h - t / 2, 0, k)), N(S(W * 0.71, MID - h + t / 2, 0, k), S(W * 0.73, MID - h - t / 2, 0, k)), N(S(W - t * 0.86, MID + h * 0.7 + t * 0.34, 62, k), S(W, MID + h * 0.7 - t * 0.2, 62, k))] }], x1: W };
-};
+const tilde: Draw = (m) => ({ strokes: [wave(SPAN / 2, MID, SPAN, m.q(56, 44, 56, 50), TH(m))], x1: SPAN });
 const caret: Draw = (m) => { const w = TH(m) * 1.15, c = 210, h = 700, l = 380; return { strokes: [leg(c - w / 2, c + w / 2, h, 0, w, l), leg(c - w / 2, c + w / 2, h, 2 * c - w, 2 * c, l)], x1: 2 * c }; };
 const degree: Draw = (m) => { const W = m.q(236, 300, 236, 286); return { strokes: [ring(m, 0, W, m.cap + m.o - W, m.cap + m.o, m.q(24, 78, 28, 72), m.q(24, 74, 20, 44))], x1: W }; };
 const asterisk: Draw = (m) => {
@@ -106,34 +114,26 @@ const numbersign: Draw = (m) => { const W = m.q(540, 620, 540, 600), t = m.q(24,
 // Money ————————————————————————————————————————————————————————————————————
 
 const dollar: Draw = (m) => { const W = m.q(474, 556, 440, 474), w = m.q(24, 92, 18, 46), c = W * 0.5; return { strokes: [...serpentine(m, W, m.cap, 1), box(c - w / 2, c + w / 2, -96, 796)], x1: W }; };
-const cent: Draw = (m) => {
-  const { q, xh, o } = m, W = q(388, 456, 396, 424), up = xh + o, B = q(27, 120, 37, 116), w = q(24, 86, 18, 44), c = W * 0.53;
-  return { strokes: [{ role: 'bowl', ribs: [
-    N(S(W * q(0.935, 0.79, 0.86, 0.72), xh * q(0.75, 0.645, 0.755, 0.68), q(119, 121, 98, 92)), S(W * q(0.988, 0.988, 0.965, 0.955), xh * q(0.782, 0.8, 0.83, 0.865), q(119, 121, 128, 133))),
-    N(S(W * 0.55, up - q(24, 94, 20, 52), 180, 0.63), S(W * 0.53, up, 180, 0.61)), N(S(B, xh * 0.5, 270, 0.65), S(0, xh * 0.5, 270, 0.6)), N(S(W * 0.56, -o + q(24, 94, 34, 86), 0, 0.58), S(W * 0.53, -o, 0, 0.57)),
-    N(S(W * q(0.935, 0.79, 0.955, 0.93), xh * q(0.25, 0.355, 0.28, 0.32), q(62, 60, 64, 64)), S(W * q(0.99, 0.995, 0.995, 1.005), xh * q(0.222, 0.205, 0.28, 0.32), q(62, 61, 64, 66))),
-  ] }, box(c - w / 2, c + w / 2, -90, xh + 90)], x1: W };
-};
+/** The c itself, with a stroke through it. */
+const cent: Draw = (m) => { const { strokes, x1 } = c(m), w = m.q(24, 86, 18, 44), x = x1 * 0.53; return { strokes: [...strokes, box(x - w / 2, x + w / 2, -90, m.xh + 90)], x1 }; };
+/** Its head is a c's, over a stem that leans out to the left as it comes to the base. */
 const sterling: Draw = (m) => {
-  const { q, cap: H, o } = m, W = q(464, 540, 452, 490), s = q(28, 124, 38, 130), th = q(25, 102, 20, 50), x = W * 0.2;
-  return { strokes: [{ role: 'hook', ribs: [
-    N(S(W * q(0.84, 0.75, 0.8, 0.72), H * q(0.77, 0.7, 0.755, 0.7), q(120, 122, 98, 92)), S(W * q(0.9, 0.95, 0.93, 0.95), H * q(0.795, 0.79, 0.81, 0.82), q(120, 122, 128, 133))),
-    N(S(W * 0.56, H + o - th, 180, 0.6), S(W * 0.55, H + o, 180, 0.6)), L(S(x + s, H * 0.7, 270, 0.6), S(x, H * 0.7, 270, 0.6)), N(S(x + s, H * 0.24, 270, 0.6), S(x, H * 0.24, 270, 0.6)), N(S(x * 0.4 + s * 0.6, 0, 236), S(0, 0, 236)),
-  ] }, box(0, W, 0, q(25, 104, 24, 70)), box(0, W * 0.72, H * 0.43 - th * 0.45, H * 0.43 + th * 0.45)], x1: W };
+  const { q, cap: H, o } = m, W = q(464, 540, 452, 490), s = q(28, 124, 38, 130), th = q(25, 102, 20, 50), x = W * q(0.21, 0.19, 0.21, 0.19), bar = q(25, 104, 28, 74), up = H + o, y = H * q(0.42, 0.405, 0.42, 0.41);
+  return { strokes: [flow({ role: 'hook', ribs: [
+    N(S(W * q(0.88, 0.78, 0.83, 0.76), H * q(0.77, 0.71, 0.775, 0.725), q(110, 111, 98, 94)), S(W * q(0.935, 0.965, 0.94, 0.95), H * q(0.795, 0.8, 0.825, 0.835), q(110, 111, 119, 122))),
+    N(S(W * q(0.57, 0.575, 0.57, 0.59), up - th, 180, 0.6), S(W * q(0.57, 0.565, 0.56, 0.56), up, 180, 0.6)),
+    L(S(x + s, H * q(0.7, 0.68, 0.7, 0.68), 270, 0.6), S(x, H * q(0.7, 0.7, 0.7, 0.7), 270, 0.6)), N(S(x + s, H * 0.3, 270, 0.6), S(x, H * 0.32, 270, 0.6)),
+    N(S(x * 0.62 + s, bar * 0.4, 246), S(0, bar - 0.5, 232)),
+  ] }, { hold: 1, free: { 1: [W * 0.05, 0] } }), box(0, W, 0, bar), box(0, W * 0.74, y - th * 0.45, y + th * 0.45)], x1: W };
 };
 const euro: Draw = (m) => {
-  const { q, cap: H, o } = m, W = q(494, 590, 500, 540), x = W * 0.12, w = W - x, up = H + o, B = q(28, 126, 38, 136), th = q(25, 102, 20, 50), t = q(23, 78, 20, 44);
-  return { strokes: [{ role: 'bowl', ribs: [
-    N(S(x + w * q(0.944, 0.83, 0.9, 0.83), H * q(0.77, 0.69, 0.77, 0.73), q(122, 124, 104, 98)), S(x + w, H * q(0.795, 0.795, 0.82, 0.83), q(122, 124, 128, 132))),
-    N(S(x + w * 0.56, up - th, 180, 0.62), S(x + w * 0.55, up, 180, 0.6)), N(S(x + B, H * 0.5, 270, 0.64), S(x, H * 0.5, 270, 0.6)), N(S(x + w * 0.57, -o + th, 0, 0.62), S(x + w * 0.55, -o, 0, 0.6)),
-    N(S(x + w * q(0.944, 0.83, 0.94, 0.9), H * q(0.23, 0.31, 0.24, 0.27), q(58, 56, 60, 58)), S(x + w, H * q(0.205, 0.205, 0.24, 0.27), q(58, 56, 62, 62))),
-  ] }, box(0, W * 0.76, H * 0.575 - t / 2, H * 0.575 + t / 2), box(0, W * 0.72, H * 0.425 - t / 2, H * 0.425 + t / 2)], x1: W };
+  const { q, cap: H } = m, W = q(520, 610, 566, 590), x = W * 0.1, t = q(23, 76, 20, 44);
+  return { strokes: [...shifted(curveC(m, W - x), x), box(0, W * 0.72, H * 0.575 - t / 2, H * 0.575 + t / 2), box(0, W * 0.68, H * 0.425 - t / 2, H * 0.425 + t / 2)], x1: W };
 };
 const yen: Draw = (m) => { const W = m.q(500, 588, 500, 530), s = m.q(28, 124, 36, 130), wl = m.q(33, 138, 42, 146), wr = m.q(32, 132, 24, 62), c = W / 2, y = 290, t = m.q(23, 74, 20, 42), H = m.cap; return { strokes: [leg(0, wl, H, c - s / 2, c - s / 2 + Math.min(wl, s), y), leg(W - wr, W, H, c + s / 2 - Math.min(wr, s), c + s / 2, y), box(c - s / 2, c + s / 2, 0, y + 30), box(W * 0.12, W * 0.88, 246 - t / 2, 246 + t / 2), box(W * 0.12, W * 0.88, 120 - t / 2, 120 + t / 2)], x1: W }; };
 
 // & @ © ® ™ —————————————————————————————————————————————————————————————
 
-const rad = Math.PI / 180;
 /** A rib by its middle: `w` thick across travel, its edge along `cut` where that is not square to it. */
 const pen = (x: number, y: number, a: number, w: number, cut = a + 90): Rib => {
   const [c, s] = [Math.cos(cut * rad), Math.sin(cut * rad)], h = w / 2 / Math.abs(Math.sin((cut - a) * rad));
@@ -193,7 +193,7 @@ const paragraph: Draw = (m) => {
   return { strokes: [box(W - s, W, -120, H), box(x, x + s, -120, H), box(x, W, H - m.q(24, 84, 22, 52), H), { role: 'bowl', ribs: [L(S(x + s * 0.5, y, 180), S(x + s * 0.5, H, 180)), { ...N(S(0, y, 180), S(0, H, 180)), round: 1 }], ungraded: true }], x1: W };
 };
 const arrow = (dir: 1 | -1): Draw => (m) => { const t = TH(m) * 0.9, W = 640, y = m.xh * 0.52, h = 178, w = t * 1.42, s: Stroke[] = [box(0, W - w * 0.7, y - t / 2, y + t / 2), leg(W - h - w, W - h, y + h, W - w, W, y - 0.5), leg(W - w, W, y + 0.5, W - h - w, W - h, y - h)]; return { strokes: dir > 0 ? s : flipped(s, W), x1: W }; };
-const arrowV = (dir: 1 | -1): Draw => (m) => { const t = TH(m) * 0.9, H = m.cap, h = 190, w = t * 1.42, c = h + w / 2, y = (v: number) => (dir > 0 ? v : H - v), up: Stroke[] = [box(c - t / 2, c + t / 2, Math.min(y(0), y(H - w * 0.7)), Math.max(y(0), y(H - w * 0.7)))]; const a = dir > 0 ? [leg(c - w / 2, c + w / 2, H, c - h - w / 2, c - h + w / 2, H - h), leg(c - w / 2, c + w / 2, H, c + h - w / 2, c + h + w / 2, H - h)] : [leg(c - h - w / 2, c - h + w / 2, h, c - w / 2, c + w / 2, 0), leg(c + h - w / 2, c + h + w / 2, h, c - w / 2, c + w / 2, 0)]; return { strokes: [...up, ...a], x1: 2 * c }; };
+const arrowV = (dir: 1 | -1): Draw => (m) => { const t = TH(m) * 0.9, H = m.cap, h = 190, w = t * 1.42, c = h + w / 2, y = (v: number) => (dir > 0 ? v : H - v), up: Stroke[] = [box(c - t / 2, c + t / 2, Math.min(y(0), y(H - w * 0.45)), Math.max(y(0), y(H - w * 0.45)))]; const a = dir > 0 ? [leg(c - w / 2, c + w / 2, H, c - h - w / 2, c - h + w / 2, H - h), leg(c - w / 2, c + w / 2, H, c + h - w / 2, c + h + w / 2, H - h)] : [leg(c - h - w / 2, c - h + w / 2, h, c - w / 2, c + w / 2, 0), leg(c + h - w / 2, c + h + w / 2, h, c - w / 2, c + w / 2, 0)]; return { strokes: [...up, ...a], x1: 2 * c }; };
 
 // Small figures and fractions ——————————————————————————————————————————————
 

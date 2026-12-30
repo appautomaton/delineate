@@ -10,7 +10,7 @@ import type { Metrics } from './space.ts';
 type Draw = (m: Metrics) => Body;
 
 /** a's arm runs down into the side of the e, which stands where its stem would. */
-const ae: Draw = (m) => {
+export const ae: Draw = (m) => {
   const { q, s, xh } = m, xl = q(326, 314, 296, 270) - 8, [arm, bowl] = a(m).strokes, right = e(m), y = xh * 0.46;
   const top = arm.ribs.slice(0, 3), head: Stroke = { ...arm, ribs: [...top, N(S(xl + 8 + s, y, 270), S(xl + 8, y, 270))] };
   return { strokes: [head, bowl, ...shifted(right.strokes, xl)], x1: xl + right.x1 };

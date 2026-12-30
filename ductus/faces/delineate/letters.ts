@@ -1,7 +1,9 @@
 /** Delineate's small letters: n and o first, the rest from their stems, arches and bowls. */
 
-import type { Rib, Stroke } from '../../src/glyph/stroke.ts';
+import { through, type Rib, type Stroke } from '../../src/glyph/stroke.ts';
+import { flow } from '../../src/kit/flow.ts';
 import type { Body, Glyph } from '../../src/kit/spacing.ts';
+import { changing } from './change.ts';
 import { L, N, S, SHORT, TALL, arch, at, bowl, box, cross, dot, flag, flipped, foot, hidden, into, leg, reversed, ring, slab, sliced, stem, tip, turned, wedge } from './parts.ts';
 import { mix, type Metrics } from './space.ts';
 
@@ -131,25 +133,27 @@ const g: Draw = (m) => {
     N(S(W * z(0.49, 0.5), -206, 180, 0.62), S(W * z(0.49, 0.5), -206 + th, 180, 0.62)), N(S(z(18, 14), z(-36, -52), 97), S(z(45, 132), z(-32, -40), 97)),
   ] }, bowl(k, xl, -8, m.xh + m.o)], x1: W };
 };
-/** The serif's g: two storeys and an ear shaped as a sail. It keeps its own shape however far the serifs have grown. */
+/**
+ * The serif's g: two storeys and an ear shaped as a sail. It takes over early (change.ts) and is the same however far the serifs have grown. The link, the shelf and
+ * the loop are one line, solved as one: out of the bowl's foot, round to the left, along the shelf, under it and home into the link. It is
+ * cut in two under the loop, for a stroke may not cross itself. The ear grows out of the bowl, thin at its root, and is cut plumb.
+ */
 const gSerif: Draw = (m) => {
   const v = (a: number, b: number) => mix(a, b, m.w), up = m.xh + m.o, xh = m.xh;
-  const W = v(408, 430), lo = v(136, 114), T = v(52, 98), yT = v(6, 18);
-  // The loop is two strokes, for one would cross itself: they lap where it turns under on the right.
-  const turn = (dy: number) => N(S(W + v(16, 24), v(-98, -92) + dy, 270, 0.62), S(W - v(20, 42), v(-102, -108) + dy, 270, 0.62));
-  return { strokes: [ring(m, 0, W, lo, up, v(36, 118), v(19, 45), 0.575, v(0.64, 0.69)), { role: 'tail', ribs: [
-    N(S(W * 0.33, lo + 40, 205), S(W * 0.24, lo + 62, 205)),
-    N(S(v(60, 84), yT + 62, 270), S(v(18, -14), yT + 58, 270)),
-    N(S(W * 0.4, yT + 6, v(0, -2), 0.7, 0.6), S(W * 0.32, yT - T + 6, v(0, -2))),
-    N(S(W * 0.66, yT + 2, v(-2, -3)), S(W * 0.64, yT - T + 2, v(-2, -3))),
-    turn(0),
-  ] }, { role: 'tail', ribs: [
-    { ...turn(6), line: true }, turn(0),
-    N(S(W * 0.45, -221, 180, 0.62), S(W * 0.47, v(-200, -184), 180, 0.66)),
-    N(S(v(-18, -40), v(-122, -126), 90), S(v(12, 34), v(-124, -126), 90, 0.62)),
-    N(S(W * 0.19, yT - 14, 40), S(W * 0.3, yT - T + 16, 24)),
-  ] }, { role: 'tail', ribs: [
-    N(S(W * 0.86, xh * 0.86, 66), S(W * 0.9, xh * 0.86, 0, 0.4)), N(S(W + v(40, 34), xh + v(60, 66), 14), S(W + 66, xh * 0.86, 0, 0.4)), N(S(W + 66, xh + v(60, 66), 0), S(W + 66, xh * 0.862, 0)),
+  const W = v(398, 424), lo = v(140, 122), B = v(36, 116), th = v(19, 45), y = v(12, 30), T = v(42, 92), R = W + v(20, 30), Lx = v(-14, -22), foot = -221, low = v(20, 42);
+  const all = flow({ role: 'tail', ribs: [
+    N(S(W * 0.4, lo + th * 0.45, 194), S(W * v(0.27, 0.25), lo + v(34, 62), 212)),
+    N(S(v(66, 104), mix(lo, y, 0.5), 270), S(v(30, 4), mix(lo, y, 0.56), 270)),
+    N(S(W * 0.52, y, -3), S(W * 0.48, y - T, -3)),
+    N(S(R, v(-84, -78), 270), S(R - v(23, 48), v(-104, -112), 270)),
+    N(S(W * 0.48, foot, 180), S(W * 0.48, foot + low, 180)),
+    N(S(Lx, v(-122, -124), 90), S(Lx + v(31, 72), v(-120, -122), 90)),
+    N(S(W * 0.2, y - T * 0.42, 34), S(W * 0.36, y - T * 0.72, 16)),
+  ] }, { free: { 1: [14, 0], 2: [W * 0.06, 4], 3: [12, 0], 4: [W * 0.05, 0], 5: [12, 0] } });
+  const [side, under] = [all.ribs[3], all.ribs[4]], [, onL, endL] = through(side.l, under.l, 0.8), [, onR, endR] = through(side.r, under.r, 0.8);
+  const xe = W + v(58, 64), top = xh + v(40, 56);
+  return { strokes: [ring(m, 0, W, lo, up, B, th, 0.575, v(0.62, 0.66)), { ...all, ribs: all.ribs.slice(0, 5) }, { ...all, ribs: [N(onL, onR), N(endL, endR), ...all.ribs.slice(5)] }, { role: 'tail', ribs: [
+    N(S(W * v(0.84, 0.8), xh * v(0.87, 0.9), 46, 0.6), S(W * v(0.89, 0.88), xh * v(0.83, 0.8), 40, 0.6)), N(S(xe, top, 4, 0.7), S(xe, top - v(42, 104), 10, 0.62)),
   ] }], x1: W };
 };
 
@@ -158,11 +162,11 @@ const gSerif: Draw = (m) => {
 const l: Draw = (m) => ({ strokes: [stem(m, 0, m.asc, TALL(m))], x1: m.s });
 const dotless: Draw = (m) => ({ strokes: [stem(m, 0, m.xh, SHORT(m))], x1: m.s });
 /** The dot over i and j: an upright block a stem wide whose top is the ascender's, or a round one. */
-const over = (m: Metrics): Stroke => {
+const over = (m: Metrics): Stroke[] => {
   const { q, s, f } = m;
   return dot(s / 2 - f * 3, q(655, 641, 622, 625), q(s + 4, s + 4, 54, 141), q(90, 118, 54, 141), f);
 };
-const i: Draw = (m) => ({ strokes: [...dotless(m).strokes, over(m)], x1: m.s });
+const i: Draw = (m) => ({ strokes: [...dotless(m).strokes, ...over(m)], x1: m.s });
 /** The hook at a stem's foot: f's, turned half round. */
 export const under = (m: Metrics): Rib[] => {
   const { q, s } = m, th = q(24, 94, 21, 52), y0 = q(-206, -206, -226, -226), [end, mid] = tip(m, true);
@@ -181,7 +185,7 @@ export const overhead = (m: Metrics): Rib[] => {
 };
 /** The f's bar. */
 export const crossbar = (m: Metrics): Stroke => box(m.q(-108, -84, -56, -54), m.q(142, 238, 142, 196), m.xh - m.bar, m.xh);
-const j: Draw = (m) => ({ strokes: [{ role: 'hook', ribs: [...flag(m, 0, m.s, m.xh, SHORT(m)), ...under(m)] }, over(m)], x1: m.s });
+const j: Draw = (m) => ({ strokes: [{ role: 'hook', ribs: [...flag(m, 0, m.s, m.xh, SHORT(m)), ...under(m)] }, ...over(m)], x1: m.s });
 const f_: Draw = (m) => ({ strokes: [{ role: 'hook', ribs: [...overhead(m), ...foot(m, 0, m.s)] }, crossbar(m)], x1: m.q(146, 240, 150, 210) });
 const t: Draw = (m) => {
   const { q, s, xh, o, bar } = m, xl = -q(97, 104, 62, 56), xR = s + q(118, 115, 138, 134), top = q(686, 686, 574, 592);
@@ -285,7 +289,7 @@ const s: Draw = (m) => {
 };
 
 const LIST: [string, number, Draw][] = [
-  ['a', 0x61, a], ['b', 0x62, b], ['c', 0x63, c], ['d', 0x64, d], ['e', 0x65, e], ['f', 0x66, f_], ['g', 0x67, g], ['h', 0x68, h], ['i', 0x69, i], ['j', 0x6a, j], ['k', 0x6b, k], ['l', 0x6c, l], ['m', 0x6d, mm],
+  ['a', 0x61, a], ['b', 0x62, b], ['c', 0x63, c], ['d', 0x64, d], ['e', 0x65, e], ['f', 0x66, f_], ['g', 0x67, changing(g, gSerif, (s) => [s[0].ribs[0], s[0].ribs[1]], (s) => [s[0].ribs[1], s[0].ribs[1]])], ['h', 0x68, h], ['i', 0x69, i], ['j', 0x6a, j], ['k', 0x6b, k], ['l', 0x6c, l], ['m', 0x6d, mm],
   ['n', 0x6e, n], ['o', 0x6f, o], ['p', 0x70, p], ['q', 0x71, q_], ['r', 0x72, r], ['s', 0x73, s], ['t', 0x74, t], ['u', 0x75, u], ['v', 0x76, v], ['w', 0x77, w], ['x', 0x78, x], ['y', 0x79, y], ['z', 0x7a, z],
   ['dotlessi', 0x131, dotless],
 ];
@@ -295,4 +299,4 @@ const aRound: Draw = (m) => {
   return { strokes: [{ ribs: [...flag(m, xs, W, m.xh, SHORT(m), 0), ...foot(m, xs, W, 0, 1)], role: 'stem' }, bowl(m, xs, -m.o + 4, m.xh + m.o)], x1: W };
 };
 
-export const LETTERS: Glyph<Metrics>[] = [...LIST.map(([name, unicode, draw]) => ({ name, unicode, draw: at(draw) })), { name: 'g.serif', draw: at(gSerif) }, { name: 'a.ss01', draw: at(aRound) }];
+export const LETTERS: Glyph<Metrics>[] = [...LIST.map(([name, unicode, draw]) => ({ name, unicode, draw: at(draw) })), { name: 'a.ss01', draw: at(aRound) }];

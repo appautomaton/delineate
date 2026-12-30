@@ -31,7 +31,7 @@ import type { CubicContour, CubicSegment } from '../sfnt/types.ts';
 import { VariationModel, type Location } from '../variation/model.ts';
 import { build, type AxisSpec, type Built, type Face, type GlyphDef, type Target } from '../face.ts';
 import type { Rib } from '../glyph/stroke.ts';
-import { master, masters, space, type Master, type Space } from './compile.ts';
+import { beside, master, masters, space, type Master, type Space } from './compile.ts';
 import { faults } from './folds.ts';
 
 /** How far, in font units, the font may always stray from the code. */
@@ -222,6 +222,8 @@ export function bench<D, M>(face: Face<D, M>, design: D = face.design, target?: 
 /** One glyph on a bench: its code anywhere, and the font's interpolation of it from any set of its masters. */
 export interface GlyphBench {
   name: string;
+  /** Where it is measured: the bench's places, and beside its change of form if it has one. */
+  ps: Master[];
   /** The code at a location: as built, as a vector of its advance and every control point, and its own faults. */
   code(m: Master): { built: Built; v: Float64Array; faults: string[] };
   /**
@@ -301,5 +303,6 @@ export function glyphBench<M>(b: Bench<unknown, M>, def: GlyphDef<M>): GlyphBenc
       ...own.filter((x) => !rendered.includes(x)).map((x) => `${x} (as drawn, not in the font)`),
     ];
   };
-  return { name: def.name, code, font, deviation, faults: faultsOf };
+  const ps = def.changes ? [...new Map([...b.ps, ...beside(b.face, def).map((l) => master(b.sp, l))].map((m) => [keyOf(m), m])).values()] : b.ps;
+  return { name: def.name, ps, code, font, deviation, faults: faultsOf };
 }

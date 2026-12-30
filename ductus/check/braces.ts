@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { DEFAULT_FACE, FACES } from '../faces/index.ts';
-import { chooseBraces, type Chosen } from '../src/compile/braces.ts';
+import { chooseBraces, seeds, type Chosen } from '../src/compile/braces.ts';
 import { braces as projected, masters, space } from '../src/compile/compile.ts';
 import { bench, type Bench } from '../src/compile/fidelity.ts';
 import type { Face, GlyphDef, Location } from '../src/face.ts';
@@ -46,7 +46,7 @@ if (!isMainThread) {
 async function chooseAllParallel(faceKey: string, face: Face<unknown, unknown>, cap: number) {
   const targets = Object.entries(face.targets);
   const spaces = new Map(targets.map(([k, t]) => [k, (sp => ({ sp, ms: masters(sp, face.masters) }))(space(face, t))]));
-  const all: Record<string, Location[]> = {};
+  const all = seeds(face);
   const held = (k: string, glyph: string) => projected(spaces.get(k)!.sp, spaces.get(k)!.ms, all[glyph]).length;
   const chosen = new Map<string, Record<string, Chosen>>(targets.map(([k]) => [k, {}]));
   const pending = new Map<string, Set<string> | undefined>(targets.map(([k]) => [k, undefined]));

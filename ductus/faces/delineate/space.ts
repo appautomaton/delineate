@@ -63,6 +63,8 @@ export interface Metrics {
   grade: number;
   /** The italic: its small letters are written (italics.ts). */
   italic: boolean;
+  /** Asks a letter that changes its form for the one it comes to, wherever on the axis it is (change.ts). */
+  into?: boolean;
 }
 
 export function resolve(loc: Location, design: Design = DESIGN): Metrics {

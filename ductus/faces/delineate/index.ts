@@ -1,8 +1,8 @@
 /**
  * Delineate: a sans and a serif cut by one chisel, one font from Thin to Bold and from the one to the other.
  *
- * The serifs grow out of the sans along `SERF`. A `g` cannot: of one storey in the sans and two in the serif, it changes over
- * half way (`rvrn`). Its italic, `delineate-italic`, is the same drawings leant, with its small letters written (italics.ts).
+ * The serifs grow out of the sans along `SERF`. A `g` cannot: of one storey in the sans and two in the serif, it goes over from
+ * the one to the other early on (change.ts). Its italic, `delineate-italic`, is the same drawings leant, with its small letters written (italics.ts).
  * notes.md is its brief.
  */
 
@@ -19,9 +19,7 @@ import { spacing, type Sides } from './spacing.ts';
 
 const FIGURES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 const CASED = ['hyphen', 'endash', 'emdash', 'periodcentered', 'parenleft', 'parenright', 'bracketleft', 'bracketright', 'braceleft', 'braceright', 'guilsinglleft', 'guilsinglright', 'guillemotleft', 'guillemotright'];
-const single = (names: readonly string[]) => Object.fromEntries(names.map((n) => [n, `${n}.serif`]));
-const features = (italic: boolean): FeatureSpec[] => [
-  { tag: 'rvrn', name: 'The serif’s own letters', single: single(italic ? ['a', 'ae', 'f', 'aacute', 'agrave', 'acircumflex', 'adieresis', 'atilde', 'aring'] : ['g']), when: { axis: 'SERF', from: 50 } },
+const FEATURES: FeatureSpec[] = [
   { tag: 'tnum', name: 'Tabular figures', single: { ...Object.fromEntries(FIGURES.map((f) => [f, `${f}.tnum`])), 'zero.zero': 'zero.tnum.zero' } },
   { tag: 'zero', name: 'Slashed zero', single: { zero: 'zero.zero', 'zero.tnum': 'zero.tnum.zero' } },
   { tag: 'ss01', name: 'Single-storey a', single: { a: 'a.ss01' } },
@@ -48,9 +46,9 @@ export function style({ family, design, sides, serif, kerning, braces }: Style):
     finish: (m) => ({ round: 0, bolden: m.grade * m.s * 0.055 }),
     vertical: (m) => ({ xHeight: m.xh, capHeight: m.cap, ascender: 950, descender: -250 }),
     ...(lean ? { slant: lean } : {}),
-    glyphs: lean ? all.map((g) => ({ ...g, draw: (m: Metrics) => slant(g.draw(m), lean, m.xh / 2, Math.max(0, 1 - 2 * m.w)) })) : all,
+    glyphs: lean ? all.map((g) => ({ ...g, draw: (m: Metrics) => slant(g.draw(m), lean, m.xh / 2, Math.max(0, 1 - 2 * m.w)), ...(g.changes ? { changes: { ...g.changes, into: (m: Metrics) => slant(g.changes!.into(m), lean, m.xh / 2, Math.max(0, 1 - 2 * m.w)) } } : {}) })) : all,
     kerning: kerningOf(kerning),
-    features: features(lean > 0),
+    features: FEATURES,
   };
 }
 

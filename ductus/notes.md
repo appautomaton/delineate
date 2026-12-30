@@ -56,8 +56,8 @@ A grotesque of its own, from Thin to Black and from sans to slab, with a written
 
 A sans and a serif cut by one chisel, from Thin to Bold, with an italic that is calm on the sans and written on the serif: one family in two
 fonts (`faces/delineate/`, `faces/delineate-italic/`), and `faces/delineate/notes.md` is its brief. A page takes
-it with `type/delineate.css`. Its `g`, and the italic's `a`, `æ` and `f`, change their drawing halfway along `SERF`. A feature says so with
-`when` (`src/face.ts`), and the compiler writes it as a feature variation, so a page has nothing to switch on.
+it with `type/delineate.css`. Its `g`, and the italic's `a`, `æ` and `f`, go over to another drawing at `SERF` 30. Both drawings are in the
+one glyph (`changes` in `src/face.ts`), so the letter is right in any program that follows the axis, and a page has nothing to switch on.
 
 ## The card
 

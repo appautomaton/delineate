@@ -67,7 +67,7 @@ export interface Verdict {
  */
 export function judge(b: Bench, g: GlyphBench, own: readonly Master[] = [], stored: (normal: Location) => Stored[] = storer(b, g)(own)): Verdict {
   const font = g.font(own);
-  const probes = b.ps.map((p): Judged => {
+  const probes = g.ps.map((p): Judged => {
     const { built, faults: drawn } = g.code(p);
     const v = font(p.normal);
     const s = stored(p.normal);

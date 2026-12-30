@@ -4,13 +4,15 @@
  * On the sans they are the roman's own, calm and only leant. As the serifs grow the hand comes into them: a stem is entered
  * on a slanted edge and has no slab under it, an arch springs low out of its stem, and the last stroke of a letter turns up
  * out of the line and is cut off. Two letters cannot
- * grow into their written forms and change over half way, as the roman's g does: the a, which has one storey, and the f, which
- * goes down below the line.
+ * grow into their written forms and go over to them early, as the roman's g does (change.ts): the a, which has one storey, and
+ * the f, which goes down below the line.
  */
 
 import type { Rib, Stroke } from '../../src/glyph/stroke.ts';
 import type { Body } from '../../src/kit/spacing.ts';
-import { armEnd, crossbar, overhead, under } from './letters.ts';
+import { changing } from './change.ts';
+import { ae, aeWritten } from './joined.ts';
+import { a, armEnd, crossbar, overhead, under } from './letters.ts';
 import { L, N, S, TALL, bowl, cross, dot, flag, flipped, foot, into, leg, reversed, ring, slab, sliced, turned } from './parts.ts';
 import { mix, type Metrics } from './space.ts';
 
@@ -73,7 +75,7 @@ const r: Draw = (m) => {
 
 const i: Draw = (m) => {
   const { q, s, f } = m;
-  return { strokes: [dotless(m).strokes[0], dot(s / 2 - f * 2, q(655, 641, 622, 625), q(s + 4, s + 4, 52, 132), q(90, 118, 52, 132), f)], x1: s };
+  return { strokes: [dotless(m).strokes[0], ...dot(s / 2 - f * 2, q(655, 641, 622, 625), q(s + 4, s + 4, 52, 132), q(90, 118, 52, 132), f)], x1: s };
 };
 const dotless: Draw = (m) => ({ strokes: [{ role: 'stem', ribs: [...flag(m, 0, m.s, m.xh, ENTRY(m)), ...exit(m, 0, m.s)] }], x1: m.s });
 const l: Draw = (m) => ({ strokes: [{ role: 'stem', ribs: [...flag(m, 0, m.s, m.asc, TALL(m)), ...exit(m, 0, m.s)] }], x1: m.s });
@@ -85,7 +87,7 @@ const bowled = (m: Metrics, head: (xs: number) => Rib[]): Body => {
   return { strokes: [{ role: 'stem', ribs: [...head(xs), ...exit(m, xs, W)] }, bowl(m, xs, -m.o + 4, m.xh + m.o)], x1: W };
 };
 const d: Draw = (m) => bowled(m, (xs) => flag(m, xs, xs + m.s, m.asc, TALL(m)));
-export const aWritten: Draw = (m) => bowled(m, (xs) => [headed(m, xs)]);
+const aWritten: Draw = (m) => bowled(m, (xs) => [headed(m, xs)]);
 const q_: Draw = (m) => {
   const { xh } = m, W = BOWL(m), xs = W - m.s;
   return { strokes: [{ role: 'stem', ribs: [headed(m, xs), ...foot(m, xs, W, 0.7, 0.9, m.desc)] }, bowl(m, xs, -m.o + 4, xh + m.o)], x1: W };
@@ -107,10 +109,10 @@ const g: Draw = (m) => {
   ] }, bowl(m, xl, -m.o + q(4, 5, 4, 4), xh + m.o)], x1: W };
 };
 
-/** The f of the sans, which stands on the line. The serif's (`fWritten`) goes down past it into j's hook, and takes over half way. */
+/** The f of the sans, which stands on the line. The serif's (`fWritten`) goes down past it into j's hook. */
 const f_: Draw = (m) => ({ strokes: [{ role: 'hook', ribs: [...overhead(m), N(S(m.s, 0, 270), S(0, 0, 270))] }, crossbar(m)], x1: m.q(146, 240, 150, 210) });
-export const fWritten: Draw = (m) => ({ strokes: [{ role: 'hook', ribs: [...overhead(m), ...under(m)] }, crossbar(m)], x1: m.q(146, 240, 150, 210) });
-const j: Draw = (m) => ({ strokes: [{ role: 'hook', ribs: [...flag(m, 0, m.s, m.xh, ENTRY(m)), ...under(m)] }, i(m).strokes[1]], x1: m.s });
+const fWritten: Draw = (m) => ({ strokes: [{ role: 'hook', ribs: [...overhead(m), ...under(m)] }, crossbar(m)], x1: m.q(146, 240, 150, 210) });
+const j: Draw = (m) => ({ strokes: [{ role: 'hook', ribs: [...flag(m, 0, m.s, m.xh, ENTRY(m)), ...under(m)] }, ...i(m).strokes.slice(1)], x1: m.s });
 
 const THICK = (m: Metrics) => m.q(29, 134, 36, 128), THIN = (m: Metrics) => m.q(28, 124, 21, 58);
 /** v's two legs: on the serif the first is entered on a half slab, and the last is only cut. */
@@ -143,4 +145,10 @@ const k: Draw = (m) => {
 };
 const o: Draw = (m) => { const W = m.q(424, 500, 398, 430); return { strokes: [ring(m, 0, W, -m.o, m.xh + m.o, m.side, m.q(24, 98, 19, 48))], x1: W }; };
 
-export const ITALICS: Record<string, Draw> = { b, d, dotlessi: dotless, f: f_, g, h, i, j, k, l, m: mm, n, o, p, q: q_, r, u, v, w, x, y, 'a.ss01': aWritten };
+/** Each in both its forms; beside them, the straight part of a stem in each, where the other's strokes can lie (change.ts). */
+const CHANGING: Record<string, Draw> = {
+  a: changing(a, aWritten, (s) => [s[0].ribs[2], s[0].ribs[3]], (s) => [s[0].ribs[0], s[0].ribs[1]]),
+  ae: changing(ae, aeWritten, (s) => [s[0].ribs[2], s[0].ribs[3]], (s) => [s[1].ribs[0], s[1].ribs[1]]),
+  f: changing(f_, fWritten, (s) => [s[0].ribs[3], s[0].ribs[4]], (s) => [s[0].ribs[3], s[0].ribs[4]]),
+};
+export const ITALICS: Record<string, Draw> = { ...CHANGING, b, d, dotlessi: dotless, g, h, i, j, k, l, m: mm, n, o, p, q: q_, r, u, v, w, x, y, 'a.ss01': aWritten };

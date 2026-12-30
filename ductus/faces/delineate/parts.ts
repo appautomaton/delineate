@@ -7,6 +7,7 @@
  */
 
 import type { Rib, Side, Stroke } from '../../src/glyph/stroke.ts';
+import { flow } from '../../src/kit/flow.ts';
 import type { Body, Draw } from '../../src/kit/spacing.ts';
 import type { Metrics } from './space.ts';
 
@@ -140,8 +141,25 @@ export const stem = (m: Metrics, xl: number, top: number, slope: number, Lf = 1,
 /** A capital's stem, `w` wide, its slabs' reach to the left and right at the head and at the foot. */
 export const pillar = (m: Metrics, xl: number, w = m.S, head: [number, number] = [1, 1], base: [number, number] = [1, 1]): Stroke => ({ ribs: [...crown(m, xl, xl + w, ...head), ...foot(m, xl, xl + w, ...base, 0, m.K)], role: 'stem' });
 
-/** A dot: an upright block on the sans and a round one on the serif. */
-export const dot = (cx: number, cy: number, w: number, h: number, round: number): Stroke => ({ ribs: [L(S(cx + w / 2, cy + h / 2, 270), S(cx - w / 2, cy + h / 2, 270)), N(S(cx + w / 2, cy - h / 2, 270), S(cx - w / 2, cy - h / 2, 270))], round, role: 'dot', ungraded: true });
+/**
+ * A dot: an upright block on the sans and a round one on the serif. A block's corners can only be rounded nearly to a circle, so a true
+ * one lies in it, and the block draws in behind that as it rounds.
+ */
+export const dot = (cx: number, cy: number, w: number, h: number, round: number): Stroke[] => {
+  const k = 1 - 0.06 * round, j = 0.94 + 0.06 * round, [x, y, u, v] = [(w / 2) * k, (h / 2) * k, (w / 2) * j, (h / 2) * j];
+  // The circle's ends are chords 10 units tall that lie on it, for an end of no size would fold. `t` is an arc's handle.
+  const e = 5, lean = Math.asin(e / v), dx = u * Math.cos(lean), a = 90 - (lean * 180) / Math.PI, arc = Math.PI / 2 - lean, t = ((4 / 3) * Math.tan(arc / 4)) / Math.tan(arc / 2);
+  return [
+    { ribs: [L(S(cx + x, cy + y, 270), S(cx - x, cy + y, 270)), N(S(cx + x, cy - y, 270), S(cx - x, cy - y, 270))], round, role: 'dot', ungraded: true },
+    { ribs: [N(S(cx - dx, cy + e, a, t), S(cx - dx, cy - e, -a, t)), N(S(cx, cy + v, 0, t), S(cx, cy - v, 0, t)), N(S(cx + dx, cy + e, -a, t), S(cx + dx, cy - e, a, t))], round: 0, fair: false, role: 'dot', evenEnds: true, ungraded: true },
+  ];
+};
+
+/** The tilde's wave, `W` wide and `t` thick about (x, y): it rises and falls by `h`, and is cut square at both ends. */
+export const wave = (x: number, y: number, W: number, h: number, t: number): Stroke => {
+  const pen = (px: number, py: number, a: number): Rib => { const [nx, ny] = [-Math.sin((a * Math.PI) / 180) * t / 2, Math.cos((a * Math.PI) / 180) * t / 2]; return N(S(px + nx, py + ny, a), S(px - nx, py - ny, a)); };
+  return flow({ role: 'spine', ribs: [pen(x - W / 2 + t * 0.42, y - h * 0.62, 58), pen(x - W * 0.235, y + h, 0), pen(x, y, -34), pen(x + W * 0.235, y - h, 0), pen(x + W / 2 - t * 0.42, y + h * 0.62, 58)] }, { hold: 0.5, free: { 1: [W * 0.05, 0], 2: [0, 14], 3: [W * 0.05, 0] }, together: 0.6 });
+};
 
 // Curves ———————————————————————————————————————————————————————————————————
 

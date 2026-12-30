@@ -7,8 +7,7 @@
  * keeps declaration order. SingleSubst emits format 1 when every pair shares one int16 delta
  * without wraparound, else format 2. LigatureSubst groups by first component in ascending
  * glyph order and orders each LigatureSet longest-first so multi-character sequences precede
- * shorter prefixes. An `rvrn` feature with `when` is empty by itself and takes its lookup only along part of an
- * axis: the table is then version 1.1, with a FeatureVariations table after it.
+ * shorter prefixes.
  */
 
 import { Writer } from '../binary.ts';
@@ -125,23 +124,6 @@ function buildLigatureSubtables(rules: readonly [components: readonly string[], 
   return subtables;
 }
 
-/** The table made version 1.1: its three offsets moved past a longer header, and one FeatureVariations record at its end. */
-function withVariation(table: Uint8Array, feature: number, lookups: readonly number[], when: { axis: number; min: number }): Uint8Array {
-  const at = (i: number) => (table[i] << 8) | table[i + 1];
-  const w = new Writer().u16(1).u16(1);
-  for (const i of [4, 6, 8]) w.u16(at(i) + 4);
-  w.u32(0).bytes(table.subarray(10));
-  w.align(4);
-  w.patchU32(10, w.length);
-  // One record: its condition set, then what it puts in the feature's place.
-  w.u16(1).u16(0).u32(1).u32(16).u32(16 + 14);
-  w.u16(1).u32(6).u16(1).u16(when.axis).i16(Math.round(when.min * 0x4000)).i16(0x4000);
-  w.u16(1).u16(0).u16(1).u16(feature).u32(12);
-  w.u16(0).u16(lookups.length);
-  for (const l of lookups) w.u16(l);
-  return w.finish();
-}
-
 export function buildGsub(features: readonly GsubFeature[], glyphNames: readonly string[]): Uint8Array | null {
   if (!features.length) return null;
   const index = new Map<string, number>();
@@ -150,7 +132,6 @@ export function buildGsub(features: readonly GsubFeature[], glyphNames: readonly
   const seenTags = new Set<string>();
   const lookups: Lookup[] = [];
   const featureRecords: Feature[] = [];
-  let varied: { tag: string; lookups: number[]; when: { axis: number; min: number } } | undefined;
 
   for (const feat of features) {
     if (!/^[\x20-\x7e]{4}$/.test(feat.tag)) {
@@ -178,20 +159,15 @@ export function buildGsub(features: readonly GsubFeature[], glyphNames: readonly
       lookupIndices.push(lookups.length);
       lookups.push({ type: LIGATURE_SUBST, flag: 0, subtables: buildLigatureSubtables(ligRules, index, feat.tag) });
     }
-    if (feat.when) {
-      if (feat.tag !== 'rvrn') throw new Error(`GSUB feature "${feat.tag}": only rvrn can hold along part of an axis`);
-      varied = { tag: feat.tag, lookups: lookupIndices, when: feat.when };
-    }
-    featureRecords.push({ tag: feat.tag, lookups: feat.when ? [] : lookupIndices });
+    featureRecords.push({ tag: feat.tag, lookups: lookupIndices });
   }
 
   if (!featureRecords.length) return null;
   featureRecords.sort((a, b) => (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
 
-  const table = layoutTable({
+  return layoutTable({
     features: featureRecords,
     lookups,
     extension: EXTENSION_SUBSTITUTION,
   });
-  return varied ? withVariation(table, featureRecords.findIndex((f) => f.tag === varied.tag), varied.lookups, varied.when) : table;
 }

@@ -7,7 +7,7 @@ import type { Drawn, GlyphDef } from '../../src/face.ts';
 import type { Stroke } from '../../src/glyph/stroke.ts';
 import { WESTERN_LATIN_DIACRITICS, type DiacriticSpec, type MarkKind } from '../../src/kit/diacritics.ts';
 import type { Glyph } from '../../src/kit/spacing.ts';
-import { N, S, at, dot, leg, quad, ring } from './parts.ts';
+import { at, dot, leg, quad, ring, wave } from './parts.ts';
 import type { Metrics } from './space.ts';
 
 type Mark = MarkKind | 'tick';
@@ -33,14 +33,11 @@ const hat = (m: Metrics, { x, y, upper, narrow }: Seat, up: boolean): Stroke[] =
 };
 const dieresis = (m: Metrics, { x, upper, narrow, y }: Seat): Stroke[] => {
   const { q, f } = m, w = q(32, 112, 48, 118), h = q(66, 104, 48, 118), d = q(98, 92, 92, 88) * (narrow ? 0.77 : 1), cy = upper ? y + h / 2 + 8 : q(655, 641, 622, 625);
-  return [-1, 1].map((k) => dot(x + k * d, cy, w, h, f));
+  return [-1, 1].flatMap((k) => dot(x + k * d, cy, w, h, f));
 };
 const tilde = (m: Metrics, { x, y, upper, narrow }: Seat): Stroke[] => {
-  const { q } = m, W = q(272, 330, 272, 320) * (narrow ? 0.84 : 1), t = q(25, 88, 22, 66), h = q(28, 22, 28, 24), c = y + (upper ? 54 : 66), k = 0.6, X = (v: number) => x - W / 2 + v;
-  return [{ role: 'spine', ribs: [
-    N(S(X(0), c - h + t * 0.05, 58, k), S(X(t * 0.84), c - h - t * 0.48, 58, k)), N(S(X(W * 0.29), c + h + t / 2, 0, k), S(X(W * 0.31), c + h - t / 2, 0, k)),
-    N(S(X(W * 0.69), c - h + t / 2, 0, k), S(X(W * 0.71), c - h - t / 2, 0, k)), N(S(X(W - t * 0.84), c + h + t * 0.48, 58, k), S(X(W), c + h - t * 0.05, 58, k)),
-  ] }];
+  const { q } = m, k = narrow ? 0.84 : 1;
+  return [wave(x, y + (upper ? 54 : 66), q(272, 330, 272, 320) * k, q(28, 24, 28, 25), q(25, 84, 22, 64))];
 };
 const circle = (m: Metrics, { x, y, upper }: Seat): Stroke[] => { const D = m.q(150, 214, 150, 204), y0 = y - (upper ? 34 : 6); return [ring(m, x - D / 2, D, y0, y0 + D, m.q(22, 62, 26, 60), m.q(21, 58, 18, 36), 0.56, 0.56)]; };
 /** One slanted cut under the letter. */
@@ -59,11 +56,9 @@ const MIDDLE: Record<string, number> = { a: 0.5, c: 0.54, C: 0.54, e: 0.51, E: 0
 /** Every accented letter: its letter as spaced, with its mark; only ď and ť are wider, by the tick that stands outside them. */
 export function accented(glyphs: readonly GlyphDef<Metrics>[], bodies: readonly Glyph<Metrics>[]): GlyphDef<Metrics>[] {
   const spaced = new Map(glyphs.map((g) => [g.name, g])), plain = new Map(bodies.map((g) => [g.name, g]));
-  // Where the font has a written a, its accented letters are written too.
-  const all = spaced.has('a.serif') ? [...ACCENTED, ...ACCENTED.filter((s) => s.base === 'a').map((s) => ({ ...s, name: `${s.name}.serif`, unicode: undefined, base: 'a.serif' }))] : ACCENTED;
-  return all.map((spec) => ({
+  return ACCENTED.map((spec) => ({
     name: spec.name,
-    ...(spec.unicode === undefined ? {} : { unicode: spec.unicode }),
+    unicode: spec.unicode,
     draw: (m): Drawn => {
       const letter = spaced.get(spec.base)!.draw(m), draw = plain.get(spec.base)!.draw;
       if (typeof draw !== 'function') throw new Error(`${spec.name}: ${spec.base} has no body of its own`);

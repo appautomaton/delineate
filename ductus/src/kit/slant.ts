@@ -26,7 +26,7 @@ export function slant(d: Drawn, deg: number, about: number, light: number): Draw
     ...d,
     strokes: d.strokes.map((s): Stroke => {
       const leant: Stroke = { ...s, ribs: s.ribs.map((r) => ({ ...r, l: lean(r.l), r: lean(r.r) })) };
-      if (!s.closed) return leant;
+      if (!s.closed || s.tucked) return leant;
       return flow(leant, { hold: 1.5, together: light, free: Object.fromEntries(leant.ribs.map((_, i) => [i, [12, 0] as const])) });
     }),
   };

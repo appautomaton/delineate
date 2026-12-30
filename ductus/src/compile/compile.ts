@@ -25,7 +25,7 @@ import { cubicToQuadratic, zeroSegments } from '../outline/convert.ts';
 import { buildFont, createFontBuildCache, type FontBuildCache } from '../sfnt/font.ts';
 import type { ClassKerning, ColrLayer, FontSource, GlyphRecord, GsubFeature } from '../sfnt/types.ts';
 import { normalizeValue } from '../variation/model.ts';
-import { PALETTES, build, type AxisSpec, type Face, type FeatureSpec, type Location, type Target } from '../face.ts';
+import { PALETTES, build, type AxisSpec, type Face, type FeatureSpec, type GlyphDef, type Location, type Target } from '../face.ts';
 
 /** The space of a target's font: the axes it varies, and every other axis where it is held. */
 export interface Space {
@@ -99,6 +99,24 @@ export function braces(sp: Space, shared: readonly Master[], locations: readonly
       return !seen.has(key) && (seen.add(key), true);
     });
 }
+
+/**
+ * The masters a letter cannot do without where it changes its form: both sides of the step, and the axis's end past it, at every
+ * corner of the other axes. Nothing between the shared masters would show that they are missing but the step itself.
+ */
+export function changing(face: Face<any, any>, def: GlyphDef<any>): Location[] {
+  const c = def.changes;
+  return c ? corners(face, c.axis, [c.from, c.to, face.axes.find((a) => a.tag === c.axis)!.max]) : [];
+}
+/** Where such a letter is also judged: beside the step, halfway along each other axis. */
+export function beside(face: Face<any, any>, def: GlyphDef<any>): Location[] {
+  const c = def.changes;
+  if (!c) return [];
+  return [...corners(face, c.axis, [c.from, c.to]), ...face.axes.filter((a) => a.tag !== c.axis).flatMap((a) =>
+    [a.min, a.max].filter((v) => v !== a.default).flatMap((v) => [c.from, c.to].map((at) => ({ [c.axis]: at, [a.tag]: (v + a.default) / 2 }))))];
+}
+const corners = (face: Face<any, any>, axis: string, places: number[]): Location[] =>
+  face.axes.filter((a) => a.tag !== axis).reduce<Location[]>((all, a) => all.flatMap((l) => [...new Set([a.default, a.min, a.max])].map((v) => (v === a.default ? l : { ...l, [a.tag]: v }))), places.map((v) => ({ [axis]: v })));
 
 /** Every projection of a glyph's own masters onto fewer of their axes that is neither a shared master nor its own. */
 export function unclosed(sp: Space, shared: readonly Master[], own: readonly Master[]): Master[] {
@@ -224,14 +242,6 @@ function targetFeatures(face: Face<any, any>, target: Target): FeatureSpec[] {
   });
 }
 
-/** Where along the font's own axes a swap begins. */
-function swapAt(axes: readonly AxisSpec[], { axis, from }: { axis: string; from: number }): { axis: number; min: number } {
-  const i = axes.findIndex((a) => a.tag === axis);
-  if (i < 0) throw new Error(`rvrn: the font does not vary "${axis}"`);
-  const { min, default: d, max } = axes[i];
-  return { axis: i, min: normalizeValue(from, [min, d, max]) };
-}
-
 function locKey(axes: readonly AxisSpec[], normal: Location): string {
   let s = '';
   for (let i = 0; i < axes.length; i++) {
@@ -349,9 +359,8 @@ export function compile<D, M>(face: Face<D, M>, design: D = face.design, target:
 
   const featureSpecs = targetFeatures(face, target);
   const gsubFeatures: GsubFeature[] | undefined = featureSpecs.length
-    ? featureSpecs.map(({ tag, single, ligatures, when }) => ({
+    ? featureSpecs.map(({ tag, single, ligatures }) => ({
         tag,
-        ...(when ? { when: swapAt(sp.axes, when) } : {}),
         ...(single ? { single } : {}),
         ...(ligatures ? { ligatures } : {}),
       }))

@@ -148,8 +148,11 @@ if sidecar:
         print(f"kerning: {len(kvalues)} class pairs, {len(firsts)} first glyphs against {len(seconds)} second glyphs at every master,",
               "exact" if kworst == 0 else f"worst {kworst}")
 
-    # Braces: each location instanced once, every glyph with a brace there reproduced exactly.
+    # Braces: each location instanced once, every glyph with a brace there reproduced exactly. A letter that changes its form
+    # has masters at places that are no quarter of an axis, where its deltas meet in fractions: there it keeps the half unit
+    # its last delta was rounded by, and the fourteen bits a place is written in.
     braces = sidecar.get("braces", {})
+    slack = {name: 0.52 if any(v * 4 % 1 for b in bs for v in b["location"].values()) else 0 for name, bs in braces.items()}
     at = {}
     for name, bs in braces.items():
         for b in bs:
@@ -159,13 +162,13 @@ if sidecar:
         inst = instantiateVariableFont(TTFont(path), user(json.loads(key)), inplace=False)
         for name, b in glyphs:
             coords, adv = points(inst, name)
-            if coords != b["coords"] or adv != b["advance"]:
-                diff = max([abs(x - y) for x, y in zip(coords, b["coords"])] + [abs(adv - b["advance"])])
+            diff = max([abs(x - y) for x, y in zip(coords, b["coords"])] + [abs(adv - b["advance"])])
+            if diff > slack[name] or len(coords) != len(b["coords"]):
                 worst = max(worst, diff)
                 fail(f"brace {b['location']}: glyph {name} differs by up to {diff}")
     if braces:
         n = sum(len(bs) for bs in braces.values())
-        print(f"braces: {n} across {len(braces)} glyphs (layers and composites) at {len(at)} locations instanced, exact" if worst == 0 else f"braces: worst {worst}")
+        print(f"braces: {n} across {len(braces)} glyphs (layers and composites) at {len(at)} locations instanced, exact" + (f", within half a unit in {sum(1 for v in slack.values() if v)} letters that change their form" if any(slack.values()) else "") if worst == 0 else f"braces: worst {worst}")
 
     # Each glyph's points on its own model, the font's masters then its braces; its advance on the font's.
     order = [a.axisTag for a in axes]
@@ -244,7 +247,7 @@ if sidecar:
             buf.add_str(text)
             buf.guess_segment_properties()
             # A ligature, or a letter swapped along an axis, would take the pair away before it is kerned.
-            hb.shape(hbfont, buf, {"kern": on, "liga": False, "rvrn": False})
+            hb.shape(hbfont, buf, {"kern": on, "liga": False})
             return buf.glyph_positions[0].x_advance
 
         # At most 300 pairs, the same ones every run.
@@ -302,9 +305,6 @@ if sidecar:
             for feat in features:
                 tag = feat["tag"]
                 on = {**all_off, tag: True}
-                # An rvrn swap holds only from its place on its axis.
-                when = feat.get("when")
-                held = when is None or normal.get(font["fvar"].axes[when["axis"]].axisTag, 0) >= when["min"]
                 for src_g, dst_g in (feat.get("single") or {}).items():
                     if src_g not in char_of:
                         continue
@@ -314,7 +314,7 @@ if sidecar:
                     gsub_checks += 1
                     if [g for g, _ in off_res] != [src_g]:
                         fail(f"GSUB {tag} OFF at {normal}: {src_g} shaped to {off_res}")
-                    want_g = dst_g if held else src_g
+                    want_g = dst_g
                     if [g for g, _ in on_res] != [want_g]:
                         fail(f"GSUB {tag} ON at {normal}: {src_g} shaped to {on_res}, expected {want_g}")
                     else:

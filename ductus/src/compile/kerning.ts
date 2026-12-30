@@ -698,7 +698,11 @@ export function chooseKerning<D, M>(face: Face<D, M>, design: D, o: ChooseOption
   };
   const model = (p: Place, l: string, r: string) => {
     const rawK = pairKerning(p, l, r).k;
-    if (rawK > 0 && overhangPair(p, l, r)) return Math.min(rawK * o.marks, floorFor(p, l, r, 0.90 * p.straight.x));
+    if (rawK > 0 && overhangPair(p, l, r)) {
+      // An overhang that comes nowhere near the mark asks for nothing.
+      const near = floorFor(p, l, r, 0.90 * p.straight.x);
+      return near === -Infinity ? 0 : Math.min(rawK * o.marks, near);
+    }
     return (mark.has(l) || mark.has(r) ? o.marks : 1) * Math.min(rawK, 0);
   };
   const sepFloor = (p: Place, l: string, r: string) =>
