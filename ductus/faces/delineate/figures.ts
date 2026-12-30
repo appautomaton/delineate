@@ -38,17 +38,17 @@ const one: Draw = (m) => {
     { role: 'bar', ribs: [L(S(xl, mix(y, yl, f), 20), S(xl, mix(y - th * 1.28, yl - tt, f), 20)), N(S(xe, mix(H, ye, f), 20), S(xe, mix(H - th * 1.36, ye - tt, f), 20))] },
   ], x1: x + s };
 };
-/** 2: over the crown, round the shoulder and down one long bend to the foot, where it runs in along the base. */
+/** 2: over the crown, round the shoulder and down one long bend that opens as it falls and runs in along the base. */
 const two: Draw = (m) => {
-  const { q, z, cap: H, o } = m, W = q(424, 516, 432, 464), up = H + o, B = SIDE(m), th = TH(m), xr = W * q(0.965, 0.965, 0.955, 0.95), wd = q(38, 162, 36, 104), bar = q(25, 104, 40, 96), k = q(0.61, 0.62, 0.58, 0.6), T = B * q(0.98, 0.92, 0.94, 0.88) / 2, a = q(227, 227, 229, 229) * RAD;
-  const [cx, cy] = [W * q(0.625, 0.605, 0.6, 0.585), H * q(0.38, 0.385, 0.4, 0.405)], [nx, ny] = [-Math.sin(a) * T, Math.cos(a) * T];
+  const { q, z, cap: H, o } = m, W = q(430, 520, 436, 468), up = H + o, B = SIDE(m), th = TH(m), xr = W * q(0.965, 0.965, 0.955, 0.95), bar = q(25, 104, 40, 96), k = q(0.61, 0.62, 0.58, 0.6);
+  // How the bend arrives: its slope there and how thick it still is.
+  const a = q(36.5, 36, 38, 40), t = B * q(0.96, 0.84, 0.8, 0.7), wd = (t - bar * 0.5 * Math.cos(a * RAD)) / Math.sin(a * RAD), ye = H * q(0.7, 0.695, 0.71, 0.705);
   const s = flow({ role: 'spine', ribs: [
     start(m, q(10, 6, 8, 4), H * q(0.72, 0.705, 0.765, 0.75)),
     N(S(W * 0.5, up, 0, k), S(W * q(0.5, 0.49, 0.48, 0.46), up - th, 0, k)),
-    N(S(xr, H * q(0.705, 0.7, 0.715, 0.71), 270, k), S(xr - B, H * q(0.71, 0.71, 0.72, 0.72), 270, k)),
-    N(S(cx + nx, cy + ny, a / RAD), S(cx - nx, cy - ny, a / RAD)),
-    N(S(wd, bar * 0.45, q(219, 219, 223, 223)), S(0, bar - 0.5, q(219, 219, 222, 222))),
-  ] }, { hold: 1.5, free: { 1: [W * 0.05, 0], 2: [H * 0.03, 0], 3: [30, 10] } });
+    N(S(xr, ye, 270, k), S(xr - B, ye + H * 0.006, 270, k)),
+    N(S(wd, bar * 0.5, 180 + a), S(0, bar - 0.5, 180 + a)),
+  ] }, { hold: 0.6, free: { 1: [W * 0.05, 0], 2: [H * 0.04, 0] } });
   return { strokes: [s, box(0, W, 0, bar), wedge(m, W, bar, 1, 1, z(60, 86), z(66, 72))], x1: W };
 };
 const three: Draw = (m) => {
@@ -116,9 +116,24 @@ const seven: Draw = (m) => {
   const { q, z, cap: H } = m, W = q(436, 540, 446, 484), th = q(25, 104, 28, 74), wt = q(36, 146, 36, 130), x = W * q(0.2, 0.17, 0.2, 0.2);
   return { strokes: [box(0, W, H - th, H), leg(W - wt, W, H - th, x, x + q(33, 142, 37, 136), 0), wedge(m, 0, H - th, -1, -1, z(48, 70), z(72, 84))], x1: W };
 };
+/**
+ * 8: one line that crosses itself at the waist, so that both bowls share a stroke there and are not two rings, one set on the other. It
+ * is solved whole, then cut at the crown and the foot into the two strokes that cross. The sans crosses at a slant when it is thin and
+ * runs level as it grows bold, where a cross would fill with ink. On the serif the stroke from the upper left is the thick one, as an S's
+ * spine is, and the other is thin.
+ */
 const eight: Draw = (m) => {
-  const { q, cap: H, o } = m, W = q(466, 530, 456, 508), i = W * q(0.055, 0.045, 0.06, 0.055), B = SIDE(m), th = TH(m), y1 = H * q(0.525, 0.505, 0.53, 0.52), ki = q(0.6, 0.62, 0.6, 0.62), y2 = y1 + th * q(0.96, 0.78, 0.9, 0.86);
-  return { strokes: [ring(m, i, W - 2 * i, y2 - th, H + o, B * q(0.97, 0.94, 0.95, 0.88), th, undefined, ki), ring(m, 0, W, -o, y1 + th * q(0, 0.1, 0, 0.05), B, th, undefined, ki)], x1: W };
+  const { q, cap: H, o } = m, W = q(462, 530, 456, 508), i = W * q(0.06, 0.045, 0.06, 0.055), B = SIDE(m), b = B * q(0.97, 0.94, 0.92, 0.84), th = TH(m), cx = W / 2, k = q(0.6, 0.61, 0.58, 0.58), ki = q(0.61, 0.63, 0.6, 0.64);
+  const yw = H * q(0.525, 0.515, 0.525, 0.515), yu = mix(yw, H, 0.535), yl = yw * 0.465;
+  /** The waist, `t` thick, where the line heads `a`. */
+  const waist = (a: number, t: number): Rib => { const [x, y] = [(Math.sin(a * RAD) * t) / 2, (Math.cos(a * RAD) * t) / 2], kw = q(0.53, 0.5, 0.58, 0.58); return N(S(cx - x, yw + y, a, kw), S(cx + x, yw - y, a, kw)); };
+  const { ribs: r } = flow({ closed: true, ribs: [
+    N(S(cx, H + o - th, 180, ki), S(cx, H + o, 180, k)), N(S(i + b, yu, 270, ki), S(i, yu, 270, k)), waist(q(346, 360, 332, 332), q(26, 100, 36, 122)), N(S(W, yl, 270, k), S(W - B, yl, 270, ki)),
+    N(S(cx, -o, 180, k), S(cx, th - o, 180, ki)), N(S(0, yl, 90, k), S(B, yl, 90, ki)), waist(q(14, 0, 26, 30), q(26, 100, 18, 44)), N(S(W - i - b, yu, 90, ki), S(W - i, yu, 90, k)),
+  ] }, { hold: 12, free: { 0: [W * 0.05, 0], 1: [H * 0.02, 0], 3: [H * 0.02, 0], 4: [W * 0.05, 0], 5: [H * 0.02, 0], 7: [H * 0.02, 0] } });
+  // Each stroke begins a little before its cut, inside the end of the other.
+  const from = (p: Rib, c: Rib): Rib[] => { const [, l, cl] = through(p.l, c.l, 0.86), [, x, cr] = through(p.r, c.r, 0.86); return [N(l, x), N(cl, cr)]; };
+  return { strokes: [[...from(r[7], r[0]), ...r.slice(1, 5)], [...from(r[3], r[4]), ...r.slice(5), r[0]]].map((ribs) => ({ role: 'spine' as const, fair: false, ribs })), x1: W };
 };
 
 const LIST: [string, Draw][] = [['zero', zero], ['one', one], ['two', two], ['three', three], ['four', four], ['five', five], ['six', six], ['seven', seven], ['eight', eight], ['nine', nine]];

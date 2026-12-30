@@ -27,7 +27,7 @@ A few letters can't run from one form to the other because they are built from d
 (`change.ts`). The strokes it isn't using shrink to a small bar inside the ink of the others. Don't do this with a substitution (`rvrn`): a
 program that skips it leaves a sans `g` standing in a serif line.
 
-A page takes the `web` target. As WOFF2 the roman is 122 KB and the italic 144.
+A page takes the `web` target. As WOFF2 the roman is 121 KB and the italic 143.
 
 ## 2. The rules every glyph keeps
 
@@ -49,6 +49,11 @@ A page takes the `web` target. As WOFF2 the roman is 122 KB and the italic 144.
 - **`6` and `9` are one line.** The end, the back and the bowl are solved together as a spiral, then cut in two near the foot where nobody sees
   it. A bowl with a tail joined to it shows the joint: a flat on the back and a pinched crown. The `9` is the `6` turned half round, with its
   bowl a little smaller.
+- **`8` is one line that crosses itself.** Two rings, one set on the other, put two strokes at the waist, and in a light weight the eye sees
+  two circles that touch. Now both bowls share one stroke there. The thin sans crosses at a slant, the bold runs level, for a cross that
+  heavy fills with ink. On the serif the stroke from the upper left is thick and the other thin.
+- **`2` comes down in one bend.** It opens as it falls and meets the base at about 37°. A straight diagonal under a round shoulder looks like
+  two parts put together.
 - **Figures end two ways.** On the sans every open end is cut at 38°. On the serif `2` and `3` begin in a wedge, as `a` and `c` do, and `3`, `5`
   and `9` run out level on the line. `6` does the same at the top.
 - **Every long bend is solved.** The figures, `g`, `?`, `£`, brackets and the tilde give `flow` their points and let it find the handles. Typed
