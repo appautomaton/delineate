@@ -50,8 +50,8 @@ A page takes the `web` target. As WOFF2 the roman is 121 KB and the italic 143.
   it. A bowl with a tail joined to it shows the joint: a flat on the back and a pinched crown. The `9` is the `6` turned half round, with its
   bowl a little smaller.
 - **`8` is one line that crosses itself.** Two rings, one set on the other, put two strokes at the waist, and in a light weight the eye sees
-  two circles that touch. Now both bowls share one stroke there. The thin sans crosses at a slant, the bold runs level, for a cross that
-  heavy fills with ink. On the serif the stroke from the upper left is thick and the other thin.
+  two circles that touch. Now both bowls share one stroke there. The sans runs level through it, for a cross leaves a point in each
+  counter, and those of the `6` and the `9` are round. On the serif the lines do cross: the one from the upper left is thick, the other thin.
 - **`2` comes down in one bend.** It opens as it falls and meets the base at about 37°. A straight diagonal under a round shoulder looks like
   two parts put together.
 - **Figures end two ways.** On the sans every open end is cut at 38°. On the serif `2` and `3` begin in a wedge, as `a` and `c` do, and `3`, `5`

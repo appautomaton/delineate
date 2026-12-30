@@ -118,18 +118,18 @@ const seven: Draw = (m) => {
 };
 /**
  * 8: one line that crosses itself at the waist, so that both bowls share a stroke there and are not two rings, one set on the other. It
- * is solved whole, then cut at the crown and the foot into the two strokes that cross. The sans crosses at a slant when it is thin and
- * runs level as it grows bold, where a cross would fill with ink. On the serif the stroke from the upper left is the thick one, as an S's
- * spine is, and the other is thin.
+ * is solved whole, then cut at the crown and the foot into the two strokes that cross. The sans runs level through the waist, so that its
+ * two counters stay round. On the serif the lines cross at a slant: the one from the upper left is thick, as an S's spine is, and the
+ * other is thin.
  */
 const eight: Draw = (m) => {
-  const { q, cap: H, o } = m, W = q(462, 530, 456, 508), i = W * q(0.06, 0.045, 0.06, 0.055), B = SIDE(m), b = B * q(0.97, 0.94, 0.92, 0.84), th = TH(m), cx = W / 2, k = q(0.6, 0.61, 0.58, 0.58), ki = q(0.61, 0.63, 0.6, 0.64);
-  const yw = H * q(0.525, 0.515, 0.525, 0.515), yu = mix(yw, H, 0.535), yl = yw * 0.465;
+  const { q, cap: H, o } = m, W = q(462, 530, 456, 508), i = W * q(0.045, 0.045, 0.06, 0.055), B = SIDE(m), b = B * q(0.97, 0.94, 0.92, 0.84), th = TH(m), cx = W / 2, k = q(0.6, 0.61, 0.58, 0.58), ki = q(0.61, 0.63, 0.6, 0.64);
+  const yw = H * q(0.525, 0.515, 0.525, 0.515), yu = mix(yw, H, 0.535), yl = yw * q(0.49, 0.475, 0.465, 0.465);
   /** The waist, `t` thick, where the line heads `a`. */
   const waist = (a: number, t: number): Rib => { const [x, y] = [(Math.sin(a * RAD) * t) / 2, (Math.cos(a * RAD) * t) / 2], kw = q(0.53, 0.5, 0.58, 0.58); return N(S(cx - x, yw + y, a, kw), S(cx + x, yw - y, a, kw)); };
   const { ribs: r } = flow({ closed: true, ribs: [
-    N(S(cx, H + o - th, 180, ki), S(cx, H + o, 180, k)), N(S(i + b, yu, 270, ki), S(i, yu, 270, k)), waist(q(346, 360, 332, 332), q(26, 100, 36, 122)), N(S(W, yl, 270, k), S(W - B, yl, 270, ki)),
-    N(S(cx, -o, 180, k), S(cx, th - o, 180, ki)), N(S(0, yl, 90, k), S(B, yl, 90, ki)), waist(q(14, 0, 26, 30), q(26, 100, 18, 44)), N(S(W - i - b, yu, 90, ki), S(W - i, yu, 90, k)),
+    N(S(cx, H + o - th, 180, ki), S(cx, H + o, 180, k)), N(S(i + b, yu, 270, ki), S(i, yu, 270, k)), waist(q(360, 360, 332, 332), q(26, 100, 36, 122)), N(S(W, yl, 270, k), S(W - B, yl, 270, ki)),
+    N(S(cx, -o, 180, k), S(cx, th - o, 180, ki)), N(S(0, yl, 90, k), S(B, yl, 90, ki)), waist(q(0, 0, 26, 30), q(26, 100, 18, 44)), N(S(W - i - b, yu, 90, ki), S(W - i, yu, 90, k)),
   ] }, { hold: 12, free: { 0: [W * 0.05, 0], 1: [H * 0.02, 0], 3: [H * 0.02, 0], 4: [W * 0.05, 0], 5: [H * 0.02, 0], 7: [H * 0.02, 0] } });
   // Each stroke begins a little before its cut, inside the end of the other.
   const from = (p: Rib, c: Rib): Rib[] => { const [, l, cl] = through(p.l, c.l, 0.86), [, x, cr] = through(p.r, c.r, 0.86); return [N(l, x), N(cl, cr)]; };

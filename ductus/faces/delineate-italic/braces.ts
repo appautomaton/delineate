@@ -642,6 +642,7 @@ export const BRACES: Record<string, Location[]> = {
     { wght: 100, SERF: 50 },
     { wght: 250, SERF: 50 },
     { wght: 250, SERF: 100 },
+    { SERF: 100, GRAD: -100 },
     { wght: 550, SERF: 100 },
   ],
   "eight.tnum": [
@@ -651,7 +652,9 @@ export const BRACES: Record<string, Location[]> = {
     { wght: 100, SERF: 50 },
     { wght: 250, SERF: 50 },
     { wght: 250, SERF: 100 },
+    { SERF: 100, GRAD: -100 },
     { wght: 550, SERF: 100 },
+    { wght: 100, SERF: 100, GRAD: -100 },
   ],
   f: [
     { SERF: 29.65 },
