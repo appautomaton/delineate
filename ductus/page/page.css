@@ -3,7 +3,9 @@
 
 :root {
   --page: #F8F7F2; --ink: #1B1B19;
-  --navy: #0c2c4d; --green: #14432c; --stock: #f1ecdd;
+  --navy: #0c2c4d; --green: #14432c; --stock: #f1ecdd; /* the families' grounds, and the letters on them */
+  --navy-paper: var(--stock); --navy-ink: var(--navy); /* and each the other way round */
+  --green-paper: var(--stock); --green-ink: var(--green);
   --mark: #D9A532; /* the white between two letters, wherever the page shows it */
   --margin: clamp(1.25rem, 5vw, 5rem);
   --grade: 0;
@@ -11,7 +13,9 @@
 }
 :root[data-theme="night"] {
   --page: #111A24; --ink: #F1EDE2;
-  --navy: #153d66; --green: #174b31; --stock: #e6dfcb;
+  --navy: #0b2747; --green: #0e3623; --stock: #dcd5c3;
+  --navy-paper: #0a121c; --navy-ink: #a2c1e3;
+  --green-paper: #0a1410; --green-ink: #a1ccb1;
   color-scheme: dark;
 }
 
@@ -30,15 +34,18 @@ button { font: inherit; background: none; border: 0; padding: 0; cursor: pointer
 h1, h2, h3, h4, p, dl, dd, figure { margin: 0; font-weight: 400; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 
-/* Grounds. Light letters on a dark ground look heavier than they are, so there they are graded down. */
-.navy { background: var(--navy); color: var(--stock); --grade: -40; }
-.green { background: var(--green); color: var(--stock); --grade: -40; }
-.paper { background: var(--stock); color: var(--navy); }
-.renocrypt .paper { color: var(--green); }
-.sheet { background: var(--page); color: var(--ink); }
-:root[data-theme="night"] .sheet { --grade: -40; }
-.night { background: #111A24; color: #F1EDE2; --grade: -40; }
-:root[data-theme="night"] .night { background: #0b1118; }
+/* Grounds. A plate is its family's colour with pale letters on it, or paper with letters in that colour. By night no ground is
+   light: the paper goes darkest of all, and the colour is in the letters, which are what shines. Light letters on a dark
+   ground look heavier than they are, so there they are graded down. */
+.navy { --ground: var(--navy); --letter: var(--stock); --grade: -40; }
+.green { --ground: var(--green); --letter: var(--stock); --grade: -40; }
+.paper { --ground: var(--navy-paper); --letter: var(--navy-ink); }
+.renocrypt .paper { --ground: var(--green-paper); --letter: var(--green-ink); }
+.sheet { --ground: var(--page); --letter: var(--ink); }
+.night { --ground: #111A24; --letter: #F1EDE2; --grade: -40; }
+:root[data-theme="night"] .night { --ground: #0a1017; }
+:root[data-theme="night"] :is(.sheet, .paper) { --grade: -40; --faint: .5; }
+:is(.navy, .green, .paper, .sheet, .night) { background: var(--ground); color: var(--letter); }
 
 /* ---- The bar ------------------------------------------------------------------------------------------------------- */
 
@@ -110,7 +117,6 @@ h1, h2, h3, h4, p, dl, dd, figure { margin: 0; font-weight: 400; }
 
 .pick, .switches { display: flex; flex-wrap: wrap; gap: .4rem; }
 .pick button { min-width: 2.9rem; height: 2.9rem; font-size: 1.625rem; line-height: 1; font-variation-settings: "SERF" 100, "wght" 560, "GRAD" var(--grade); }
-.navy { --ground: var(--navy); --letter: var(--stock); } .paper { --ground: var(--stock); --letter: var(--navy); }
 .pick button[aria-pressed="true"] { background: var(--letter); color: var(--ground); }
 
 /* ---- Weight and serif, a field ------------------------------------------------------------------------------------- */
@@ -118,7 +124,7 @@ h1, h2, h3, h4, p, dl, dd, figure { margin: 0; font-weight: 400; }
 .space { flex: 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem; align-items: center; }
 .one { font-size: min(46vw, 82svh); line-height: .8; padding-bottom: .1em; margin-left: -.03em; user-select: none; -webkit-user-select: none; }
 .field { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); height: 100%; min-height: 20rem; max-height: 34rem; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
-.field > span { display: grid; place-content: center; font-size: clamp(1.5rem, 4.3vw, 4.25rem); line-height: 1; opacity: .42; }
+.field > span { display: grid; place-content: center; font-size: clamp(1.5rem, 4.3vw, 4.25rem); line-height: 1; opacity: var(--faint, .42); }
 .field > .drawn { opacity: 1; }
 .field > u { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--mark); transform: translateY(clamp(1.35rem, 2.6vw, 2.3rem)); }
 .ring { position: absolute; width: clamp(2.8rem, 6vw, 5.4rem); aspect-ratio: 1; translate: -50% -50%; border: 1.5px solid currentColor; border-radius: 50%; pointer-events: none; }
@@ -171,7 +177,7 @@ tbody th { font-weight: 600; }
 [data-plate="cut"] { padding-top: 0; }
 .plate > .cut { position: relative; flex: 1; min-height: 46svh; margin-inline: calc(-1 * var(--margin)); --size: min(16.8vw, 52svh); }
 .cut > * { position: absolute; inset: 0; display: grid; align-content: center; padding: 0 var(--margin) .06em; font-variation-settings: "wght" 640, "SERF" 0, "opsz" 120; }
-.cut > i { background: var(--stock); color: var(--green); }
+.cut > i { background: var(--green-paper); color: var(--green-ink); }
 
 .figures { flex: 1; display: grid; align-content: center; gap: .1em; font-size: min(9.4vw, 12.5svh); line-height: 1.02; font-weight: 420; letter-spacing: -.01em; }
 .figures > div { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
@@ -180,7 +186,7 @@ tbody th { font-weight: 600; }
 .line { font-size: min(6.1vw, 9svh); line-height: 1.1; font-weight: 420; white-space: nowrap; }
 .switches { gap: .6rem; }
 .switches button { height: 2.75rem; padding: 0 1rem; border: 1px solid currentColor; }
-.switches button[aria-pressed="true"] { background: var(--green); color: var(--stock); border-color: var(--green); }
+.switches button[aria-pressed="true"] { background: var(--letter); color: var(--ground); border-color: var(--letter); }
 
 /* ---- AppAutomaton --------------------------------------------------------------------------------------------------- */
 

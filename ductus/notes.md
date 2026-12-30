@@ -113,6 +113,10 @@ their fonts can do. The letters are the picture, and they are the web fonts them
   has a drawing of its own, the whites in the report, the counts and the sizes of the files. Type none of them in.
 - **Ochre is the white between two letters**, in the report and in the kerning, and in the field and the strokes it is what the
   drawing was made on. It has no other use.
+- **By night no ground is light.** By day a plate is the family's colour with pale letters on it, or paper with letters in that colour.
+  By night the colour goes deeper, and the paper goes darkest of all, so that the letters carry the colour, pale enough to read at
+  over nine to one. A plate that stayed paper by night would be a lamp the size of the window. The card's sides turn the same way,
+  with the same colours (`card/shown.ts`), because the card grows into the page. Change one and change the other.
 - **Kerning is lost between letters that are set apart**, each with its own axes, as in the names. The kerning plate measures where the
   browser puts each letter with it and without, and moves them between.
 - A letter written is shown at weight 620 on the serif, where the notches are largest, and the pane beside it is the same drawing five times as near.
